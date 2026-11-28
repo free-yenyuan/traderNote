@@ -22,7 +22,7 @@ setDataRoot(root);setModelsDir(path.join(root,'no-models-installed'));
 await fs.mkdir(path.join(root,'documents'),{recursive:true});
 const entry=(id:string):UploadedDocument=>({id,fileName:id+'.md',extension:'.md',fileType:'md',indexable:true,status:'pending',parseStatus:'pending',uploadAt:new Date().toISOString(),chunkCount:0,totalChars:0,size:1});
 const original='# 版权信息\n\n荷马研究测试版。ISBN:1234567890。出版社：测试。版权所有。\n\n'+Array.from({length:150},(_,i)=>`# 普通章节 ${i}\n\n这段说明用于保留完整目录的位置，没有当前课题的证据。`).join('\n\n')
-  +'\n\n# 第三编\n\n'+'这是一段需要越过的普通背景。'.repeat(1400)+'荷马用身体部位词表达心理活动，斯内尔据此讨论统一灵魂；这是一项解释，仍需要核对反例与替代解释。\n\n![合成K线A](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)\n\n![合成K线B](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)\n\n'
+  +'\n\n# 第三编\n\n'+'这是一段需要越过的普通背景。'.repeat(1400)+'荷马用身体部位词表达心理活动，斯内尔据此讨论统一灵魂；这是一项解释，仍需要核对反例与替代解释。\n\n![合成K线A](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)\n\n图4-10 合成K线A\n\n![合成K线B](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)\n\n图4-11 合成K线B\n\n'
   +'\n\n# 荷马的身体词汇与反例\n\n身体词汇的多样性并不直接证明没有统一的自我，语言表达与心理经验之间还需要独立证据。'.repeat(12)
   +'\n\n# 荷马词汇演示代码\n\n```python\n# 荷马身体词汇的合成分类示例\ndef classify_homer_word(word):\n    return "身体" if word == "胸膛" else "其他"\n```'
   +'\n\n# 函数资料\n\n函数要求每个允许输入有唯一输出。定义域表示允许的输入范围。';
@@ -50,6 +50,13 @@ assert.ok(wordImageExcerpt,'DOCX image pointer reaches the reading projection');
 const wordImage=await readMaterialImage({allowedDocIds:['doc-word'],docId:'doc-word',version:wordVersion,blockId:wordImageExcerpt!.blockId,
   imageIndex:wordImageExcerpt!.imageReferences![0].imageIndex});
 assert.match(wordImage.dataUrl,/^data:image\/png;base64,/,'DOCX image bytes are read on demand from word/media');
+const wordReader={search:async(request:any)=>searchMaterialText(request),page:readMaterialPage,catalog:getMaterialCatalog,web:async()=>[]};
+const wordNote:NoteItem={id:'word-leaf',title:'图4-10 分形控制点',noteType:'project',projectRole:'learning',content:'',tags:[],links:[],backlinks:[],dueDates:[],createdAt:'a',updatedAt:'a',resources:[{title:'Word图注',kind:'local',documentId:'doc-word',url:'loginote-document://doc-word'}]};
+const wordPackets=await loadProgressiveMaterials(wordNote,[wordNote],'图4-10 控制点',undefined,wordReader);
+const wordFigurePacket=wordPackets.find(packet=>packet.assets?.length);
+assert.ok(wordFigurePacket,'the cited figure and its reference paragraph share a source packet');
+assert.ok(wordFigurePacket!.text.includes('在图4-10中'));
+assert.ok(wordFigurePacket!.text.includes('图4-10'));
 const note:NoteItem={id:'leaf',title:'荷马时代的心灵观与斯内尔的发现之争',noteType:'project',projectRole:'learning',content:'PRIVATE_NOTE_BODY',tags:[],links:[],backlinks:[],dueDates:[],createdAt:'a',updatedAt:'a',resources:[{title:'心理学史教材',kind:'local',documentId:'doc-lesson',url:'loginote-document://doc-lesson'}]};
 const outside={...note,id:'other-root',resources:[{title:'别的根项目资料',kind:'local' as const,documentId:'doc-outside',url:'loginote-document://doc-outside'}]};
 const focus='荷马的身体词汇：没有统一灵魂的人，说明斯内尔的论证与反例';
@@ -67,14 +74,15 @@ assert.ok(packets.length>0);assert.ok(packets.some(p=>p.text.includes('荷马用
 assert.ok(packets.some(p=>p.locator?.includes('身体词汇与反例')));
 assert.ok(packets.some(p=>p.text.includes('```python')),'relevant original code examples remain available');
 assert.ok(packets.every(p=>!p.text.includes('ISBN')&&!p.locator?.includes('版权信息')));
-const imagePacket=packets.find(p=>(p.assets?.filter(a=>a.imageIndex===0).length||0)>=2);
-assert.ok(imagePacket,'an image-only paragraph is folded into the description block that cites it');
-const sameIndexImages=imagePacket!.assets!.filter(a=>a.imageIndex===0);
-assert.equal(new Set(sameIndexImages.map(a=>a.id)).size,sameIndexImages.length,'per-block imageIndex 0 entries remain distinct');
-assert.ok(sameIndexImages.every(asset=>imagePacket!.text.includes(`${asset.id}：${(asset.alt||'原图').slice(0,60)}`)),
+const imagePackets=packets.filter(p=>p.assets?.length);
+assert.ok(imagePackets.length>=2,'image-only paragraphs are grouped with their own captions');
+const blockImages=imagePackets.flatMap(packet=>packet.assets!.map(asset=>({packet,asset})));
+assert.equal(new Set(blockImages.map(item=>item.asset.id)).size,blockImages.length,'image ids remain distinct across caption groups');
+assert.ok(blockImages.every(({packet,asset})=>packet.text.includes(`${asset.id}：${(asset.alt||'原图').slice(0,60)}`)),
   'each inline marker names its own authorized asset');
-assert.ok(imagePacket!.assets!.every(a=>a.sourceId===imagePacket!.id));
-sameIndexImages[0].description='上升趋势中的回踩支撑';
+assert.ok(imagePackets.every(packet=>packet.assets!.every(a=>a.sourceId===packet.id)));
+const describedAsset=imagePackets[0].assets![0];
+describedAsset.description='上升趋势中的回踩支撑';
 assert.ok(packets.reduce((n,p)=>n+p.text.length,0)<=24000);
 assert.ok(!JSON.stringify(calls).includes('PRIVATE_NOTE_BODY'));assert.ok(!JSON.stringify(calls).includes('doc-outside'));
 assert.equal((await readManifest()).find(d=>d.id==='doc-lesson')!.status,'pending','no vector/index completion is required or started');
@@ -98,13 +106,12 @@ assert.match(request.systemPromptOverride,/```textbook-image/,'generation prompt
 assert.ok(!input.sourceExcerpts.some(s=>s.text.includes('ISBN')));assert.ok(!input.previousTeaching.excerpt.includes('[S1]'));
 validateProgressiveSources(course.sourcePackets);
 assert.equal(course.generation.previousTeaching!.excerpt,'上页的论点[S1]，旧编号不能当新页证据。');
-const imageSource=course.sourcePackets.find(source=>source.assets?.length);
+const imageSource=course.sourcePackets.find(source=>source.assets?.some(asset=>asset.description));
 assert.ok(imageSource);
-const describedAsset=imageSource!.assets![0];
-describedAsset.description='上升趋势中的回踩支撑';
+const fallbackAsset=imageSource!.assets!.find(asset=>asset.description)!;
 const injectedBody=withSourceImages(`第一段讲解上升趋势中的回踩支撑。[${imageSource!.id}]\n\n第二段继续。`,course.sourcePackets);
 assert.match(injectedBody,new RegExp('\\['+imageSource!.id+'\\][\\s\\S]*```textbook-image'),'fallback image follows the cited paragraph');
-assert.ok(injectedBody.includes(describedAsset.id));
+assert.ok(injectedBody.includes(fallbackAsset.id));
 assert.equal(withSourceImages(injectedBody,course.sourcePackets),injectedBody,'existing sufficient images are not duplicated');
 const placementPacket=(id:string,alt:string,context:string)=>({id,kind:'document' as const,title:id,
   text:`${context}\n\n[本地图片素材 ${id}-image-0：${alt}；仅供显示，未做本地识别]`,locator:'doc@v / 章节',
@@ -117,6 +124,10 @@ assert.ok(supportAt>placed.indexOf('支撑位附近')&&supportAt<placed.indexOf(
 assert.ok(volumeAt>placed.indexOf('成交量明显放大'),'volume image follows the volume paragraph');
 const combined=mergeProgressiveMaterials(packets,[{...packets[0],id:'S1',text:'补充薄弱点材料'.repeat(500)}]);
 assert.ok(combined.some(s=>s.text.includes('补充薄弱点')));assert.equal(new Set(combined.map(p=>p.id)).size,combined.length);assert.ok(combined.reduce((n,p)=>n+p.text.length,0)<=24000);
+const mergedImages=mergeProgressiveMaterials([placementPacket('S1','图A','前文')],[placementPacket('S1','图B','后文')]);
+assert.equal(new Set(mergedImages.flatMap(p=>p.assets||[]).map(a=>a.id)).size,2,'merged sources keep unique image ids');
+assert.ok(mergedImages[1].text.includes(mergedImages[1].assets![0].id),'merged source text follows the renamed image id');
+assert.ok(!mergedImages[1].text.includes('S1-image-0'));
 const proof:any={root,status:'passed',synthetic:{sections:searched.document.blockCount,hits:searched.hits.length,packets:packets.length,characters:packets.reduce((n,p)=>n+p.text.length,0),yieldTicks:ticks},network:'blocked'};
 if(process.argv.includes('--real-book')){
   // Only the user-referenced uploaded book is copied. Never copy the vault,

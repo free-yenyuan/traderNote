@@ -6,6 +6,7 @@ import { readLocalMaterialImage } from '../documentRagClient';
 /** Read a bounded set of authorized source images so the model can see the
  * actual figures before choosing one for a paragraph. No OCR or new stage. */
 export async function collectProgressiveSourceImages(course: ProgressiveCourse, signal?: AbortSignal): Promise<LlmImageInput[]> {
+  const seenAssets = new Set<string>();
   const sources = course.sourcePackets.flatMap(packet => (packet.assets || []).map(asset => ({
     id: asset.docId,
     sourceId: packet.id,
@@ -15,7 +16,12 @@ export async function collectProgressiveSourceImages(course: ProgressiveCourse, 
     version: asset.version,
     blockId: asset.blockId,
     assets: [asset],
-  })));
+  }))).filter(source => {
+    const assetId = source.assets[0]?.id;
+    if (!assetId || seenAssets.has(assetId)) return false;
+    seenAssets.add(assetId);
+    return true;
+  });
   if (!sources.length) return [];
   const allowedDocIds = [...new Set(sources.map(source => source.id))];
   try {

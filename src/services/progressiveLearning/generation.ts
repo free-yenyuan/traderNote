@@ -157,7 +157,9 @@ export const streamProgressiveFirstPage: ProgressiveStreamFactory = async (cours
   try {
     return await callLLMStream(visionRequest, options);
   } catch (error) {
-    if (!String(error).includes('LLM_IMAGE_UNSUPPORTED:')) throw error;
+    const message = String(error);
+    if (!/LLM_IMAGE_UNSUPPORTED:|图片附件必须|图片附件总量超过/u.test(message)) throw error;
+    console.warn('[progressive] 图片附件不可用，改用文字生成:', message);
     return callLLMStream(textRequest, { ...options, maxTokens: textRequest.maxTokensOverride, temperature: textRequest.temperatureOverride });
   }
 };

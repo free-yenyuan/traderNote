@@ -27,8 +27,15 @@ export function mergeProgressiveMaterials(primary:ProgressiveSourcePacket[],seco
       if(budget<128||result.length>=12)break;
       const key=source.kind+'\n'+source.locator+'\n'+source.text;if(seen.has(key))continue;seen.add(key);
       let end=Math.min(source.text.length,budget);if(/[\uD800-\uDBFF]/u.test(source.text[end-1]||''))end--;
-      const text=source.text.slice(0,end),id=`S${result.length+1}`;
-      result.push({...source,id,text,...(source.assets?.length?{assets:source.assets.map(asset=>({...asset,sourceId:id}))}:{})});budget-=text.length;remaining-=text.length;
+      const id=`S${result.length+1}`;
+      let text=source.text.slice(0,end);
+      const assets=source.assets?.map((asset,index)=>{
+        const suffix=asset.id.startsWith(`${source.id}-`)?asset.id.slice(source.id.length):`-asset-${index}`;
+        const assetId=`${id}${suffix}`.slice(0,80);
+        if(assetId!==asset.id)text=text.split(asset.id).join(assetId);
+        return {...asset,id:assetId,sourceId:id};
+      });
+      result.push({...source,id,text,...(assets?.length?{assets}:{})});budget-=text.length;remaining-=text.length;
     }
   }
   return result;
@@ -49,6 +56,7 @@ function annotateExcerptImages(text:string,assets:ProgressiveSourceAsset[]):stri
  * their block; every PDF page in the read range becomes its own page pointer
  * with a local marker, so the model can place it next to the right paragraph. */
 function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:string,version:string):{text:string;assets:ProgressiveSourceAsset[]}{
+  const caption=excerpts.find(excerpt=>/^\s*图\s*\d+/u.test(excerpt.text))?.text.replace(/\s+/gu,' ').trim().slice(0,200);
   const assets:ProgressiveSourceAsset[]=[],parts:string[]=[],pages=new Set<number>(),seenImages=new Set<string>();
   for(const excerpt of excerpts){
     const local:ProgressiveSourceAsset[]=[];
@@ -57,7 +65,7 @@ function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:str
       if(seenImages.has(key)||assets.length>=8)continue;
       seenImages.add(key);
       const asset={id:`${id}-image-${assets.length}`,sourceId:id,docId,version,blockId:excerpt.blockId,
-        imageIndex:image.imageIndex,alt:image.alt.slice(0,300)};
+        imageIndex:image.imageIndex,alt:(caption||image.alt).slice(0,300)};
       local.push(asset);assets.push(asset);
     }
     let text=annotateExcerptImages(excerpt.text,local);
@@ -76,28 +84,38 @@ function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:str
 }
 
 /** One citation target must own its images: PDF pages by page, other formats by source block.
- * An image-only Word paragraph is folded into the preceding description block so the
- * citation that explains the figure also carries the figure pointer. */
+ * An image-only Word paragraph is grouped with its adjacent figure caption, never with
+ * unrelated prose. Uncaptioned decorative photos are not teaching sources. */
 function progressiveExcerptGroups(excerpts:MaterialExcerpt[]):MaterialExcerpt[][]{
   const groups:MaterialExcerpt[][]=[],byKey=new Map<string,number>();
-  let pendingImage:MaterialExcerpt|null=null;
+  const caption=/^\s*图\s*\d+(?:[-—.]\d+)?/u;
   const visualOnly=(excerpt:MaterialExcerpt)=>{
     if(!excerpt.imageReferences?.length)return false;
     const text=excerpt.text.replace(/\[本地图片素材 imageIndex=\d+；[^\]]*\]/gu,'').replace(/!\[[^\]]*\]\((?:data:image\/[^)]+|loginote-image:\d+)\)/gu,'').trim();
-    return text.length<40;
+    return text.length===0;
   };
-  for(const excerpt of excerpts){
+  for(let i=0;i<excerpts.length;i++){
+    const excerpt=excerpts[i];
     if(excerpt.locator.kind!=='pdf'&&visualOnly(excerpt)){
-      if(groups.length)groups[groups.length-1].push(excerpt);else pendingImage=excerpt;
+      const next=excerpts[i+1],previous=groups.at(-1);
+      const captionText=next&&!visualOnly(next)&&caption.test(next.text)?next.text.trim():'';
+      if(captionText){
+        // The image + caption belongs to the preceding paragraph when that
+        // paragraph actually cites the same figure number (e.g. 图4-10).
+        if(previous&&previous.at(-1)?.text.includes(captionText.match(/^图\s*\d+(?:[-—.]\d+)?/u)?.[0]||'\u0000')){
+          previous.push(excerpt,next);i++;continue;
+        }
+        groups.push([excerpt,next]);i++;continue;
+      }
+      if(previous&&caption.test(previous.at(-1)?.text||'')){previous.push(excerpt);continue;}
+      // No adjacent caption and no figure reference: a decorative photo or logo.
       continue;
     }
     const key=excerpt.locator.kind==='pdf'?`pdf:${excerpt.locator.page}`:`block:${excerpt.blockId}`;
     let index=byKey.get(key);
     if(index===undefined){index=groups.length;groups.push([]);byKey.set(key,index);}
-    if(pendingImage){groups[index].push(pendingImage);pendingImage=null;}
     groups[index].push(excerpt);
   }
-  if(pendingImage)groups.push([pendingImage]);
   return groups;
 }
 
