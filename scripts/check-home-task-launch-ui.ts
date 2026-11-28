@@ -221,6 +221,7 @@ function homeHarness() {
   };
   const HomeView = evaluate<(props: any) => Tree>(extract('src/components/HomeView.tsx', 'HomeView'), {
     ...hooks, React, ...icons, ProjectFocusCard, LogicFigure: () => null, HomeReviewEchoCard: () => null,
+    isTradingProjectLike: (note: any) => note.title === '趋势回调训练',
     cachedCapacitySettings: () => ({}), weekStartDate: () => TODAY,
     buildLearningCapacity: () => ({ scheduledMinutes: 0, budgetMinutes: null, percent: null }), homeAbilitySummary,
     refreshLearningAbility: async (notes: NoteItem[]) => { assert.ok(notes.every(item => item.id.startsWith('root') || item.id.startsWith('linked') || item.id.startsWith('knowledge'))); calls.refresh++; await refresh(); },
@@ -276,6 +277,16 @@ assert.equal(view.props.role, 'alert'); assert.equal(aggregationHome.calls.timel
 aggregationHome.setBuilder(() => aggregationHome.vm);
 all(view).find(node => node.type === 'button')!.props.onClick(); aggregationHome.render(); await drain(); view = aggregationHome.render();
 assert.equal(view.type, 'main'); aggregationHome.unmount();
+
+const traderHome = homeHarness();
+const traderNote = { ...root, id: 'root-trader', title: '趋势回调训练' };
+traderHome.setNotes([traderNote, linked, knowledgeNote]);
+traderHome.vm.focusProject = { ...focus(executionNotes('flow')), noteId: traderNote.id, title: traderNote.title };
+view = traderHome.render(); await drain(); view = traderHome.render();
+assert.ok(text(view).includes('今天，只练一个判读。'), 'trading projects get trader home copy');
+const traderCard = ProjectFocusCard({ vm: { focusProject: traderHome.vm.focusProject }, trading: true, onContinueProject: () => {}, onOpenPlan: () => {} });
+assert.ok(text(traderCard).includes('继续训练'), 'trading projects continue a training session');
+traderHome.unmount();
 
 for (const reject of [false, true]) {
   const lateHome = homeHarness();

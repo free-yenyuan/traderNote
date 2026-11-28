@@ -11,6 +11,8 @@ import './progressiveCourse.css';
 import { ReadingPresentationContext, useReaderPresentation } from '../textbook/ReadingPresentation';
 import { ReadingWorkerProvider } from '../textbook/ReadingWorkerContext';
 import type { ProgressiveSupplementScope } from '../../services/progressiveLearning/types';
+import { hasTradingUiSignal } from '../../services/tradingDomain';
+import { TRADING_PAGE_ARTIFACTS } from '../../services/tradingTraining';
 
 const LessonBlock = memo(function LessonBlock({ body, active, manifest }: { body: string; active: boolean; manifest?: TextbookManifest }) {
   return <TextbookMarkdown body={body} active={active} manifest={manifest} />;
@@ -77,6 +79,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const sourcePackets=course?.page?.sourcePackets||course?.firstPage?.sourcePackets||course?.sourcePackets;
   const provenance=useMemo(()=>progressiveProvenance(sourcePackets||[],body),[sourcePackets,body]);
   const hasBoundSources=provenance.sources.length>0;
+  const tradingCourse=Boolean(course&&(course.generation.writingPolicy?.domain==='trading'||hasTradingUiSignal(course.title)));
   // Only versioned pointers enter the reader; raster bytes are read on demand.
   // A stable content signature keeps scroll/progress snapshots from reparsing
   // the whole lesson just because the course object identity changed.
@@ -175,6 +178,10 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
     </div>}
     {loading && <p className="progressive-course-loading" role="status">正在准备主线与第一页讲解…</p>}
     <article className="textbook-prose progressive-lesson" data-lesson-content>
+      {tradingCourse && <section className="progressive-training-artifacts" aria-label="本页训练产物">
+        <div><span>本页训练产物</span><strong>读完请留下：{TRADING_PAGE_ARTIFACTS.join(' / ')}</strong></div>
+        {assetManifest?.assets?.length ? <p>读图时先写图中可见事实，再写推断；图注、坐标和标注位不等于已识别数值。</p> : null}
+      </section>}
       {title && <h1><QuickCheckText text={title} /></h1>}
       {objectives.length ? <div className="progressive-objectives">
         <strong>本页学习目标</strong><ul>{objectives.map((objective, index) => <li key={index}><QuickCheckText text={objective} /></li>)}</ul>

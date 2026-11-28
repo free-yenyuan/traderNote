@@ -13,6 +13,7 @@ import { loadMasteryTimeline } from '../services/learningAbility/timelineStore';
 import { refreshLearningAbility } from '../services/learningAbility/refresh';
 import { buildHomeViewModel, homeAbilitySummary, type HomeFocusProject, type HomeViewModel } from '../services/homepage/homepageViewModel';
 import { buildLearningCapacity, cachedCapacitySettings, weekStartDate } from '../services/learningCapacity';
+import { isTradingProjectLike } from '../services/tradingDomain';
 import { HomeReviewEchoCard } from './HomeReviewEchoCard';
 
 interface HomeViewProps {
@@ -65,9 +66,10 @@ const LogicFigure: React.FC = () => (
 
 const ProjectFocusCard: React.FC<{
   vm: HomeViewModel;
+  trading?: boolean;
   onContinueProject: (project: HomeFocusProject) => void;
   onOpenPlan: () => void;
-}> = ({ vm, onContinueProject, onOpenPlan }) => {
+}> = ({ vm, trading = false, onContinueProject, onOpenPlan }) => {
   const project = vm.focusProject;
   const progress = project?.progress ?? 0;
   const ringStyle = { '--quiet-home-progress': `${progress * 3.6}deg` } as React.CSSProperties;
@@ -76,7 +78,7 @@ const ProjectFocusCard: React.FC<{
   const launch = project?.nextLaunch;
   const actionLabel = !project ? '制定计划' : !launch || launch.actionDate > today ? '查看计划'
     : launch.mode === 'scene' ? '开始练习' : launch.mode === 'review' ? '去复习'
-      : launch.mode === 'none' ? '查看待办' : '继续学习';
+      : launch.mode === 'none' ? '查看待办' : trading ? '继续训练' : '继续学习';
 
   return (
     <section className="quiet-home-project-card" aria-labelledby="quiet-home-project-title">
@@ -149,6 +151,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     {loadError || '正在整理今天的学习线索…'}
     {loadError && <button type="button" className="quiet-home-primary-action" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>}
   </div>;
+  const focusNote = vm.focusProject ? notes.find(note => note.id === vm.focusProject!.noteId) : undefined;
+  const traderHome = focusNote ? isTradingProjectLike(focusNote, notes) : false;
 
   return (
     <main className="quiet-home-page">
@@ -160,12 +164,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       <header className="quiet-home-hero">
         <span className="quiet-home-kicker">QUIET PROGRESS</span>
-        <h1>今天，只推进一个理解。</h1>
-        <p>把注意力放在真正重要的地方，<br />让知识在时间里，慢慢长成自己的样子。</p>
+        <h1>{traderHome ? '今天，只练一个判读。' : '今天，只推进一个理解。'}</h1>
+        <p>{traderHome ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{traderHome ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
       </header>
 
       <div className="quiet-home-focus-row">
-        <ProjectFocusCard vm={vm} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
+        <ProjectFocusCard vm={vm} trading={traderHome} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
         <LogicFigure />
       </div>
 

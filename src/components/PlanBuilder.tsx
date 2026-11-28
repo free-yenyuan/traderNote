@@ -39,6 +39,7 @@ import { assertPlanStructureGranularity } from '../services/planStructureGranula
 import './PlanBuilder.css';
 import { buildLearningCapacity, cachedCapacitySettings, personalWeeklyBudget, previewDraftCapacity, validStudyMinutes, weekStartDate } from '../services/learningCapacity';
 import { homeLocalDate } from '../services/homepage/homeTaskScheduling';
+import { hasTradingUiSignal } from '../services/tradingDomain';
 
 interface PlanBuilderProps {
   capacitySettings?: Partial<import('../types').VaultSettings>;
@@ -429,7 +430,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       const documents = await uploadDocuments(paths.slice(0, 8));
       setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: [...new Map([...(previous.preparationDocuments || []),
         ...documents.map(document => ({ id: document.id, title: document.fileName, indexable: document.indexable }))].map(document => [document.id, document])).values()].slice(0, 8) }));
-    } catch (error) { setMaterialError(error instanceof Error ? error.message : '教材未能入库，请重试'); }
+    } catch (error) { setMaterialError(error instanceof Error ? error.message : '资料未能入库，请重试'); }
     finally { setUploadingMaterials(false); }
   };
   const [conditionsOpen, setConditionsOpen] = useState(false);
@@ -445,7 +446,6 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [autoAdjustPolicy, setAutoAdjustPolicy] = useState<NonNullable<PlanMeta['autoAdjustPolicy']>>(initialMeta?.autoAdjustPolicy || 'ask');
   const [goalEvidence, setGoalEvidence] = useState(initialConditions?.goalEvidence || '');
   const [constraintNotes, setConstraintNotes] = useState(initialConditions?.constraintNotes || '');
-
   const [aiStep, setAiStep] = useState<PlanStepperStep>(0);
   const [aiSubject, setAiSubject] = useState('');
   // The wizard and advanced conditions edit the same draft field. Keeping two
@@ -454,6 +454,11 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const setAiExpectation = setGoalEvidence;
   const aiDailyHours = dailyStudyMinutes / 60;
   const setAiDailyHours = (hours: number) => setDailyStudyMinutes(Math.round(hours * 60));
+  // P0 presentation gate only. Existing plans keep their exact structure and
+  // scheduling; trader wording appears only when the draft clearly belongs to
+  // trading/technical-analysis practice.
+  const tradingPlan = useMemo(() => hasTradingUiSignal(aiSubject, rootTitle, goalEvidence,
+    initialRoot?.title, initialRoot?.outcome, initialMeta?.summary), [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiInterrupted, setAiInterrupted] = useState(false);
@@ -752,8 +757,12 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
   // ===== AI Stepper =====
   const aiStepperSteps = [
-    { step: 1, title: '想学什么？', label: '学习目标', placeholder: '例如：考研数学基础、Python 数据分析、CPA 财务管理...', field: aiSubject, setter: setAiSubject, hint: '描述你想学习的具体领域或技能' },
-    { step: 2, title: '期望达到什么效果？', label: '期望效果', placeholder: '例如：数学120分以上、能独立完成数据分析项目、通过六科考试...', field: aiExpectation, setter: setAiExpectation, hint: '描述你希望达成的具体目标或里程碑' },
+    { step: 1, title: tradingPlan ? '想训练什么判断？' : '想学什么？', label: tradingPlan ? '训练目标' : '学习目标',
+      placeholder: tradingPlan ? '例如：趋势回调的入场与失效、放量突破的真假、派发阶段的量价确认...' : '例如：考研数学基础、Python 数据分析、CPA 财务管理...',
+      field: aiSubject, setter: setAiSubject, hint: tradingPlan ? '描述你要在什么市场情境下练成什么判断' : '描述你想学习的具体领域或技能' },
+    { step: 2, title: tradingPlan ? '希望训练到什么程度？' : '期望达到什么效果？', label: tradingPlan ? '训练成果' : '期望效果',
+      placeholder: tradingPlan ? '例如：能在一组新图表中识别条件、写出失效，并给出仓位与盈亏比...' : '例如：数学120分以上、能独立完成数据分析项目、通过六科考试...',
+      field: aiExpectation, setter: setAiExpectation, hint: tradingPlan ? '把目标写成可观察的判读、计划和复盘动作' : '描述你希望达成的具体目标或里程碑' },
     { step: 3, title: '每天能花在这个计划上多长时间？', label: '计划每日投入', placeholder: '', field: aiDailyHours, setter: setAiDailyHours, hint: '叶子项目默认继承此时长；所有计划还需共同遵守个人周预算', isTimeSelect: true },
   ];
 
@@ -791,7 +800,12 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       executionTasks,
       milestones: draftMilestones,
     }) : '';
-    const baseUserInput = `学习目标：${aiSubject.trim() || rootTitle.trim()}\n期望效果：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n学习日：${activeDayText}\n单次学习：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
+    const goalHeading = tradingPlan ? '训练目标' : '学习目标';
+    const outcomeHeading = tradingPlan ? '期望的训练成果' : '期望效果';
+    const tradingPlanPrompt = tradingPlan
+      ? '\n这是交易训练计划。叶子项目验收写成可观察的判读、计划和复盘动作；任务优先写标注条件、写出触发与失效、比较案例、验证反例、复盘过程。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
+      : '';
+    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n学习日：${activeDayText}\n单次学习：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
     try {
       const subject = onlineResearch ? planResearchSubject(publicResearchSubject ?? (aiSubject.trim() || rootTitle.trim())) : '';
       const session = JSON.stringify([baseUserInput, dailyStudyMinutes, onlineResearch, subject]);
@@ -1179,7 +1193,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
             <input
               type="text"
               className="flex-1 text-lg font-black text-slate-900 dark:text-slate-100 bg-transparent border-none outline-none placeholder:text-slate-400 placeholder:font-normal"
-              placeholder="在这里输入一级目标名称，例如「Python 全栈学习计划」..."
+              placeholder={tradingPlan ? '在这里输入训练主题，例如「趋势回调的入场与失效」...' : '在这里输入一级目标名称，例如「Python 全栈学习计划」...'}
               value={rootTitle}
               onChange={(e) => setRootTitle(e.target.value)}
             />
@@ -1195,9 +1209,9 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         </div>
 
         <section className="learning-preparation" aria-label="规划教材资料">
-          <div className="learning-preparation-summary"><strong>已有教材（可选）</strong><p>上传后随计划绑定到根项目，供各子项目使用；其他公开资源会在保存计划后准备。</p></div>
-          <button type="button" disabled={uploadingMaterials || commitSaving} onClick={() => void addPlanningMaterials()}>{uploadingMaterials ? '正在入库…' : '上传教材资料'}</button>
-          {!!generatedPlanMeta.preparationDocuments?.length && <ul className="w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择教材：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
+          <div className="learning-preparation-summary"><strong>{tradingPlan ? '已有交易资料（可选）' : '已有教材（可选）'}</strong><p>{tradingPlan ? '上传后随计划绑定到根项目，供各训练项目使用；其他公开资源会在保存计划后准备。' : '上传后随计划绑定到根项目，供各子项目使用；其他公开资源会在保存计划后准备。'}</p></div>
+          <button type="button" disabled={uploadingMaterials || commitSaving} onClick={() => void addPlanningMaterials()}>{uploadingMaterials ? '正在入库…' : tradingPlan ? '上传交易资料' : '上传教材资料'}</button>
+          {!!generatedPlanMeta.preparationDocuments?.length && <ul className="w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择${tradingPlan ? '交易资料' : '教材'}：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
           {materialError && <p role="alert">{materialError}</p>}
         </section>
         {generatedPlanMeta.research && <details className="plan-scope-details">
@@ -1394,7 +1408,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                     {s.step === 2 && aiExpectation.trim() && (
                       <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
                         <Sparkles className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                        <span>设定明确目标，AI 会为你规划更精准的学习路径</span>
+                        <span>{tradingPlan ? '把成果写成可观察的判读动作，AI 会据此安排训练路径' : '设定明确目标，AI 会为你规划更精准的学习路径'}</span>
                       </div>
                     )}
                     {s.step === 3 && <div className="plan-research-option">

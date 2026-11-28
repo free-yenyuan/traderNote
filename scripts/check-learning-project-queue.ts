@@ -95,6 +95,7 @@ const focuses: string[] = [], launches: any[] = [];
 const hubModule = compile('src/components/LearnHub.tsx', { React, ...icons, useState, useRef, useEffect, useId: () => 'mode',
   useMemo: (callback: () => any) => callback(), useCallback: (callback: any) => callback,
   buildProjectTreeStructure: treeModule.buildProjectTreeStructure, buildLearningProjectQueue, useLocalCalendarDate: () => today,
+  isTradingProjectLike: () => false, preparationRoot: () => undefined,
   FlowEntranceModal: 'flow-entry', ProjectTreePanel: 'project-tree', StormMode: 'storm', SceneBuilderPanel: 'scene',
   window: { matchMedia: () => ({ matches: true }) },
 }, ['LearnHub', 'DueBadge']);

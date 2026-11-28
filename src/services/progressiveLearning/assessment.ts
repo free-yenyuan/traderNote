@@ -2,6 +2,7 @@ import { callLLM } from '../llmService';
 import type { LlmCallRequest, LlmCallResponse } from '../../types';
 import type { ProgressiveAttempt, ProgressiveJudgment, ProgressiveLessonPage, ProgressiveQuestionFeedback } from './types';
 import { validateProgressiveJudgment, progressiveText } from './validation';
+import { hasTradingSignal } from '../tradingDomain';
 
 export type ProgressiveAssessmentCall = (request: LlmCallRequest, signal: AbortSignal) => Promise<LlmCallResponse>;
 export const callProgressiveAssessment: ProgressiveAssessmentCall = (request, signal) => callLLM(request, { signal });
@@ -45,7 +46,10 @@ export async function assessProgressiveAnswers(page: ProgressiveLessonPage, atte
     teaching.push({id:`T${teaching.length+1}`,quote:page.body.slice(start,end)});start=end;
   }
   const trusted = new Map([...evidence,...teaching].map(item=>[item.id,item.quote]));
-  const result = json(await call(request(`逐题独立核对应用题，不照抄出题时的参考答案。允许简短数字、单位、等价公式或短推导，不以字数定对错，不要求逐字复述参考答案；推理不足、条件遗漏与具体计算错误要区分。使用本页完整讲解和可核验计算求解；teaching是正文或连续编号的本页原文片段，evidence是已核实的可选原文锚点，都不是标准答案。referenceId选择实际支持本题判断的evidenceId，或teaching中的T编号，不重抄或改写原文公式。题目未给出逐字引文不影响作答核对；实际材料不足或题目歧义时返回unverifiable。解析和参考答案中的行内公式用$...$包围，LaTeX反斜杠按JSON转义。输出{"results":[{"attemptId":"原ID","referenceId":"E或T编号，无法核实时可省略","judgment":{"outcome":"correct/incorrect/unverifiable","errorKind":"concept/calculation/expression/unknown/none","explanation":"简短核对说明","referenceAnswer":"独立核对的参考答案"}}]}，只覆盖给定作答，不省略ID，不改变用户答案。`,
+  const tradingAssessment = hasTradingSignal(page.body)
+    ? '本题属于交易/技术分析：重点核对市场与周期条件、触发与失效、风险与仓位，以及过程与结果是否分离；不因单次方向猜对或单笔盈亏就判为正确，也不因正确执行后亏损就判为错误。'
+    : '';
+  const result = json(await call(request(`逐题独立核对应用题，不照抄出题时的参考答案。${tradingAssessment}允许简短数字、单位、等价公式或短推导，不以字数定对错，不要求逐字复述参考答案；推理不足、条件遗漏与具体计算错误要区分。使用本页完整讲解和可核验计算求解；teaching是正文或连续编号的本页原文片段，evidence是已核实的可选原文锚点，都不是标准答案。referenceId选择实际支持本题判断的evidenceId，或teaching中的T编号，不重抄或改写原文公式。题目未给出逐字引文不影响作答核对；实际材料不足或题目歧义时返回unverifiable。解析和参考答案中的行内公式用$...$包围，LaTeX反斜杠按JSON转义。输出{"results":[{"attemptId":"原ID","referenceId":"E或T编号，无法核实时可省略","judgment":{"outcome":"correct/incorrect/unverifiable","errorKind":"concept/calculation/expression/unknown/none","explanation":"简短核对说明","referenceAnswer":"独立核对的参考答案"}}]}，只覆盖给定作答，不省略ID，不改变用户答案。`,
     { teaching: teaching.length ? teaching : page.body, evidence, tasks: semantic.map((attempt,index) => ({ attemptId: attempt.id, prompt: attempt.question.prompt,
       objective: attempt.question.objective, answer: attempt.answer.text,...(contains(attempt.question.referenceQuote)?{evidenceId:`E${index+1}`}:{}) })) }), signal));
   if (!Array.isArray(result.results) || result.results.length !== semantic.length

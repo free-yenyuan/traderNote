@@ -8813,6 +8813,10 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
 }
 .focus-flow-note-card-title strong { font: 650 0.86rem/1.2 var(--ln-font-display); }
 .focus-flow-note-card-title span { color: var(--ln-text-faint); font-size: 0.64rem; }
+.focus-flow-training-templates { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.55rem 0.85rem 0; }
+.focus-flow-training-templates button { min-height: 30px; padding: 0.22rem 0.6rem; border: 1px solid var(--flow-line-soft); border-radius: 999px; background: var(--ln-bg-surface); color: var(--ln-text-muted); font-size: 0.66rem; line-height: 1.2; cursor: pointer; }
+.focus-flow-training-templates button:hover { border-color: var(--ln-accent-muted); color: var(--ln-accent); }
+.focus-flow-training-templates button:focus-visible { outline: 2px solid var(--ln-accent); outline-offset: 2px; }
 .flow-focus-workspace .flow-restate-textarea {
   min-height: 7rem;
   padding: 0.85rem 0.95rem 1rem;

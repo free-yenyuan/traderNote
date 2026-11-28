@@ -35,6 +35,8 @@ import { isLeafProjectNote } from '../services/knowledgePointSelector';
 import { registerPendingCapture } from '../services/agent/dataFreshness';
 import { rendererExitPreparation } from '../services/ui/applicationExit';
 import { hasCompleteLegacyTextbook } from '../services/progressiveLearning/eligibility';
+import { isTradingProjectLike } from '../services/tradingDomain';
+import { insertTradingTemplate, TRADING_RESTATEMENT_PLACEHOLDER, TRADING_TRAINING_TEMPLATES } from '../services/tradingTraining';
 import { LocalDocumentReader } from './LocalDocumentReader';
 import { parseWikiLink, resolveNoteByTitleOrAlias } from '../services/noteResolver';
 import type { NoteHeadingRequest } from '../services/ui/noteHeadingNavigation';
@@ -99,6 +101,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
   const citationIds = useMemo(() => generatedMathCitationIds(note.referenceSources, note.textbook?.sources), [note.referenceSources, note.textbook?.sources]);
   const legacyTextbookComplete = useMemo(() => hasCompleteLegacyTextbook(note),
     [note.id, note.content, note.textbook?.revisionId, note.textbook?.regionId]);
+  const tradingMode = useMemo(() => isTradingProjectLike(note, allNotes), [note, allNotes]);
   const progressiveEligible = !legacyTextbookComplete && isLeafProjectNote(note.id, allNotes);
   const progressiveController = useMemo(() => progressiveEligible ? getProgressiveController({ note, allNotes }) : null,
     [note.id, progressiveEligible]);
@@ -448,6 +451,16 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
       if (progressiveController?.recordRestatement) progressiveController.recordRestatement(v, pageId);
       else progressiveController?.saveProgress({ restatementDraft: v });
     }
+  };
+
+  const insertTrainingTemplate = (template: string) => {
+    updateRestateText(insertTradingTemplate(restateTextRef.current, template));
+    requestAnimationFrame(() => {
+      const element = restateTextareaRef.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+    });
   };
 
   useEffect(() => {
@@ -1211,18 +1224,23 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
         >
           <div className="focus-flow-panel-heading">
             <div>
-              <span className="focus-flow-eyebrow"><PenLine aria-hidden="true" /> 复述与笔记</span>
-              <p>用自己的话复述，并梳理推理过程。</p>
+              <span className="focus-flow-eyebrow"><PenLine aria-hidden="true" /> {tradingMode ? '训练记录' : '复述与笔记'}</span>
+              <p>{tradingMode ? '先写客观事实，再写交易假设、触发、失效和风险。' : '用自己的话复述，并梳理推理过程。'}</p>
             </div>
             <span className={`focus-flow-transcript-state is-${speechStatus}`}>
-              {isListening ? '正在转写' : `已复述 ${speakingNotes.length} 次`}
+              {isListening ? '正在转写' : tradingMode ? `已记录 ${speakingNotes.length} 次` : `已复述 ${speakingNotes.length} 次`}
             </span>
           </div>
           <section className="focus-flow-restate-card">
             <div className="focus-flow-note-card-title">
-              <strong>我的复述</strong>
+              <strong>{tradingMode ? '我的训练记录' : '我的复述'}</strong>
               <span>{sessionRestateText.trim().length} 字新增</span>
             </div>
+            {tradingMode && <div className="focus-flow-training-templates" aria-label="交易训练模板">
+              {TRADING_TRAINING_TEMPLATES.map(template => <button key={template.id} type="button"
+                onClick={() => insertTrainingTemplate(template.text)}
+                aria-label={`插入${template.label}模板`}>{template.label}</button>)}
+            </div>}
             {isListening && activeVoiceTarget === 'restate' && (
               <div className="flow-speaking-indicator">
                 <div className="flow-speaking-bars">
@@ -1237,7 +1255,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
               ref={restateTextareaRef}
               className="flow-restate-textarea"
               disabled={!progressiveInputReady}
-              placeholder="点击底部「开始语音复述」，也可以直接在此补充文字…"
+              placeholder={tradingMode ? TRADING_RESTATEMENT_PLACEHOLDER : '点击底部「开始语音复述」，也可以直接在此补充文字…'}
               value={sessionRestateText}
               onChange={(event) => {
                 const element = event.target;
@@ -1379,7 +1397,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
           disabled={!progressiveInputReady}
         >
           {isListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-          <span>{isListening ? (activeVoiceTarget === 'summary' ? '停止语音总结' : '停止语音复述') : '开始语音复述'}</span>
+          <span>{isListening ? (activeVoiceTarget === 'summary' ? '停止语音总结' : tradingMode ? '停止语音记录' : '停止语音复述') : tradingMode ? '开始语音记录' : '开始语音复述'}</span>
         </button>
         <div className="focus-flow-wave" aria-label={isListening ? '正在录音' : '尚未开始录音'}>
           <span className="focus-flow-wave-bars" aria-hidden="true">
@@ -1438,9 +1456,11 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
       <div className="flow-review-overlay" onPointerDown={(event) => { if (event.target === event.currentTarget) setIsReviewing(false); }}>
         <div ref={reviewDialogRef} className="flow-review-prompt" role="dialog" aria-modal="true"
           aria-labelledby={reviewTitleId} aria-describedby={reviewDescriptionId} tabIndex={-1}>
-          <div id={reviewTitleId} className="flow-review-title">学习复盘提醒</div>
+          <div id={reviewTitleId} className="flow-review-title">{tradingMode ? '训练复盘提醒' : '学习复盘提醒'}</div>
           <div id={reviewDescriptionId} className="flow-review-subtitle">
-            你已经学习了 {formatTime(elapsedSeconds)}，建议点击复述区「语音复盘」按钮用费曼学习法复述已学内容。
+            {tradingMode
+              ? `你已经训练了 ${formatTime(elapsedSeconds)}，建议在训练记录里写下：客观事实、交易假设、触发与失效、风险，以及下一次只改哪一条规则。`
+              : `你已经学习了 ${formatTime(elapsedSeconds)}，建议点击复述区「语音复盘」按钮用费曼学习法复述已学内容。`}
           </div>
           <div className="flow-review-actions" style={{ justifyContent: 'center' }}>
             <button type="button" className="flow-review-record" onClick={() => setIsReviewing(false)}>好的</button>

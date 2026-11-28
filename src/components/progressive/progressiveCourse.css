@@ -65,6 +65,11 @@
 .progressive-course-toc small { font-size: .68rem; color: var(--ln-text-muted); margin-left: .8rem; font-weight: 400; }
 .progressive-lesson, .progressive-course-error, .progressive-course-footnote, .progressive-course-loading { max-width: 52rem; margin-left: auto; margin-right: auto; }
 .progressive-objectives { padding: .8rem 1rem; margin: 1rem 0 1.4rem; border-left: 3px solid var(--ln-leaf-700); background: color-mix(in srgb, var(--ln-leaf-50) 80%, var(--ln-bg-surface)); color: var(--ln-text-primary); font-size: .85rem; }
+.progressive-training-artifacts { display: grid; gap: .35rem; padding: .72rem .9rem; margin: 0 0 1.2rem; border: 1px solid var(--ln-border-subtle); border-radius: var(--ln-radius-sm); background: var(--ln-bg-subtle); font-size: .78rem; line-height: 1.55; }
+.progressive-training-artifacts div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; }
+.progressive-training-artifacts span { color: var(--ln-accent); font-weight: 700; letter-spacing: .04em; }
+.progressive-training-artifacts strong { color: var(--ln-text-primary); font-weight: 600; }
+.progressive-training-artifacts p { margin: 0; color: var(--ln-text-muted); }
 .progressive-objectives strong { color: var(--ln-leaf-700); }
 .progressive-objectives ul { padding-left: 1.3rem; margin: .4rem 0 0; }
 .progressive-stream-tail { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.95; margin: 1rem 0; }

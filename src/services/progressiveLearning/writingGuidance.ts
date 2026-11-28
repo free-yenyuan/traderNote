@@ -1,5 +1,6 @@
 import type { ProgressiveWritingPolicy } from './types';
 import { normalizeTextbookTeachingTypes, type TextbookTeachingType } from '../textbook/teachingTypes';
+import { hasTradingSignal } from '../tradingDomain';
 
 interface WritingContext {
   title: string;
@@ -21,8 +22,6 @@ const signals: Array<[TextbookTeachingType, RegExp]> = [
 ];
 const short = (value: string | undefined, limit: number) => (value || '').slice(0, limit);
 
-const TRADING_SIGNAL = /交易|技术分析|K线|蜡烛图|订单流|POC|成交量|持仓量|支撑位|压力位|趋势线|均线|MACD|RSI|布林|回测|止损|仓位|盈亏比|资金管理|入场|出场|做多|做空|期货|外汇|股票|加密货币/iu;
-
 export function createProgressiveWritingPolicy(context: WritingContext): ProgressiveWritingPolicy {
   const scopes = [
     short(context.scope, 1600),
@@ -32,7 +31,7 @@ export function createProgressiveWritingPolicy(context: WritingContext): Progres
   ];
   // Trading materials get an immutable depth policy and a dedicated teaching
   // discipline; other subjects keep the exact frozen V1–V6 routes.
-  if (scopes.some(scope => TRADING_SIGNAL.test(scope))) return { version: 7, teachingTypes: ['concept'], domain: 'trading' };
+  if (hasTradingSignal(...scopes)) return { version: 7, teachingTypes: ['concept'], domain: 'trading' };
   for (const scope of scopes) {
     const types = signals.filter(([, signal]) => signal.test(scope)).map(([type]) => type);
     if (types.length) {

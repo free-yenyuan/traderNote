@@ -119,8 +119,13 @@ export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: P
   // courses keep the exact previous prompt bytes so retries stay reproducible.
   const imageGuidance = sourceAssetCount ? '\n已授权来源原图：本次共' + sourceAssetCount + '张，assetId 只能取自 sourceExcerpts[].assets，不得编造或改用外部图片。assets[].description 是建计划时对原图的看图描述；优先按描述把图与段落对应，没有描述的图不要猜画面。技术分析教材中的K线形态、趋势线、支撑压力、成交量、指标等图，凡讲解段落直接依据该图，就在对应段落后插入：\n```textbook-image\n{"assetId":"sourceExcerpts[].assets中的ID","caption":"观察问题：读者应核对的价格结构、量价关系或指标条件"}\n```\n每页通常2–4张（相关原图足够时），本页讲多个图表或形态时分别配图，不要只放一张；同一来源提供多张原图时按段落分别使用，不要只挑第一张。每个 [Sx] 现在对应一段或一页原文，Sx 的图只用于讲解该来源的段落，不要把 Sx 的图配到 Sy 的内容；段落综合多个来源时，图放在与该图来源最相关的那一段。不集中堆在文末。textbook-image必须紧跟在解释该图的那一段之后：看到 [本地图片素材 ...] 或 [本段来源页原图 ...] 标记时，就在该段落后插入对应assetId。来源为PDF时优先使用与段落同页的 -pdf-page 原页图。若本页核心对象是图表或形态且来源已提供原图，至少插入一张，不要只写文字描述。写到“案例中/图中/如图所示/走势显示/形态显示”等需要对照原图的句子时，若该来源有原图，也必须紧跟一张 textbook-image。caption 不声称已识图、读数或验证；无关段落不凑图，也不把原图当成已确认的事实证据。\n' : '';
   const depthGuidance = course.generation.depthPolicy === 1 ? PROGRESSIVE_DEPTH_GUIDANCE : '';
+  // P0: question wording only. The question schema, grading and mastery state
+  // machine stay unchanged.
+  const tradingQuestionGuidance = course.generation.writingPolicy?.domain === 'trading'
+    ? '\n交易域出题：优先检验市场/周期条件、触发与失效、风险与仓位，以及过程与结果是否分离。题干给全必要的市场、周期和结构条件；不出预测涨跌或保证盈利的题；应用题可要求写出盘前计划或复盘，但参考答案不以单笔盈亏作为对错依据。\n'
+    : '';
   return { providerId: '', model: '', workflow: 'textbook-chapter', userInput,
-    systemPromptOverride: figurePrompt + imageGuidance + depthGuidance + PROGRESSIVE_ADAPTATION_PROMPT
+    systemPromptOverride: figurePrompt + imageGuidance + depthGuidance + tradingQuestionGuidance + PROGRESSIVE_ADAPTATION_PROMPT
       + progressiveWritingGuidance(course.generation.writingPolicy) + progressiveSupplementGuidance(supplementDesign), maxTokensOverride: course.generation.depthPolicy === 1 ? 9000 : 6500, temperatureOverride: 0.3,
     thinkingMode: 'disabled', skipMemoryInjection: true, skipProfileInjection: true };
 }

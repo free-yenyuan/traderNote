@@ -22,6 +22,7 @@ import { buildLearningProjectQueue, type FlowProjectEntry } from '../services/le
 import { useLocalCalendarDate } from './useLocalCalendarDate';
 import { LearningPreparationPanel } from './progressive/LearningPreparationPanel';
 import { preparationRoot } from '../services/progressiveLearning/preparation';
+import { isTradingProjectLike } from '../services/tradingDomain';
 
 interface LearnHubProps {
   notes: NoteItem[];
@@ -53,6 +54,9 @@ const MODE_COPY: Record<LearningHubMode, { title: string; description: string }>
   flow: { title: '把注意力交给真正重要的项目', description: '沿着项目结构进入专注学习；系统会按时间、完成度与层级整理下一步。' },
   storm: { title: '从一个问题出发，建立更宽的观察坐标', description: '通过多视角扫描、矛盾图谱、综合简报与同行评审形成研究文档。' },
   scene: { title: '把知识放进情境，在行动中验证理解', description: '选择项目和训练目标，由场景组件装配对话、答题、决策或数理推导。' },
+};
+const TRADER_MODE_COPY: Partial<Record<LearningHubMode, { title: string; description: string }>> = {
+  flow: { title: '把注意力交给真正重要的训练', description: '沿着训练主题进入专注练习；系统会按时间、完成度与层级整理下一次判断。' },
 };
 
 const DueBadge: React.FC<{ entry: FlowProjectEntry }> = ({ entry }) => {
@@ -87,12 +91,18 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
   const activeEntries = useMemo(() => flowEntries.filter(entry => !entry.isFullyCompleted && !entry.inactiveStatus), [flowEntries]);
   const recommended = activeEntries[0] || flowEntries[0] || null;
   const queueEntries = recommended ? flowEntries.filter(entry => entry.note.id !== recommended.note.id) : flowEntries;
+  const focusedEntry = flowEntries.find(entry => entry.note.id === selectedTreeId
+    || entry.parentChain.some(parent => parent.id === selectedTreeId)) || recommended;
+  const recommendedTrading = useMemo(() => recommended ? isTradingProjectLike(recommended.note, notes) : false,
+    [recommended?.note.id, notes]);
+  const tradingMode = useMemo(() => focusedEntry ? isTradingProjectLike(focusedEntry.note, notes) : false,
+    [focusedEntry?.note.id, notes]);
   const pendingTasks = useMemo(
     () => activeEntries.reduce((total, entry) => total + entry.totalTasks - entry.completedTasks, 0),
     [activeEntries],
   );
   const urgentProjects = activeEntries.filter(entry => entry.isToday || entry.isOverdue).length;
-  const currentCopy = MODE_COPY[learnMode];
+  const currentCopy = (tradingMode && TRADER_MODE_COPY[learnMode]) || MODE_COPY[learnMode];
   const preparationTarget = notes.find(note => note.id === selectedTreeId) || recommended?.note;
   const preparation = preparationTarget ? preparationRoot(preparationTarget, notes) : undefined;
 
@@ -183,7 +193,7 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
               onClick={() => setLearnMode(mode.key)}
             >
               <span className="learn-mode-option-icon"><mode.Icon /></span>
-              <span className="learn-mode-option-copy"><small>{mode.eyebrow}</small><strong>{mode.label}</strong><em>{mode.description}</em></span>
+              <span className="learn-mode-option-copy"><small>{mode.eyebrow}</small><strong>{mode.label}</strong><em>{tradingMode && mode.key === 'flow' ? '围绕训练主题持续判读、记录与复盘' : mode.description}</em></span>
               <ArrowRight className="learn-mode-option-arrow" />
             </button>
           ))}
@@ -209,7 +219,7 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
                 </div>
                 <div className="learn-flow-overview">
                   <div><strong>{activeEntries.length}</strong><span>进行中</span></div>
-                  <div><strong>{pendingTasks}</strong><span>项目待办</span></div>
+                  <div><strong>{pendingTasks}</strong><span>{tradingMode ? '训练待办' : '项目待办'}</span></div>
                   <div className={urgentProjects > 0 ? 'is-urgent' : ''}><strong>{urgentProjects}</strong><span>需跟进</span></div>
                 </div>
                 <div className="learn-flow-tree-scroll">
@@ -219,7 +229,7 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
               </aside>
 
               <div className="flow-dual-right">
-                {preparation && <LearningPreparationPanel key={preparation.id} rootId={preparation.id} title={preparation.title} />}
+                {preparation && <LearningPreparationPanel key={preparation.id} rootId={preparation.id} title={preparation.title} trading={tradingMode} />}
                 {recommended && (
                   <div className="learn-next-card" tabIndex={-1} ref={setCardRef(recommended.note.id)}>
                     <div className="learn-next-card-top">
@@ -228,17 +238,17 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
                     </div>
                     {recommended.parentChain.length > 0 && <div className="learn-next-path">{recommended.parentChain.map(parent => parent.title).join(' / ')}</div>}
                     <h2>{recommended.note.title}</h2>
-                    <p>{recommended.totalTasks > 0 ? `已完成 ${recommended.completedTasks} 项，还有 ${Math.max(0, recommended.totalTasks - recommended.completedTasks)} 项等待推进。` : '这个项目还没有排定任务，可以自由进入并继续补充理解。'}</p>
+                    <p>{recommended.totalTasks > 0 ? `已完成 ${recommended.completedTasks} 项，还有 ${Math.max(0, recommended.totalTasks - recommended.completedTasks)} 项等待推进。` : recommendedTrading ? '这个训练还没有排定任务，可以自由进入并继续补充判断。' : '这个项目还没有排定任务，可以自由进入并继续补充理解。'}</p>
                     <div className="learn-next-card-foot">
                       {recommended.totalTasks > 0 ? <div className="learn-next-progress"><span role="progressbar" aria-label="项目完成进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressOf(recommended)}><i style={{ width: `${progressOf(recommended)}%` }} /></span><small>{progressOf(recommended)}%</small></div>
                         : <span className="learn-next-free">未设置项目时限</span>}
-                      <button type="button" onClick={() => openProject(recommended.note)}>进入心流 <ArrowRight /></button>
+                      <button type="button" onClick={() => openProject(recommended.note)}>{recommendedTrading ? '进入训练' : '进入心流'} <ArrowRight /></button>
                     </div>
                   </div>
                 )}
 
                 <div className="learn-queue-head">
-                  <div><span>PROJECT QUEUE</span><h3>学习队列</h3></div>
+                  <div><span>PROJECT QUEUE</span><h3>{tradingMode ? '训练队列' : '学习队列'}</h3></div>
                   <p><CalendarClock />按截止时间与完成状态排序</p>
                 </div>
                 <div className="learn-project-list">
@@ -268,6 +278,7 @@ export const LearnHub: React.FC<LearnHubProps> = ({ notes, flowSettings, onEnter
           isOpen
           note={flowEntries.find(entry => entry.note.id === selectedNote.id)?.note || selectedNote}
           defaultInterval={flowSettings.reviewIntervalMinutes}
+          trading={isTradingProjectLike(selectedNote, notes)}
           onClose={() => setSelectedNote(null)}
           onConfirm={(noteId, interval) => {
             setSelectedNote(null);
