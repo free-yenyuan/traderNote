@@ -316,13 +316,14 @@ export class ProgressiveLearningStore {
         if (legacyBody?.trim()) throw new Error('此项目已有完整教材，请继续阅读原教材。');
         validateProgressiveSources(input.sourcePackets || []);
         const now = new Date().toISOString();
+        const writingPolicy = createProgressiveWritingPolicy({ title: target.note.title, rootTitle: target.root.title, sources: input.sourcePackets });
         course = {
           schemaVersion: 1, id: `course-${randomUUID()}`, projectNoteId, rootProjectId: target.root.id, title: target.note.title,
           revision: 0, createdAt: now, updatedAt: now, budget: this.budget(target), plan: null, firstPageReady: false,
           progress: { version: 0, currentPageId: 'main-1', scrollTop: 0, restatementDraft: '', summaryDraft: '',
             questions: target.note.questions === undefined ? undefined : structuredClone(target.note.questions), questionDraft: '' },
           generation: { requestId: `request-${randomUUID()}`, pageId: 'main-1', status: 'prepared', attempts: 0, sequence: 0, rawDraft: '', bodyDraft: '', figurePolicy: 1,
-            writingPolicy: createProgressiveWritingPolicy({ title: target.note.title, rootTitle: target.root.title, sources: input.sourcePackets }) },
+            writingPolicy, ...(writingPolicy.domain === 'trading' ? { depthPolicy: 1 as const } : {}) },
           sourcePackets: structuredClone(input.sourcePackets || []),
         };
       }
@@ -400,6 +401,12 @@ export class ProgressiveLearningStore {
       progressiveText(request.scope.text, PROGRESSIVE_MAX_BODY, '补充选区', true);
       for (const text of [request.scope.before, request.scope.after]) if (text !== undefined) progressiveText(text, 1000, '选区上下文', true);
     }
+    const writingPolicy = createProgressiveWritingPolicy({ title: target.note.title, rootTitle: target.root.title,
+      pageTitle: routePending ? `${sourcePage.title}\n${course.plan.pages[index]?.title || ''}`
+        : kind === 'expansion' ? sourcePage.title : course.plan.pages[index]?.title,
+      objectives: kind === 'mainline' ? course.plan.pages[index]?.objectives : undefined,
+      scope: kind === 'expansion' ? request.scope?.text : undefined,
+      sources: request.sourcePackets ?? course.sourcePackets });
     const next: StoredCourse = { ...course, revision: course.revision + 1,
       sourcePackets: request.sourcePackets === undefined ? course.sourcePackets : structuredClone(request.sourcePackets),
       ...(!routePending && adaptation.fresh ? { consumedFeedback: { ...course.consumedFeedback, [source.id]: adaptation.feedbackKey },
@@ -410,12 +417,7 @@ export class ProgressiveLearningStore {
         ...(request.intent === 'expansion' ? { manualExpansion: true as const } : {}),
         ...(request.intent === 'expansion' ? { supplementDesign: { version: 1 as const,
           mode: request.scope?.text.trim() ? 'selection' as const : 'page' as const, sourceTitle: sourcePage.title } } : {}),
-        writingPolicy: createProgressiveWritingPolicy({ title: target.note.title, rootTitle: target.root.title,
-          pageTitle: routePending ? `${sourcePage.title}\n${course.plan.pages[index]?.title || ''}`
-            : kind === 'expansion' ? sourcePage.title : course.plan.pages[index]?.title,
-          objectives: kind === 'mainline' ? course.plan.pages[index]?.objectives : undefined,
-          scope: kind === 'expansion' ? request.scope?.text : undefined,
-          sources: request.sourcePackets ?? course.sourcePackets }),
+        writingPolicy, ...(writingPolicy.domain === 'trading' ? { depthPolicy: 1 as const } : {}),
         originPageId: source.id, originScrollTop: course.progress.scrollTop, routePending, adaptation,
         ...(kind === 'expansion' ? { scope: { text: request.scope?.text.trim() ? request.scope.text : sourcePage.body,
           ...(request.scope?.before ? { before: request.scope.before } : {}), ...(request.scope?.after ? { after: request.scope.after } : {}), pageHash: source.contentHash } } : {}),

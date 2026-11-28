@@ -21,6 +21,8 @@ const signals: Array<[TextbookTeachingType, RegExp]> = [
 ];
 const short = (value: string | undefined, limit: number) => (value || '').slice(0, limit);
 
+const TRADING_SIGNAL = /交易|技术分析|K线|蜡烛图|订单流|POC|成交量|持仓量|支撑位|压力位|趋势线|均线|MACD|RSI|布林|回测|止损|仓位|盈亏比|资金管理|入场|出场|做多|做空|期货|外汇|股票|加密货币/iu;
+
 export function createProgressiveWritingPolicy(context: WritingContext): ProgressiveWritingPolicy {
   const scopes = [
     short(context.scope, 1600),
@@ -28,6 +30,9 @@ export function createProgressiveWritingPolicy(context: WritingContext): Progres
     short(context.title, 300), short(context.rootTitle, 300),
     (context.sources || []).slice(0, 4).map(source => `${short(source.title, 200)}\n${short(source.text, 600)}`).join('\n'),
   ];
+  // Trading materials get an immutable depth policy and a dedicated teaching
+  // discipline; other subjects keep the exact frozen V1–V6 routes.
+  if (scopes.some(scope => TRADING_SIGNAL.test(scope))) return { version: 7, teachingTypes: ['concept'], domain: 'trading' };
   for (const scope of scopes) {
     const types = signals.filter(([, signal]) => signal.test(scope)).map(([type]) => type);
     if (types.length) {
@@ -74,6 +79,8 @@ const scienceV4 = '学科讲法【理化】：从现象到模型、假设、规�
 const commonV5 = commonV4.replace('正文文风v4：', '正文文风v5：');
 const scienceV5 = '学科讲法【理化】：现象→模型/假设→规律→应用，说清量、方向、单位和边界，类比也受假设约束。正文、图注和概念摘要统一：x=-A是位移最小而非最大，用“位移极值/位移大小最大”，速度、加速度的大小不等于有向分量。受力/空间/电路用science-diagram；显式关系、参数和区间已知的变化用function-plot，坐标容纳完整曲线。同一纵轴仅放同单位量；异量须分图，或先明示参考量归一化（如x/A、v/(ωA)），轴名注明无量纲，不编双轴字段。Mermaid不替代示意或曲线。选0–2互补图，围栏随正文同次生成，图前问、图后解读，不用建议卡占位。示意simulated=true、sourceIds=[]，正文引依据；条件不足跳过图继续正文，不加请求或整页重生成。';
 const commonV6 = commonV5.replace('正文文风v5：', '正文文风v6：');
+const commonV7 = commonV6.replace('正文文风v6：', '正文文风v7：');
+const tradingV7 = '学科讲法【交易技术分析】：先定市场、周期、数据口径与参与者，再讲结构、条件、触发与失效；每个形态或指标写清计算或判读依据、确认条件、适用周期、失败模式与滞后/过拟合风险。入场、止损、目标、仓位与盈亏比、交易成本要落到可执行规则；区分单次案例与统计证据，回测须说明样本、时间外测试、幸存者偏差与参数稳定性。读图时价格、成交量、指标与标注位要一致；不声称已识图、读数或验证图中事实。避免“顺势而为、注意风险、严格止损”这类空话。';
 
 /** Compact request intent; no separate planning response or output fields. */
 export function progressiveInlineVisualDesign(policy?: ProgressiveWritingPolicy) {
@@ -84,9 +91,14 @@ export function progressiveInlineVisualDesign(policy?: ProgressiveWritingPolicy)
 /** Only selected snippets enter the prompt. Legacy/unknown versions stay on the
  * existing generation path; optional prose hints must never block recovery. */
 export function progressiveWritingGuidance(policy?: ProgressiveWritingPolicy): string {
-  if (policy?.version !== 1 && policy?.version !== 2 && policy?.version !== 3 && policy?.version !== 4 && policy?.version !== 5 && policy?.version !== 6) return '';
+  if (!policy || ![1, 2, 3, 4, 5, 6, 7].includes(policy.version)) return '';
   const revised = policy.version !== 1;
-  return '\n' + [policy.version === 6 ? commonV6 : policy.version === 5 ? commonV5 : policy.version === 4 ? commonV4 : policy.version === 3 ? commonV3 : revised ? commonV2 : commonV1, ...normalizeTextbookTeachingTypes(policy.teachingTypes)
-    .map(type => (policy.version === 5 || policy.version === 6) && type === 'science' ? scienceV5 : policy.version === 4 && type === 'science' ? scienceV4
-      : revised && type === 'mathematics' ? mathematicsV2 : specialtyV1[type])].join('\n');
+  const common = policy.version === 7 ? commonV7 : policy.version === 6 ? commonV6 : policy.version === 5 ? commonV5 : policy.version === 4 ? commonV4
+    : policy.version === 3 ? commonV3 : revised ? commonV2 : commonV1;
+  const specialties = policy.version === 7
+    ? [tradingV7]
+    : normalizeTextbookTeachingTypes(policy.teachingTypes)
+      .map(type => (policy.version === 5 || policy.version === 6) && type === 'science' ? scienceV5 : policy.version === 4 && type === 'science' ? scienceV4
+        : revised && type === 'mathematics' ? mathematicsV2 : specialtyV1[type]);
+  return '\n' + [common, ...specialties].join('\n');
 }

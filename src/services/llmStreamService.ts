@@ -8,6 +8,7 @@ import { LlmCallRequest, LlmProvider, LlmResponseDiagnostics, LlmToolCall, LlmWo
 import { buildCallContext } from './llmContext';
 import { assembleMemoryContext, type MemoryContextAssembly } from './memory/memoryContextBuilder';
 import { requireLlmModel } from './llmModelSelection';
+import { supportsImageInput } from './llmImages';
 import { assertLlmProviderEnabled, selectLlmProvider, describeLlmProviderUnavailable } from './llmProviderSelection';
 import { manualThinkingTimeoutMs, resolveLlmThinkingPolicy, workflowThinkingPreference } from './llmThinkingPolicy';
 import { resolveLlmOutputBudget } from './llmOutputBudget';
@@ -27,6 +28,13 @@ export interface StreamChunk {
 function resolveProvider(workflowId: string): LlmProvider | null {
   const settings = readLlmSettingsForUse();
   return selectLlmProvider(settings, workflowId);
+}
+
+/** Whether the resolved workflow model is explicitly enabled for image input. */
+export function llmStreamSupportsImages(workflowId: string, requestedModel: string): boolean {
+  const provider = resolveProvider(workflowId);
+  if (!provider) return false;
+  try { return supportsImageInput(provider, requireLlmModel(provider, requestedModel)); } catch { return false; }
 }
 
 /**
@@ -96,9 +104,11 @@ export async function callLLMStream(
       apiKey: provider.apiKey,
       selectedModel: model,
       models: provider.models,
+      visionModels: provider.visionModels,
     },
     systemPrompt,
     userInput,
+    images: request.images,
     temperature,
     maxTokens,
     tokenBudgetMode: 'total',

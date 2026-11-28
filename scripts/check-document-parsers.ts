@@ -38,10 +38,10 @@ try {
   const docxText = await extractDocxText(docxPath);
   assert.match(docxText, /^# 梯度基础/mu);
   assert.match(docxText, /方向导数 & 梯度/u);
-  assert.match(docxText, /!\[合成K线图\]\(data:image\/png;base64,/u);
+  assert.match(docxText, /!\[合成K线图\]\(loginote-image:0\)/u);
   const docxStructured = await extractStructuredDocument(docxPath, 'docx', 'docx-test');
   assert.equal(docxStructured.schemaVersion, 1);
-  assert.match(docxStructured.normalizedText, /!\[合成K线图\]\(data:image\/png;base64,/u);
+  assert.match(docxStructured.normalizedText, /!\[合成K线图\]\(loginote-image:0\)/u);
   assert.equal(docxStructured.blocks[0].kind, 'heading');
   assert.deepEqual(docxStructured.blocks[0].locator, { kind: 'docx', paragraphIndex: 0 });
   assert.equal(docxStructured.blocks[1].sectionPath, '梯度基础');

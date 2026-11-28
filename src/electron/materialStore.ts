@@ -11,7 +11,7 @@ import { buildStructuredDocument } from './rag/structuredDocument.ts';
 import { getDocumentsDir, getRagIndexDir, readManifest, readStructuredDocumentFile,
   updateManifest, writeStructuredDocumentFile } from './ragIndex.ts';
 
-export const MATERIAL_PARSER_VERSION = 5;
+export const MATERIAL_PARSER_VERSION = 6;
 const MAX_SOURCE_BYTES = 100 * 1024 * 1024;
 const parsing = new Map<string, Promise<StructuredDocument>>();
 export function materialHash(value: string): string {
@@ -179,11 +179,19 @@ export async function loadMaterial(scope: MaterialScope, docId: string, expected
     if (error instanceof MaterialError) throw error;
     throw new MaterialError('NOT_PARSED', '资料尚未准备可定位原文，请先解析');
   }
-  const document = await readStructuredDocumentFile(docId);
+  let document = await readStructuredDocumentFile(docId);
   if (!document) throw new MaterialError('INVALID_SOURCE', '结构化原文损坏');
   validateMaterialDocument(document, docId);
-  // Old versioned references remain readable; explicit prepare reparses with v4.
-  if (!document.sourceHash || ![3, MATERIAL_PARSER_VERSION].includes(document.materialParserVersion!)) {
+  // Parser upgrades are one-time on first read; old inline-image parses would
+  // otherwise hide figures beyond their inline budget. Explicit prepare still
+  // owns the durable version, hash and manifest status.
+  if (document.materialParserVersion !== MATERIAL_PARSER_VERSION) {
+    await prepareMaterial(scope, docId);
+    document = await readStructuredDocumentFile(docId);
+    if (!document) throw new MaterialError('INVALID_SOURCE', '结构化原文损坏');
+    validateMaterialDocument(document, docId);
+  }
+  if (!document.sourceHash || document.materialParserVersion !== MATERIAL_PARSER_VERSION) {
     throw new MaterialError('NOT_PARSED', '旧资料缺少原文件版本，请显式重新准备');
   }
   if (document.sourceHash !== await sourceHash(doc)) throw new MaterialError('SOURCE_CHANGED', '原始资料已变化，引用已失效，请重新准备');

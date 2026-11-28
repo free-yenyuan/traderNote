@@ -40,7 +40,8 @@ export function sourceImageBlocks(body: string): MarkdownBlock[] {
 }
 
 function imageFence(asset: ProgressiveSourceAsset, caption: string | undefined): string {
-  const text = caption?.trim() || `原资料图：${asset.alt.slice(0, 120)}（未做图像识别，请对照原文核对）`;
+  const source = (asset.description || asset.alt).replace(/\s+/gu, ' ').trim();
+  const text = caption?.trim() || `资料原图：${source.slice(0, 120)}（请对照原文核对）`;
   return '```textbook-image\n' + JSON.stringify({ assetId: asset.id, caption: text }) + '\n```';
 }
 
@@ -84,17 +85,26 @@ function stripImageFences(body: string): { cleaned: string; captions: Map<string
 function assetContext(asset: ProgressiveSourceAsset, packets: ProgressiveSourcePacket[]): string {
   const text = packets.find(packet => packet.id === asset.sourceId)?.text || '';
   const index = text.indexOf(asset.id);
-  return index >= 0 ? text.slice(Math.max(0, index - 180), index + 220) : text.slice(0, 400);
+  const context = index >= 0 ? text.slice(Math.max(0, index - 180), index + 220) : text.slice(0, 400);
+  return asset.description ? `${asset.description}\n${context}` : context;
 }
 
-function matchScore(asset: ProgressiveSourceAsset, context: string, blockText: string): number {
-  const terms = progressiveMaterialTerms(context);
+const CUE = /(?:案例|图中|如图|下图|上图|走势|形态|K线|支撑|压力|成交量|指标|趋势线|入场|出场|止损|突破)/u;
+
+function matchScore(asset: ProgressiveSourceAsset, context: string, blockText: string): { score: number; descriptionOverlap: number } {
   const blockTerms = new Set(progressiveMaterialTerms(blockText));
+  const descriptionTerms = progressiveMaterialTerms(asset.description || '');
+  let descriptionOverlap = 0;
+  for (const term of descriptionTerms) if (blockTerms.has(term)) descriptionOverlap += Math.min(4, term.length);
+  const contextTerms = progressiveMaterialTerms(context);
   let overlap = 0;
-  for (const term of terms) if (blockTerms.has(term)) overlap += Math.min(4, term.length);
-  const citation = blockText.includes(`[${asset.sourceId}]`) ? 8 : 0;
-  const marker = blockText.includes(asset.id) ? 30 : 0;
-  return overlap + citation + marker;
+  for (const term of contextTerms) if (blockTerms.has(term)) overlap += Math.min(4, term.length);
+  // The description is the only trustworthy content signal when the model did
+  // not place the image itself. Citation gets a block to the right section, but
+  // it cannot override a description that does not match the paragraph.
+  const citation = blockText.includes(`[${asset.sourceId}]`) ? 1 : 0;
+  const cue = CUE.test(blockText) ? 1 : 0;
+  return { score: descriptionOverlap * 8 + citation * 100 + cue * 40 + overlap, descriptionOverlap };
 }
 
 /** Reposition authorized images next to the paragraph whose terms match the
@@ -107,11 +117,24 @@ export function withSourceImages(body: string, packets: ProgressiveSourcePacket[
   const assets: ProgressiveSourceAsset[] = packets.flatMap(packet => (packet.assets || []).map(asset => ({ ...asset, sourceId: packet.id })))
     .filter(asset => !seen.has(asset.id) && Boolean(seen.add(asset.id)));
   if (!assets.length) return body;
+  const authorized = new Set(assets.map(asset => asset.id));
+  const describedAssets = assets.filter(asset => Boolean(asset.description?.trim()));
+  if (!describedAssets.length) return body;
+  // A vision-capable model already saw the pixels and placed its own images.
+  // Do not move them; only fill pages where the model produced no image.
+  let existingAuthorized = 0;
+  for (const match of body.matchAll(IMAGE_FENCE)) {
+    try {
+      const value = JSON.parse(match[3]);
+      if (typeof value?.assetId === 'string' && authorized.has(value.assetId)) existingAuthorized += 1;
+    } catch { /* malformed fences are handled below */ }
+  }
+  if (existingAuthorized > 0) return body;
   const { cleaned, captions } = stripImageFences(body);
   const blocks = sourceImageBlocks(cleaned).filter(block => !/^\s*#{1,6}\s/u.test(block.text));
   if (!blocks.length) return body;
   const captionOrder = [...captions.keys()];
-  const ordered = [...assets].sort((left, right) => {
+  const ordered = [...describedAssets].sort((left, right) => {
     const leftIndex = captionOrder.indexOf(left.id), rightIndex = captionOrder.indexOf(right.id);
     return (leftIndex < 0 ? 999 : leftIndex) - (rightIndex < 0 ? 999 : rightIndex);
   });
@@ -122,9 +145,10 @@ export function withSourceImages(body: string, packets: ProgressiveSourcePacket[
     const context = assetContext(asset, packets);
     let bestIndex = -1, bestScore = 0;
     for (const [index, block] of blocks.entries()) {
-      const score = matchScore(asset, context, block.text);
-      if (score > bestScore || (score === bestScore && score >= MIN_MATCH && !usedBlocks.has(index) && usedBlocks.has(bestIndex))) {
-        bestIndex = index; bestScore = score;
+      const match = matchScore(asset, context, block.text);
+      if (match.descriptionOverlap < 3) continue;
+      if (match.score > bestScore || (match.score === bestScore && match.score >= MIN_MATCH && !usedBlocks.has(index) && usedBlocks.has(bestIndex))) {
+        bestIndex = index; bestScore = match.score;
       }
     }
     if (bestIndex < 0 || bestScore < MIN_MATCH) continue;

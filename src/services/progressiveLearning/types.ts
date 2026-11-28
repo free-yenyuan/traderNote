@@ -133,6 +133,8 @@ export interface ProgressiveSourceAsset {
   blockId: string;
   imageIndex: number;
   alt: string;
+  /** One-time vision description written when the course is planned. */
+  description?: string;
 }
 export interface ProgressiveProgress {
   /** Private progress concurrency version, independent of the teaching revision. */
@@ -150,10 +152,12 @@ export type ProgressiveProgressPatch = Partial<Pick<ProgressiveProgress,
   'currentPageId' | 'scrollTop' | 'restatementDraft' | 'summaryDraft' | 'questions' | 'questionDraft' | 'restatementSpans'>>;
 /** Private, fixed when reserving a NEW page. Absent on legacy requests. */
 export interface ProgressiveWritingPolicy {
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   teachingTypes: TextbookTeachingType[];
   /** Frozen selection hint only; incomplete model conditions may still skip a plot. */
   inlineVisual?: 'quantitative';
+  /** Domain-specific depth rules; absent on legacy policies. */
+  domain?: 'trading';
 }
 export interface ProgressiveGeneration {
   requestId: string;
@@ -164,6 +168,8 @@ export interface ProgressiveGeneration {
   rawDraft: string;
   bodyDraft: string;
   writingPolicy?: ProgressiveWritingPolicy;
+  /** New trading reservations only; append source-depth coverage rules. */
+  depthPolicy?: 1;
   /** New reservations only; freezes interactive-figure guidance across retries. */
   figurePolicy?: 1;
   error?: string;

@@ -1,12 +1,14 @@
 import type { LlmCallRequest } from '../../types';
 import type { ProgressiveCourse } from './types';
-import { callLLMStream, type StreamChunk } from '../llmStreamService';
+import { callLLMStream, llmStreamSupportsImages, type StreamChunk } from '../llmStreamService';
 import { compactTextbookFormatSyntax } from '../../workflows/textbookPromptV2';
 import { usableProgressiveSource } from './sourcePolicy';
+import { collectProgressiveSourceImages } from './visualMaterials';
 import { PROGRESSIVE_CORE_CONCEPT_GUIDANCE, progressiveExistingConcepts, type ProgressiveExistingConcept } from './conceptPolicy';
 import { TEXTBOOK_RICH_LAYOUT_GUIDANCE, TEXTBOOK_RICH_LAYOUT_GUIDANCE_V8, TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE, TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE_V2, TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE_V3 } from '../textbook/richLayoutGuidance';
 import { progressiveWritingGuidance, progressiveInlineVisualDesign } from './writingGuidance';
 import { progressiveSupplementGuidance } from './supplementDesign';
+import { PROGRESSIVE_DEPTH_GUIDANCE } from './depthGuidance';
 
 export interface ProgressiveGoalContext { title: string; rootTitle: string; previousTeaching?: { title: string; excerpt: string }; existingConcepts?: ProgressiveExistingConcept[] }
 export type ProgressiveStreamFactory = (course: ProgressiveCourse, signal: AbortSignal, goal?: ProgressiveGoalContext) => Promise<ReadableStream<StreamChunk>>;
@@ -49,11 +51,14 @@ export const PROGRESSIVE_ADAPTATION_PROMPT = `
 13. routePending为false不输出@@ROUTE；显式mainline是用户要求继续主线，必须服从，在下一页适量纠正，不能改成整页扩展。显式expansion是用户明确请求的补充，不必先答错；若有supplementScope，只围绕该选区及必要上下文展开，不能被自动判断覆盖。不要重复已有教材，也不要一直生成下去。
 14. adaptation含私人学习反馈，只用于调整通用教学讲法。正文、题目、钩子和概念元数据不得引用用户原话、实际作答、分数、个人经历或声称“你刚才答错了”；把针对性补充写成可分享的例子、反例、图示或边界说明。reason属于私人编排说明，可概括薄弱点，避免照抄私人原话。`;
 
-export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: ProgressiveGoalContext): LlmCallRequest {
+export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: ProgressiveGoalContext, viewable?: ReadonlySet<string>): LlmCallRequest {
   const sources = course.sourcePackets.filter(usableProgressiveSource)
-    .map(source => ({ id: source.id, title: source.title, text: source.text,
-      ...(source.locator?.includes(' / ')?{section:source.locator.split(' / ').slice(1).join(' / ')}:{}),
-      ...(source.assets?.length?{assets:source.assets.map(asset=>({assetId:asset.id,alt:asset.alt}))}:{}) }));
+    .map(source => {
+      const assets = viewable ? (source.assets || []).filter(asset => viewable.has(asset.id)) : source.assets;
+      return { id: source.id, title: source.title, text: source.text,
+        ...(source.locator?.includes(' / ')?{section:source.locator.split(' / ').slice(1).join(' / ')}:{}),
+        ...(assets?.length?{assets:assets.map(asset=>({assetId:asset.id,alt:asset.alt,...(asset.description?{description:asset.description.slice(0,300)}:{})}))}:{}) };
+    });
   const sourceAssetCount = sources.reduce((count, source) => count + (source.assets?.length || 0), 0);
   const sourcePage = course.pages?.find(page => page.id === course.generation.fromPageId);
   const previousTeaching=course.generation.previousTeaching||goal?.previousTeaching;
@@ -112,17 +117,47 @@ export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: P
     TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE_V3) : frozenPrompt;
   // Only courses with authorized source images receive this guidance. Legacy
   // courses keep the exact previous prompt bytes so retries stay reproducible.
-  const imageGuidance = sourceAssetCount ? '\n已授权来源原图：本次共' + sourceAssetCount + '张，assetId 只能取自 sourceExcerpts[].assets，不得编造或改用外部图片。技术分析教材中的K线形态、趋势线、支撑压力、成交量、指标等图，凡讲解段落直接依据该图，就在对应段落后插入：\n```textbook-image\n{"assetId":"sourceExcerpts[].assets中的ID","caption":"观察问题：读者应核对的价格结构、量价关系或指标条件"}\n```\n每页通常2–4张（相关原图足够时），本页讲多个图表或形态时分别配图，不要只放一张；同一来源提供多张原图时按段落分别使用，不要只挑第一张。每个 [Sx] 现在对应一段或一页原文，Sx 的图只用于讲解该来源的段落，不要把 Sx 的图配到 Sy 的内容；段落综合多个来源时，图放在与该图来源最相关的那一段。不集中堆在文末。textbook-image必须紧跟在解释该图的那一段之后：看到 [本地图片素材 ...] 或 [本段来源页原图 ...] 标记时，就在该段落后插入对应assetId。来源为PDF时优先使用与段落同页的 -pdf-page 原页图。若本页核心对象是图表或形态且来源已提供原图，至少插入一张，不要只写文字描述。caption 不声称已识图、读数或验证；无关段落不凑图，也不把原图当成已确认的事实证据。\n' : '';
+  const imageGuidance = sourceAssetCount ? '\n已授权来源原图：本次共' + sourceAssetCount + '张，assetId 只能取自 sourceExcerpts[].assets，不得编造或改用外部图片。assets[].description 是建计划时对原图的看图描述；优先按描述把图与段落对应，没有描述的图不要猜画面。技术分析教材中的K线形态、趋势线、支撑压力、成交量、指标等图，凡讲解段落直接依据该图，就在对应段落后插入：\n```textbook-image\n{"assetId":"sourceExcerpts[].assets中的ID","caption":"观察问题：读者应核对的价格结构、量价关系或指标条件"}\n```\n每页通常2–4张（相关原图足够时），本页讲多个图表或形态时分别配图，不要只放一张；同一来源提供多张原图时按段落分别使用，不要只挑第一张。每个 [Sx] 现在对应一段或一页原文，Sx 的图只用于讲解该来源的段落，不要把 Sx 的图配到 Sy 的内容；段落综合多个来源时，图放在与该图来源最相关的那一段。不集中堆在文末。textbook-image必须紧跟在解释该图的那一段之后：看到 [本地图片素材 ...] 或 [本段来源页原图 ...] 标记时，就在该段落后插入对应assetId。来源为PDF时优先使用与段落同页的 -pdf-page 原页图。若本页核心对象是图表或形态且来源已提供原图，至少插入一张，不要只写文字描述。写到“案例中/图中/如图所示/走势显示/形态显示”等需要对照原图的句子时，若该来源有原图，也必须紧跟一张 textbook-image。caption 不声称已识图、读数或验证；无关段落不凑图，也不把原图当成已确认的事实证据。\n' : '';
+  const depthGuidance = course.generation.depthPolicy === 1 ? PROGRESSIVE_DEPTH_GUIDANCE : '';
   return { providerId: '', model: '', workflow: 'textbook-chapter', userInput,
-    systemPromptOverride: figurePrompt + imageGuidance + PROGRESSIVE_ADAPTATION_PROMPT
-      + progressiveWritingGuidance(course.generation.writingPolicy) + progressiveSupplementGuidance(supplementDesign), maxTokensOverride: 6500, temperatureOverride: 0.3,
+    systemPromptOverride: figurePrompt + imageGuidance + depthGuidance + PROGRESSIVE_ADAPTATION_PROMPT
+      + progressiveWritingGuidance(course.generation.writingPolicy) + progressiveSupplementGuidance(supplementDesign), maxTokensOverride: course.generation.depthPolicy === 1 ? 9000 : 6500, temperatureOverride: 0.3,
     thinkingMode: 'disabled', skipMemoryInjection: true, skipProfileInjection: true };
 }
 
-export const streamProgressiveFirstPage: ProgressiveStreamFactory = (course, signal, goal) => {
-  const request = progressiveGenerationRequest(course, goal);
-  return callLLMStream(request, { signal, outputSchema: null,
-    maxTokens: request.maxTokensOverride, temperature: request.temperatureOverride,
-    includeActivity: true,
-    streamTimeout: { firstResponseMs: 180_000, idleMs: 90_000, totalMs: 600_000 } });
+const visionImageGuidance = (assetIds: string[]) => '\n本次请求附带来源原图：' + assetIds.join('、')
+  + '。你已看到这些图片，只能对附带的图片判断画面内容；未附带的图不要描述具体画面。textbook-image 的 assetId 只能取这些附带的图片，并放在讲解该图的段落后；不要把一张图用于另一段的内容。\n';
+
+export const streamProgressiveFirstPage: ProgressiveStreamFactory = async (course, signal, goal) => {
+  signal.throwIfAborted();
+  // Plan-time vision descriptions are the preferred single source of visual
+  // understanding. Generation then stays text-only and does not pay for the
+  // same pixels twice. Any missing description falls back to generation-time vision.
+  const usableAssets = course.sourcePackets.filter(usableProgressiveSource).flatMap(packet => packet.assets || []);
+  const described = new Set(usableAssets.filter(asset => Boolean(asset.description)).map(asset => asset.id));
+  if (usableAssets.length && described.size === usableAssets.length) {
+    const describedRequest = progressiveGenerationRequest(course, goal, described);
+    return callLLMStream(describedRequest, { signal, outputSchema: null,
+      maxTokens: describedRequest.maxTokensOverride, temperature: describedRequest.temperatureOverride,
+      includeActivity: true,
+      streamTimeout: { firstResponseMs: 180_000, idleMs: 90_000, totalMs: 600_000 } });
+  }
+  const supportsImages = llmStreamSupportsImages('textbook-chapter', '');
+  const images = supportsImages ? await collectProgressiveSourceImages(course, signal) : [];
+  signal.throwIfAborted();
+  const viewable = images.length ? new Set(images.map(image => image.assetId)) : undefined;
+  const request = progressiveGenerationRequest(course, goal, viewable);
+  const textRequest = viewable ? progressiveGenerationRequest(course, goal) : request;
+  const options = { signal, outputSchema: null, maxTokens: request.maxTokensOverride,
+    temperature: request.temperatureOverride, includeActivity: true,
+    streamTimeout: { firstResponseMs: 180_000, idleMs: 90_000, totalMs: 600_000 } };
+  if (!images.length) return callLLMStream(textRequest, options);
+  const visionRequest = { ...request, images,
+    systemPromptOverride: (request.systemPromptOverride || '') + visionImageGuidance(images.map(image => image.assetId)) };
+  try {
+    return await callLLMStream(visionRequest, options);
+  } catch (error) {
+    if (!String(error).includes('LLM_IMAGE_UNSUPPORTED:')) throw error;
+    return callLLMStream(textRequest, { ...options, maxTokens: textRequest.maxTokensOverride, temperature: textRequest.temperatureOverride });
+  }
 };

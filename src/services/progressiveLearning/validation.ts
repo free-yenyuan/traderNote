@@ -86,7 +86,7 @@ export function validateProgressiveHook(value: unknown): asserts value is Progre
   progressiveText(value.prompt, 2000, '复述提示');
 }
 export function validateProgressiveSources(value: unknown): asserts value is ProgressiveSourcePacket[] {
-  if (!Array.isArray(value) || value.length > 12 || JSON.stringify(value).length > 40_000) throw new Error('页面来源片段超过保存上限');
+  if (!Array.isArray(value) || value.length > 12 || JSON.stringify(value).length > 96_000) throw new Error('页面来源片段超过保存上限');
   const ids = new Set<string>();
   value.forEach(source => {
     if (!object(source) || !['document', 'knowledge', 'web', 'model_knowledge'].includes(source.kind as string)) throw new Error('页面来源片段格式无效');
@@ -108,6 +108,7 @@ export function validateProgressiveSources(value: unknown): asserts value is Pro
         progressiveText(asset.version, 200, '原图资料版本');
         progressiveText(asset.blockId, 300, '原图原文块');
         progressiveText(asset.alt, 300, '原图说明', true);
+        if (asset.description !== undefined) progressiveText(asset.description, 600, '原图描述', true);
         if (!Number.isSafeInteger(asset.imageIndex) || (asset.imageIndex as number) < 0 || (asset.imageIndex as number) > 1100) throw new Error('来源原图编号无效');
       }
     }

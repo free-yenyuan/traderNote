@@ -3,7 +3,6 @@ import path from 'node:path';
 import { unzipSync } from 'fflate';
 import type { StructuredDocument, UploadedDocumentFileType } from '../types';
 import { extractPdfDocument, extractPdfText } from './pdf.ts';
-import { isLocalRasterDataUrl } from '../services/textbook/localImages.ts';
 import {
   buildStructuredDocument,
   buildTextStructuredDocument,
@@ -116,48 +115,19 @@ function xmlEntry(entries: Record<string, Uint8Array>, name: string): string {
   return value ? new TextDecoder('utf-8').decode(value) : '';
 }
 
-/** Word images live beside the text in word/media; only bounded rasters that
- * the reader can display are inlined as atomic markdown image spans. */
-const DOCX_MAX_IMAGE_BYTES = 900 * 1024;
-const DOCX_MAX_IMAGE_CHARS = 8_000_000;
-const DOCX_MAX_IMAGES = 60;
-interface DocxImageBudget { count: number; chars: number; seen: Set<string> }
-
-function docxRelationships(xml: string): Map<string, string> {
-  const result = new Map<string, string>();
-  for (const tag of xml.match(/<Relationship\b[^>]*>/giu) || []) {
-    const id = /\bId="([^"]+)"/u.exec(tag)?.[1];
-    const target = /\bTarget="([^"]+)"/u.exec(tag)?.[1];
-    const type = /\bType="([^"]+)"/u.exec(tag)?.[1] || '';
-    if (!id || !target || !/\/image$/u.test(type)) continue;
-    const decoded = decodeXml(target).replace(/\\/gu, '/');
-    result.set(id, decoded.startsWith('/') ? decoded.slice(1) : path.posix.normalize(`word/${decoded}`));
-  }
-  return result;
-}
-
-function docxImageMarkdown(entries: Record<string, Uint8Array>, relationships: Map<string, string>,
-  relationshipId: string | undefined, budget: DocxImageBudget, alt: string): string {
-  if (!relationshipId || budget.count >= DOCX_MAX_IMAGES) return '';
-  const entry = relationships.get(relationshipId);
-  const bytes = entry ? entries[entry] : undefined;
-  if (!entry || !bytes || budget.seen.has(entry) || bytes.byteLength > DOCX_MAX_IMAGE_BYTES) return '';
-  const extension = /\.(png|jpe?g|gif|webp)$/iu.exec(entry)?.[1]?.toLowerCase();
-  const mime = extension === 'jpg' ? 'jpeg' : extension;
-  if (!mime) return '';
-  const dataUrl = `data:image/${mime};base64,${Buffer.from(bytes).toString('base64')}`;
-  if (!isLocalRasterDataUrl(dataUrl) || budget.chars + dataUrl.length > DOCX_MAX_IMAGE_CHARS) return '';
-  budget.count += 1; budget.chars += dataUrl.length; budget.seen.add(entry);
+/** Word images are addressed by paragraph + ordinal. The text stores only a
+ * pointer; bytes are read from word/media on demand by the host. */
+function docxImagePointer(index: number, alt: string): string {
   const label = alt.replace(/[\]\r\n]+/gu, ' ').trim().slice(0, 200) || 'Word 文档图片';
-  return `![${label}](${dataUrl})`;
+  return `![${label}](loginote-image:${index})`;
 }
 
 /** Interleave text runs and drawings in document order so a chart stays next
  * to the paragraph that references it. */
-function docxParagraphText(body: string, entries: Record<string, Uint8Array>,
-  relationships: Map<string, string>, budget: DocxImageBudget, fallbackAlt = ''): string {
+function docxParagraphText(body: string, fallbackAlt = ''): string {
   const tokens = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:drawing>([\s\S]*?)<\/w:drawing>|<v:imagedata\b([^>]*)\/?>/giu;
   let text = '';
+  let imageIndex = 0;
   for (const match of body.matchAll(tokens)) {
     if (match[1] !== undefined) {
       text += decodeXml(match[1]).replace(/\s+/gu, ' ').trim();
@@ -165,9 +135,10 @@ function docxParagraphText(body: string, entries: Record<string, Uint8Array>,
     }
     const markup = match[2] ?? match[3] ?? '';
     const relationshipId = /\br:(?:embed|id)="([^"]+)"/u.exec(markup)?.[1];
+    if (!relationshipId) continue;
     const alt = decodeXml(/\b(?:descr|title)="([^"]*)"/u.exec(markup)?.[1] || '') || fallbackAlt;
-    const image = docxImageMarkdown(entries, relationships, relationshipId, budget, alt);
-    if (image) text += `\n\n${image}\n\n`;
+    text += `\n\n${docxImagePointer(imageIndex, alt)}\n\n`;
+    imageIndex += 1;
   }
   return text.replace(/[ \t]+\n/gu, '\n').replace(/\n{3,}/gu, '\n\n').trim();
 }
@@ -176,15 +147,13 @@ async function extractDocxLocatedBlocks(filePath: string): Promise<LocatedTextBl
   const entries = await unzipOffice(filePath);
   const documentXml = xmlEntry(entries, 'word/document.xml');
   if (!documentXml) throw new Error('DOCX 缺少 word/document.xml');
-  const relationships = docxRelationships(xmlEntry(entries, 'word/_rels/document.xml.rels'));
-  const imageBudget: DocxImageBudget = { count: 0, chars: 0, seen: new Set<string>() };
   const paragraphs = [...documentXml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/giu)];
   const headingStack: string[] = [];
   let sectionPath = '';
   return paragraphs.flatMap((match, paragraphIndex): LocatedTextBlock[] => {
     const body = match[1];
     const plain = textNodes(body, 'w').join('').trim();
-    const text = docxParagraphText(body, entries, relationships, imageBudget, plain ? `原文配图：${plain}`.slice(0, 200) : '');
+    const text = docxParagraphText(body, plain ? `原文配图：${plain}`.slice(0, 200) : '');
     if (!plain && !text) return [];
     const style = /<w:pStyle[^>]*w:val="([^"]+)"/iu.exec(body)?.[1] || '';
     const heading = plain ? /(?:heading|标题)\s*([1-6])/iu.exec(style)?.[1] : undefined;

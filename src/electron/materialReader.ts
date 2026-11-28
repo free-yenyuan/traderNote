@@ -1,7 +1,10 @@
-import type { StructuredDocument } from '../types';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { unzipSync } from 'fflate';
+import type { StructuredDocument, UploadedDocument } from '../types';
 import type { MaterialAsset, MaterialCatalog, MaterialCatalogRequest, MaterialDocumentSummary,
   MaterialPage, MaterialReadRequest, MaterialResult, MaterialScope, MaterialSection, MaterialImageRequest, MaterialImage } from '../services/textbook/materialTypes.ts';
-import { embeddedLocalImages, PDF_FORMULA_IMAGE_INDEX, MAX_PDF_FORMULA_REGIONS } from '../services/textbook/localImages.ts';
+import { embeddedLocalImages, isLocalRasterDataUrl, MAX_TEXTBOOK_IMAGE_BYTES, PDF_FORMULA_IMAGE_INDEX, MAX_PDF_FORMULA_REGIONS } from '../services/textbook/localImages.ts';
 import { materialDocIds, MaterialError } from '../services/textbook/materialScope.ts';
 import { loadMaterial, materialHash, materialMetadata, prepareMaterial, materialSourcePath } from './materialStore.ts';
 import { readPdfVisual, PDF_PAGE_IMAGE_INDEX } from './pdfMaterial.ts';
@@ -203,6 +206,51 @@ export async function readMaterialPage(request: MaterialReadRequest): Promise<Ma
     excerpts, truncated: pageEnd < end, nextCursor: pageEnd < end ? pageEnd : undefined };
 }
 
+interface DocxMediaCache { version: string; paragraphs: string[][]; files: Record<string, Uint8Array> }
+const docxMediaCache = new Map<string, DocxMediaCache>();
+
+function docxRelationshipTargets(xml: string): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const tag of xml.match(/<Relationship\b[^>]*>/giu) || []) {
+    const id = /\bId="([^"]+)"/u.exec(tag)?.[1];
+    const target = /\bTarget="([^"]+)"/u.exec(tag)?.[1];
+    const type = /\bType="([^"]+)"/u.exec(tag)?.[1] || '';
+    if (!id || !target || !/\/image$/u.test(type)) continue;
+    const decoded = target.replace(/&amp;/gu, '&').replace(/\\/gu, '/');
+    result.set(id, decoded.startsWith('/') ? decoded.slice(1) : path.posix.normalize(`word/${decoded}`));
+  }
+  return result;
+}
+
+/** Word images remain in word/media. Read only the exact paragraph/ordinal on
+ * demand; no base64 copy enters the indexed text or its size budget. */
+async function readDocxMaterialImage(doc: UploadedDocument, version: string,
+  paragraphIndex: number, imageIndex: number): Promise<MaterialImage> {
+  let cached = docxMediaCache.get(doc.id);
+  if (!cached || cached.version !== version) {
+    const bytes = new Uint8Array(await readFile(await materialSourcePath(doc)));
+    const entries = unzipSync(bytes);
+    const documentXml = entries['word/document.xml'] ? new TextDecoder('utf-8').decode(entries['word/document.xml']) : '';
+    if (!documentXml) throw new MaterialError('INVALID_SOURCE', 'DOCX 缺少 word/document.xml');
+    const relationships = docxRelationshipTargets(entries['word/_rels/document.xml.rels']
+      ? new TextDecoder('utf-8').decode(entries['word/_rels/document.xml.rels']) : '');
+    const paragraphs = [...documentXml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/giu)].map(match =>
+      [...match[1].matchAll(/\br:(?:embed|id)="([^"]+)"/gu)].map(item => relationships.get(item[1])).filter((item): item is string => Boolean(item)));
+    cached = { version, paragraphs, files: entries };
+    docxMediaCache.set(doc.id, cached);
+  }
+  const entry = cached.paragraphs[paragraphIndex]?.[imageIndex];
+  if (!entry) throw new MaterialError('TARGET_MISSING', '图片所在原文块已变化');
+  const bytes = cached.files[entry];
+  if (!bytes) throw new MaterialError('TARGET_MISSING', '图片素材不存在');
+  const extension = /\.(png|jpe?g|gif|webp)$/iu.exec(entry)?.[1]?.toLowerCase();
+  const mime = extension === 'jpg' ? 'jpeg' : extension;
+  if (!mime || bytes.byteLength > MAX_TEXTBOOK_IMAGE_BYTES) throw new MaterialError('UNSUPPORTED', '此图片格式或体积无法在阅读器中显示');
+  const dataUrl = `data:image/${mime};base64,${Buffer.from(bytes).toString('base64')}`;
+  if (!isLocalRasterDataUrl(dataUrl)) throw new MaterialError('UNSUPPORTED', '图片解码边界校验未通过');
+  return { dataUrl, alt: '' };
+}
+
 /** Read only an embedded raster from the exact versioned source block; never follow a URL or path. */
 export async function readMaterialImage(request: MaterialImageRequest): Promise<MaterialImage> {
   if (!request || !/^[a-f0-9]{64}$/u.test(request.version) || typeof request.blockId !== 'string'
@@ -215,6 +263,11 @@ export async function readMaterialImage(request: MaterialImageRequest): Promise<
   const { doc, document } = await loadMaterial(request, request.docId, request.version);
   const block = document.blocks.find((item) => item.id === request.blockId && item.kind !== 'code');
   if (!block) throw new MaterialError('TARGET_MISSING', '图片所在原文块已不存在');
+  if (doc.fileType === 'docx' && block.locator.kind === 'docx') {
+    const image = await readDocxMaterialImage(doc, request.version, block.locator.paragraphIndex, request.imageIndex);
+    await loadMaterial(request, request.docId, request.version); // Never return bytes from a replaced source.
+    return request.saveAttachment ? saveTextbookImageAttachment(request, image) : image;
+  }
   if (doc.fileType === 'pdf' && block.locator.kind === 'pdf' && request.imageIndex >= PDF_PAGE_IMAGE_INDEX) {
     const region = request.imageIndex === PDF_PAGE_IMAGE_INDEX ? undefined
       : blockFormulaRegions(document, block)[request.imageIndex - PDF_FORMULA_IMAGE_INDEX];

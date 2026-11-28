@@ -21,8 +21,8 @@ const defaults:Reader={search:searchLocalMaterial,page:readLocalMaterialPage,cat
 export function mergeProgressiveMaterials(primary:ProgressiveSourcePacket[],secondary:ProgressiveSourcePacket[]):ProgressiveSourcePacket[]{
   if(!secondary.length)return primary;
   const result:ProgressiveSourcePacket[]=[],seen=new Set<string>();
-  const groups=[primary,secondary].filter(g=>g.length);let remaining=12_000;
-  for(const group of groups){let budget=Math.min(remaining,Math.floor(12_000/groups.length));
+  const groups=[primary,secondary].filter(g=>g.length);let remaining=24_000;
+  for(const group of groups){let budget=Math.min(remaining,Math.floor(24_000/groups.length));
     for(const source of group){
       if(budget<128||result.length>=12)break;
       const key=source.kind+'\n'+source.locator+'\n'+source.text;if(seen.has(key))continue;seen.add(key);
@@ -75,15 +75,30 @@ function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:str
   return {text:parts.join('\n\n'),assets};
 }
 
-/** One citation target must own its images: PDF pages by page, other formats by source block. */
+/** One citation target must own its images: PDF pages by page, other formats by source block.
+ * An image-only Word paragraph is folded into the preceding description block so the
+ * citation that explains the figure also carries the figure pointer. */
 function progressiveExcerptGroups(excerpts:MaterialExcerpt[]):MaterialExcerpt[][]{
-  const groups=new Map<string,MaterialExcerpt[]>();
+  const groups:MaterialExcerpt[][]=[],byKey=new Map<string,number>();
+  let pendingImage:MaterialExcerpt|null=null;
+  const visualOnly=(excerpt:MaterialExcerpt)=>{
+    if(!excerpt.imageReferences?.length)return false;
+    const text=excerpt.text.replace(/\[本地图片素材 imageIndex=\d+；[^\]]*\]/gu,'').replace(/!\[[^\]]*\]\((?:data:image\/[^)]+|loginote-image:\d+)\)/gu,'').trim();
+    return text.length<40;
+  };
   for(const excerpt of excerpts){
+    if(excerpt.locator.kind!=='pdf'&&visualOnly(excerpt)){
+      if(groups.length)groups[groups.length-1].push(excerpt);else pendingImage=excerpt;
+      continue;
+    }
     const key=excerpt.locator.kind==='pdf'?`pdf:${excerpt.locator.page}`:`block:${excerpt.blockId}`;
-    const list=groups.get(key);
-    if(list)list.push(excerpt);else groups.set(key,[excerpt]);
+    let index=byKey.get(key);
+    if(index===undefined){index=groups.length;groups.push([]);byKey.set(key,index);}
+    if(pendingImage){groups[index].push(pendingImage);pendingImage=null;}
+    groups[index].push(excerpt);
   }
-  return [...groups.values()];
+  if(pendingImage)groups.push([pendingImage]);
+  return groups;
 }
 
 /** Only bounded, versioned excerpts enter the renderer/model. Full-text search
@@ -105,7 +120,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
       if(result.document.docId!==binding.documentId||result.document.parseStatus!=='ready'||!result.document.version)continue;
       for(const hit of result.hits){
         if(isMaterialFrontMatter(hit.sectionPath)||!hit.blockId.startsWith(binding.documentId+':block:')||!Number.isFinite(hit.score)||hit.score<=0)continue;
-        hits.push({request:{allowedDocIds,docId:binding.documentId,version:result.document.version,target:{kind:'block',blockId:hit.blockId,neighbors:2},
+        hits.push({request:{allowedDocIds,docId:binding.documentId,version:result.document.version,target:{kind:'block',blockId:hit.blockId,neighbors:6},
           ...(Number.isSafeInteger(hit.matchStart)?{cursor:Math.max(hit.textStart,hit.matchStart!-600)}:{}),omitImageData:true},score:hit.score,section:hit.sectionPath});
       }
     }catch{
@@ -126,13 +141,13 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
     }
   }
   hits.sort((a,b)=>b.score-a.score);
-  const packets:ProgressiveSourcePacket[]=[],seen=new Set<string>(),seenGroups=new Set<string>();let remaining=12_000;
+  const packets:ProgressiveSourcePacket[]=[],seen=new Set<string>(),seenGroups=new Set<string>();let remaining=24_000;
   for(const hit of hits){
     signal?.throwIfAborted();if(remaining<256||packets.length>=10)break;
     try{
       let cursor:number|undefined=hit.request.cursor;
       for(let page=0;page<3;page++){
-        const result=await reader.page({...hit.request,cursor,maxChars:Math.min(3200,remaining)});
+        const result=await reader.page({...hit.request,cursor,maxChars:Math.min(6000,remaining)});
         signal?.throwIfAborted();
         if(result.docId!==hit.request.docId||result.version!==hit.request.version)break;
         const chosen=result.excerpts.filter(e=>!isMaterialFrontMatter(e.sectionPath)&&e.kind!=='heading'&&!seen.has(`${result.docId}@${result.version}:${e.blockId}:${e.textStart}:${e.textEnd}`));
@@ -143,7 +158,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
           const groupKey=`${result.docId}@${result.version}:${first.locator.kind==='pdf'?`page:${first.locator.page}`:`block:${first.blockId}`}`;
           if(seenGroups.has(groupKey))continue;
           const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,group,result.docId,result.version);
-          const assets=projection.assets,text=projection.text.slice(0,Math.min(3200,remaining));
+          const assets=projection.assets,text=projection.text.slice(0,Math.min(6000,remaining));
           const packet:ProgressiveSourcePacket={id,title:result.fileName,kind:'document',text,
             locator:`${result.docId}@${result.version} / ${group.find(e=>e.sectionPath)?.sectionPath||hit.section}`.slice(0,1000),
             ...(assets.length?{assets}:{})};

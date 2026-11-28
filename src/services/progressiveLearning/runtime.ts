@@ -62,6 +62,7 @@ export interface ProgressiveRuntimeOptions {
   storage?: ProgressiveStorageAdapter;
   stream?: ProgressiveStreamFactory;
   loadMaterials?: (note: NoteItem, notes: NoteItem[], pageFocus?: string, signal?: AbortSignal) => Promise<ProgressiveSourcePacket[]>;
+  describeImages?: (packets: ProgressiveSourcePacket[], signal?: AbortSignal) => Promise<ProgressiveSourcePacket[]>;
   checkpointIntervalMs?: number;
   registerFlush?: (flush: () => Promise<void>) => () => void;
   assessmentCall?: ProgressiveAssessmentCall;
@@ -163,7 +164,15 @@ class ProgressiveRuntime implements ProgressiveController {
 
   constructor(private readonly input: { note: NoteItem; allNotes: NoteItem[] }, options: ProgressiveRuntimeOptions) {
     this.deps = { storage: options.storage || storage, stream: options.stream || streamProgressiveFirstPage,
-      loadMaterials: options.loadMaterials || loadProgressiveMaterials, checkpointIntervalMs: options.checkpointIntervalMs ?? 500 };
+      loadMaterials: options.loadMaterials || loadProgressiveMaterials,
+      describeImages: options.describeImages || (async (packets, signal) => {
+        if (!packets.some(packet => packet.assets?.length)) return packets;
+        try {
+          const { describeProgressiveSourceImages } = await import('./imageDescriptions');
+          return await describeProgressiveSourceImages(packets, signal);
+        } catch { return packets; }
+      }),
+      checkpointIntervalMs: options.checkpointIntervalMs ?? 500 };
     this.registerFlush = options.registerFlush || registerPendingFlush;
     this.assessmentCall = options.assessmentCall || callProgressiveAssessment;
     this.detachReview=onProgressiveChange(id=>{if(id===this.input.note.id&&!this.disposed)void this.refreshReview().catch(error=>this.emit({saveError:message(error)}));});
@@ -601,6 +610,10 @@ class ProgressiveRuntime implements ProgressiveController {
       const secondary=await this.deps.loadMaterials(this.input.note,this.input.allNotes,[currentTarget.title,...currentTarget.objectives].join('\n').slice(0,1400),signal);
       sources=mergeProgressiveMaterials(sources,secondary);
     }
+    signal.throwIfAborted();
+    // One-time plan/page pass: the vision model writes a short description per
+    // image, cached by exact material version for later text-only matching.
+    sources=await this.deps.describeImages(sources,signal);
     signal.throwIfAborted();
     // Material loading yields while scroll/restatement autosaves keep running.
     // Private progress has its own version. Flush it for recovery, then reserve

@@ -1,9 +1,35 @@
-import { embeddedLocalImages } from './localImages.ts';
+import { isLocalRasterDataUrl } from './localImages.ts';
+
+interface MaterialImageSpan { alt: string; index: number; start: number; end: number }
+
+/** Markdown image spans from parsed documents. Word stores a lightweight
+ * `loginote-image:<ordinal>` pointer; other formats keep data URLs. */
+function materialImages(block: string, allowImages: boolean): MaterialImageSpan[] {
+  if (!allowImages) return [];
+  const images: MaterialImageSpan[] = [];
+  let fence = '', index = 0, offset = 0;
+  for (const line of block.split(/(?<=\n)/u)) {
+    const delimiter = /^\s*(`{3,}|~{3,})(.*)$/u.exec(line.trimEnd());
+    if (!fence && delimiter) fence = delimiter[1];
+    else if (fence && delimiter && delimiter[1][0] === fence[0] && delimiter[1].length >= fence.length && !delimiter[2].trim()) fence = '';
+    else if (!fence) {
+      for (const match of line.matchAll(/!\[([^\]\n]*)\]\((data:image\/[^)\s]+|loginote-image:(\d+))\)/gu)) {
+        const matchIndex = index++;
+        const pointer = match[3] === undefined ? undefined : Number(match[3]);
+        if (pointer === undefined && !isLocalRasterDataUrl(match[2])) continue;
+        images.push({ alt: match[1].slice(0, 300), index: pointer ?? matchIndex,
+          start: offset + match.index!, end: offset + match.index! + match[0].length });
+      }
+    }
+    offset += line.length;
+  }
+  return images;
+}
 
 /** Text pagination keeps original UTF-16 positions, but transports image pointers
  * instead of base64. Atomic image spans are never split across textual pages. */
 export function projectMaterialImageText(block: string, start: number, maxChars: number, allowImages = true) {
-  const images = allowImages ? embeddedLocalImages(block) : [];
+  const images = materialImages(block, allowImages);
   const references: Array<{ imageIndex: number; alt: string }> = [];
   let text = '', cursor = start, omitted = false;
   const appendText = (end: number) => {
