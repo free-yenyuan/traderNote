@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProgressiveCourseReader } from '../src/components/progressive/ProgressiveCourseReader';
 import { progressiveProvenance } from '../src/services/progressiveLearning/sourcePolicy';
+import { displaySourceExcerpt, hasMaterialImageMarker } from '../src/services/textbook/sourceDisplay';
 const copyright={id:'S1',kind:'document',title:'教材.pdf',text:'# 版权信息\nISBN:1234567890\n出版社：合成',locator:'PRIVATE_DOC@PRIVATE_VERSION / 版权信息'};
 const useful={...copyright,text:'荷马用身体词汇描述经验，词汇现象与心理经验之间需要额外证据。',locator:'PRIVATE_DOC@PRIVATE_VERSION / 青铜时代'};
 function markup(source:any,body='本页讲解[S1]。'){
@@ -23,4 +24,10 @@ assert.ok(!imageMarkup.includes('图片必须使用教材清单中已授权的 a
 assert.equal(progressiveProvenance([useful as any],'文中[S1]，又标注[S1]，未知[S2]。').markers,2);
 assert.equal(progressiveProvenance([useful as any],'文中[S1]，又标注[S1]，未知[S2]。').invalidMarkers,1);
 assert.equal(useful.locator,'PRIVATE_DOC@PRIVATE_VERSION / 青铜时代');
-console.log('PASS provided excerpts/markers are separate facts; old copyright-only sources flagged; raw IDs stay hidden; sources and teaching remain unchanged');
+const annotated={...useful,text:useful.text+'\n\n[本地图片素材 S1-image-0：Word 文档图片；仅供显示，未做本地识别]\n\n[本段来源页原图 S1-pdf-page-3（PDF 第 3 页）：讲解本页图表或走势时，请在这一段之后插入]'};
+assert.ok(hasMaterialImageMarker(annotated.text));
+const cleaned=displaySourceExcerpt(annotated.text);
+assert.ok(cleaned.includes('荷马用身体词汇'));assert.ok(!cleaned.includes('本地图片素材'));assert.ok(!cleaned.includes('仅供显示'));assert.ok(!cleaned.includes('本段来源页原图'));
+const annotatedMarkup=markup(annotated);assert.ok(!annotatedMarkup.includes('本地图片素材'));assert.ok(!annotatedMarkup.includes('仅供显示'));assert.ok(annotatedMarkup.includes('荷马用身体词汇'));
+assert.equal(displaySourceExcerpt('[本地图片素材 S1-image-0：Word 文档图片；仅供显示，未做本地识别]'),'（这段来源只包含原资料图片，没有可读正文。）');
+console.log('PASS provided excerpts/markers are separate facts; old copyright-only sources flagged; internal image pointers stay out of reading text; raw IDs stay hidden; sources and teaching remain unchanged');

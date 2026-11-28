@@ -7,6 +7,7 @@ import { readSourceEvidence } from '../../services/textbook/sourceEvidence';
 export { readSourceEvidence } from '../../services/textbook/sourceEvidence';
 export type { TextbookSourcePointer } from '../../services/textbook/sourceEvidence';
 import { textbookPublicUrl } from '../../services/textbook/boundUrls';
+import { displaySourceExcerpt, hasMaterialImageMarker } from '../../services/textbook/sourceDisplay';
 import { useDialog } from '../useDialog';
 import { useResourceOpen } from '../useResourceOpen';
 import { ResourceOpenFeedback } from '../ResourceOpenFeedback';
@@ -94,7 +95,7 @@ export function SourceReference(props: SourceReferenceProps) {
       // Progressive source packets already carry the exact excerpt supplied to
       // the model; never re-read a different range just to show a citation.
       if (source.excerpt !== undefined) {
-        setEvidence({ text: source.excerpt }); setBusy(false); setError('');
+        setEvidence({ text: displaySourceExcerpt(source.excerpt) }); setBusy(false); setError('');
         return;
       }
       void load('initial');
@@ -119,7 +120,7 @@ export function SourceReference(props: SourceReferenceProps) {
       <header><div><span>{sourceId} · {source.kind === 'web' ? source.web ? '公开资源快照' : '公开资源摘要' : source.kind === 'document' ? '资料原文' : '知识点来源'}</span><h2 id={heading}>{source.title}</h2></div><button type="button" onClick={close} aria-label="关闭来源阅读" autoFocus>关闭</button></header>
       <p className="textbook-source-location">版本 {source.version.slice(0, 12)} {source.locator ? `· ${JSON.stringify(source.locator)}` : ''}</p>
       {source.web && <p className="textbook-source-location">{source.web.url}<br />读取于 {new Date(source.web.readAt).toLocaleString('zh-CN')} · {source.web.format === 'transcript' ? '字幕/文字稿' : source.web.contentKind === 'abstract' ? '论文摘要（非全文）' : '正文'}{source.web.coverage === 'excerpt' ? '选段（非整份资料）' : '快照'}{source.web.acquisition === 'anonymous_browser' ? ' · 匿名浏览器渲染' : ''}。以下内容读取本机冻结快照；打开网页会显示网站当前版本。</p>}
-      {source.excerpt !== undefined && <p className="textbook-source-location">这是生成本页时提供的局部原文，不是完整文档；引用范围以该片段为准。</p>}
+      {source.excerpt !== undefined && <p className="textbook-source-location">这是生成本页时提供的局部原文，不是完整文档；引用范围以该片段为准。{hasMaterialImageMarker(source.excerpt) ? ' 这段来源还配有原资料图片；上面的文字只是图片周围的正文，不含对图片内容的自动识别。' : ''}</p>}
       {error && <p role="alert" className="textbook-format-error">{error}</p>}
       {failedRead && <button ref={retryButton} type="button" disabled={busy || original.pending} onClick={() => void load(failedRead)}>{failedRead === 'more' ? '重试续读' : '重试读取'}</button>}
       {busy && <p role="status">正在读取本地原文…</p>}

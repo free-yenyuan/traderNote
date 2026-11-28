@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { progressiveProvenance, usableProgressiveSource } from '../../services/progressiveLearning/sourcePolicy';
+import { displaySourceExcerpt } from '../../services/textbook/sourceDisplay';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
 import { TextbookMarkdown } from '../textbook/TextbookReader';
 import type { TextbookManifest } from '../../services/textbook/types';
@@ -146,7 +147,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       {provenance.invalidMarkers>0&&<p>有 {provenance.invalidMarkers} 处来源标记没有可用片段可核对。</p>}
       {hasBoundSources&&<>
         <p>以下为生成时提供的局部材料，来源标记不代表逐条论述已核实。</p>
-        {provenance.sources.map(source=>{const described=source.assets?.filter(asset=>asset.description).length||0;return <details key={source.id}><summary>{source.id} · {source.title} · {source.text.length} 字符{source.assets?.length?` · 原图 ${source.assets.length} 张${described?`（已读图 ${described} 张）`:''}`:''}{source.locator?.includes(' / ')?` · ${source.locator.split(' / ').slice(1).join(' / ')}`:''}</summary><pre style={{whiteSpace:'pre-wrap'}}>{source.text}</pre></details>;})}
+        {provenance.sources.map(source=>{const described=source.assets?.filter(asset=>asset.description).length||0;return <details key={source.id}><summary>{source.id} · {source.title} · {source.text.length} 字符{source.assets?.length?` · 原图 ${source.assets.length} 张${described?`（已读图 ${described} 张）`:''}`:''}{source.locator?.includes(' / ')?` · ${source.locator.split(' / ').slice(1).join(' / ')}`:''}</summary><pre style={{whiteSpace:'pre-wrap'}}>{displaySourceExcerpt(source.text)}</pre></details>;})}
       </>}
       </div>
     </details>}
