@@ -95,7 +95,10 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
     let cancelled = false, cancelPublish = () => {};
     const controller = new AbortController();
     const webImage = source?.kind === 'web' && !!asset?.attachmentHash && asset.blockId === `${source.id}:web-image:${asset.imageIndex}`;
-    if (!asset || !source || (!webImage && (source.kind !== 'document' || source.blockId !== asset.blockId)) || source.id !== asset.docId || source.version !== asset.version)
+    // The host re-validates docId/version/blockId against the parsed original.
+    // A progressive packet can span several blocks, so the manifest source is
+    // matched by document version here and the block stays on the asset pointer.
+    if (!asset || !source || (!webImage && source.kind !== 'document') || source.id !== asset.docId || source.version !== asset.version)
       { setState({ error: '图片指针与授权资料版本/原文块不匹配' }); return; }
     void queueTextbookImageRead(async () => {
         if (cancelled) return;

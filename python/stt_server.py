@@ -40,7 +40,12 @@ _pyaudio = None
 def _get_pyaudio():
     global _pyaudio
     if _pyaudio is None:
-        import pyaudio
+        try:
+            import pyaudio
+        except ImportError:
+            # PyAudio has no CPython 3.14 wheel; PyAudioWPatch is the Windows
+            # fork and exposes the same API under a different module name.
+            import pyaudiowpatch as pyaudio
         _pyaudio = pyaudio
     return _pyaudio
 

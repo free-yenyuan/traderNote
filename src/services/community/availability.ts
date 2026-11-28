@@ -16,7 +16,7 @@ export function resolveCommunityWebsiteUrl(raw: string | undefined, options: { r
 }
 
 export function communityWebsiteUrl(): string | null {
-  return resolveCommunityWebsiteUrl(import.meta.env.VITE_COMMUNITY_WEB_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5174' : ''), {
+  return resolveCommunityWebsiteUrl(import.meta.env.VITE_COMMUNITY_WEB_URL, {
     release: import.meta.env.MODE === 'release',
     releaseEnabled: import.meta.env.VITE_COMMUNITY_RELEASE_ENABLED === 'true',
   });

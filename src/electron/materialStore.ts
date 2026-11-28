@@ -11,7 +11,7 @@ import { buildStructuredDocument } from './rag/structuredDocument.ts';
 import { getDocumentsDir, getRagIndexDir, readManifest, readStructuredDocumentFile,
   updateManifest, writeStructuredDocumentFile } from './ragIndex.ts';
 
-export const MATERIAL_PARSER_VERSION = 4;
+export const MATERIAL_PARSER_VERSION = 5;
 const MAX_SOURCE_BYTES = 100 * 1024 * 1024;
 const parsing = new Map<string, Promise<StructuredDocument>>();
 export function materialHash(value: string): string {

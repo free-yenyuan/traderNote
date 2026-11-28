@@ -14,6 +14,12 @@ function markup(source:any,body='本页讲解[S1]。'){
 const bad=markup(copyright);assert.ok(bad.includes('data-teaching-provenance="unusable-excerpts"'));assert.ok(bad.includes('不能用于核实教材内容'));assert.ok(!bad.includes('已绑定资料的选取片段'));
 const good=markup(useful);assert.ok(good.includes('已提供参考片段：1 段'));assert.ok(good.includes('正文来源标记 1 处'));assert.ok(good.includes('查看参考片段'));assert.ok(good.includes('青铜时代'));assert.ok(!good.includes('PRIVATE_DOC'));assert.ok(!good.includes('PRIVATE_VERSION'));
 assert.ok(markup(null,'没有来源标记的讲解。').includes('未提供可用的资料正文片段'));
+const imageSource={...useful,assets:[{id:'S1-image-0',sourceId:'S1',docId:'doc-1',version:'a'.repeat(64),blockId:'doc-1:block:1',imageIndex:0,alt:'合成K线图'}]};
+const imageBody='本页讲解[S1]。\n\n```textbook-image\n{"assetId":"S1-image-0","caption":"观察趋势"}\n```';
+const imageMarkup=markup(imageSource,imageBody);
+assert.ok(imageMarkup.includes('class="textbook-visual-gate"'),'authorized asset renders a visual gate');
+assert.ok(imageMarkup.includes('正在准备教材图片'),'image block enters the lazy local-image path');
+assert.ok(!imageMarkup.includes('图片必须使用教材清单中已授权的 assetId'),'manifest carries the source assets');
 assert.equal(progressiveProvenance([useful as any],'文中[S1]，又标注[S1]，未知[S2]。').markers,2);
 assert.equal(progressiveProvenance([useful as any],'文中[S1]，又标注[S1]，未知[S2]。').invalidMarkers,1);
 assert.equal(useful.locator,'PRIVATE_DOC@PRIVATE_VERSION / 青铜时代');

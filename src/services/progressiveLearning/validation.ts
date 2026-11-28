@@ -96,6 +96,21 @@ export function validateProgressiveSources(value: unknown): asserts value is Pro
     progressiveText(source.title, 300, '来源标题');
     progressiveText(source.text, 12_000, '来源内容', true);
     if (source.locator !== undefined) progressiveText(source.locator, 1000, '来源定位', true);
+    if (source.assets !== undefined) {
+      if (!Array.isArray(source.assets) || source.assets.length > 12) throw new Error('页面来源原图超过保存上限');
+      const assetIds = new Set<string>();
+      for (const asset of source.assets) {
+        if (!object(asset) || typeof asset.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/u.test(asset.id)
+          || assetIds.has(asset.id)) throw new Error('来源原图编号无效');
+        assetIds.add(asset.id);
+        if (asset.sourceId !== source.id) throw new Error('来源原图不属于当前片段');
+        progressiveText(asset.docId, 200, '原图资料编号');
+        progressiveText(asset.version, 200, '原图资料版本');
+        progressiveText(asset.blockId, 300, '原图原文块');
+        progressiveText(asset.alt, 300, '原图说明', true);
+        if (!Number.isSafeInteger(asset.imageIndex) || (asset.imageIndex as number) < 0 || (asset.imageIndex as number) > 1100) throw new Error('来源原图编号无效');
+      }
+    }
   });
 }
 export function validateProgressiveProgressPatch(value: unknown, projectNoteId?: string): asserts value is ProgressiveProgressPatch {

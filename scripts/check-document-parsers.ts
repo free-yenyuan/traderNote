@@ -24,18 +24,24 @@ import {
 const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'loginote-doc-parser-'));
 try {
   const docxPath = path.join(tempRoot, 'lesson.docx');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await writeFile(docxPath, Buffer.from(zipSync({
     'word/document.xml': strToU8(`<?xml version="1.0"?>
       <w:document xmlns:w="urn:test"><w:body>
         <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>梯度基础</w:t></w:r></w:p>
-        <w:p><w:r><w:t>方向导数 &amp; 梯度</w:t></w:r></w:p>
+        <w:p><w:r><w:t>方向导数 &amp; 梯度</w:t></w:r><w:r><w:drawing><wp:docPr descr="合成K线图"/><a:blip r:embed="rId5"/></w:drawing></w:r></w:p>
       </w:body></w:document>`),
+    'word/_rels/document.xml.rels': strToU8(`<?xml version="1.0"?>
+      <Relationships><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>`),
+    'word/media/image1.png': new Uint8Array(png),
   })));
   const docxText = await extractDocxText(docxPath);
   assert.match(docxText, /^# 梯度基础/mu);
   assert.match(docxText, /方向导数 & 梯度/u);
+  assert.match(docxText, /!\[合成K线图\]\(data:image\/png;base64,/u);
   const docxStructured = await extractStructuredDocument(docxPath, 'docx', 'docx-test');
   assert.equal(docxStructured.schemaVersion, 1);
+  assert.match(docxStructured.normalizedText, /!\[合成K线图\]\(data:image\/png;base64,/u);
   assert.equal(docxStructured.blocks[0].kind, 'heading');
   assert.deepEqual(docxStructured.blocks[0].locator, { kind: 'docx', paragraphIndex: 0 });
   assert.equal(docxStructured.blocks[1].sectionPath, '梯度基础');

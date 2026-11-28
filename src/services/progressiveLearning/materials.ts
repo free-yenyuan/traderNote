@@ -1,8 +1,9 @@
 import type { NoteItem } from '../../types';
 import { projectAncestors, projectDocumentBindings } from '../projectResourceScope';
 import { readLocalMaterialCatalog, readLocalMaterialPage, searchLocalMaterial } from '../documentRagClient';
-import type { MaterialSearch, MaterialSearchRequest, MaterialReadRequest } from '../textbook/materialTypes';
-import type { ProgressiveSourcePacket } from './types';
+import type { MaterialSearch, MaterialSearchRequest, MaterialReadRequest, MaterialExcerpt } from '../textbook/materialTypes';
+import { PDF_PAGE_IMAGE_INDEX } from '../textbook/localImages';
+import type { ProgressiveSourceAsset, ProgressiveSourcePacket } from './types';
 import { isMaterialFrontMatter, progressiveMaterialTerms, usableProgressiveSource } from './sourcePolicy';
 import type { ProgressiveExistingConcept } from './conceptPolicy';
 
@@ -26,10 +27,63 @@ export function mergeProgressiveMaterials(primary:ProgressiveSourcePacket[],seco
       if(budget<128||result.length>=12)break;
       const key=source.kind+'\n'+source.locator+'\n'+source.text;if(seen.has(key))continue;seen.add(key);
       let end=Math.min(source.text.length,budget);if(/[\uD800-\uDBFF]/u.test(source.text[end-1]||''))end--;
-      const text=source.text.slice(0,end);result.push({...source,id:`S${result.length+1}`,text});budget-=text.length;remaining-=text.length;
+      const text=source.text.slice(0,end),id=`S${result.length+1}`;
+      result.push({...source,id,text,...(source.assets?.length?{assets:source.assets.map(asset=>({...asset,sourceId:id}))}:{})});budget-=text.length;remaining-=text.length;
     }
   }
   return result;
+}
+
+/** Replace one excerpt's own markers. Image indices restart per source block,
+ * so annotation must never run across a joined multi-block packet. */
+function annotateExcerptImages(text:string,assets:ProgressiveSourceAsset[]):string{
+  let result=text;
+  for(const asset of assets){
+    const marker=`[本地图片素材 imageIndex=${asset.imageIndex}；仅供显示，未做本地识别]`;
+    result=result.split(marker).join(`[本地图片素材 ${asset.id}：${(asset.alt||'原图').slice(0,60)}；仅供显示，未做本地识别]`);
+  }
+  return result;
+}
+
+/** Only pointers for the exact read version. Inline images stay anchored to
+ * their block; every PDF page in the read range becomes its own page pointer
+ * with a local marker, so the model can place it next to the right paragraph. */
+function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:string,version:string):{text:string;assets:ProgressiveSourceAsset[]}{
+  const assets:ProgressiveSourceAsset[]=[],parts:string[]=[],pages=new Set<number>(),seenImages=new Set<string>();
+  for(const excerpt of excerpts){
+    const local:ProgressiveSourceAsset[]=[];
+    for(const image of excerpt.imageReferences||[]){
+      const key=`${excerpt.blockId}:${image.imageIndex}`;
+      if(seenImages.has(key)||assets.length>=8)continue;
+      seenImages.add(key);
+      const asset={id:`${id}-image-${assets.length}`,sourceId:id,docId,version,blockId:excerpt.blockId,
+        imageIndex:image.imageIndex,alt:image.alt.slice(0,300)};
+      local.push(asset);assets.push(asset);
+    }
+    let text=annotateExcerptImages(excerpt.text,local);
+    if(excerpt.locator.kind==='pdf'&&!pages.has(excerpt.locator.page)&&assets.length<8){
+      const page=excerpt.locator.page;
+      pages.add(page);
+      const asset={id:`${id}-pdf-page-${page}`,sourceId:id,docId,version,blockId:excerpt.blockId,
+        imageIndex:PDF_PAGE_IMAGE_INDEX,alt:`PDF 第 ${page} 页原图（仅供对照，未做本地识别）`};
+      assets.push(asset);
+      text+=`\n\n[本段来源页原图 ${asset.id}（PDF 第 ${page} 页）：讲解本页图表或走势时，请在这一段之后插入]`;
+    }
+    parts.push(text);
+    if(assets.length>=8)break;
+  }
+  return {text:parts.join('\n\n'),assets};
+}
+
+/** One citation target must own its images: PDF pages by page, other formats by source block. */
+function progressiveExcerptGroups(excerpts:MaterialExcerpt[]):MaterialExcerpt[][]{
+  const groups=new Map<string,MaterialExcerpt[]>();
+  for(const excerpt of excerpts){
+    const key=excerpt.locator.kind==='pdf'?`pdf:${excerpt.locator.page}`:`block:${excerpt.blockId}`;
+    const list=groups.get(key);
+    if(list)list.push(excerpt);else groups.set(key,[excerpt]);
+  }
+  return [...groups.values()];
 }
 
 /** Only bounded, versioned excerpts enter the renderer/model. Full-text search
@@ -72,7 +126,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
     }
   }
   hits.sort((a,b)=>b.score-a.score);
-  const packets:ProgressiveSourcePacket[]=[],seen=new Set<string>();let remaining=12_000;
+  const packets:ProgressiveSourcePacket[]=[],seen=new Set<string>(),seenGroups=new Set<string>();let remaining=12_000;
   for(const hit of hits){
     signal?.throwIfAborted();if(remaining<256||packets.length>=10)break;
     try{
@@ -82,13 +136,23 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
         signal?.throwIfAborted();
         if(result.docId!==hit.request.docId||result.version!==hit.request.version)break;
         const chosen=result.excerpts.filter(e=>!isMaterialFrontMatter(e.sectionPath)&&e.kind!=='heading'&&!seen.has(`${result.docId}@${result.version}:${e.blockId}:${e.textStart}:${e.textEnd}`));
-        const text=chosen.map(e=>e.text).join('\n\n').slice(0,Math.min(3200,remaining));
-        const packet:ProgressiveSourcePacket={id:`S${packets.length+1}`,title:result.fileName,kind:'document',text,
-          locator:`${result.docId}@${result.version} / ${chosen.find(e=>e.sectionPath)?.sectionPath||hit.section}`.slice(0,1000)};
-        if(text.trim()&&score(text)>0&&usableProgressiveSource(packet)){
-          packets.push(packet);remaining-=text.length;
-          chosen.forEach(e=>seen.add(`${result.docId}@${result.version}:${e.blockId}:${e.textStart}:${e.textEnd}`));break;
+        let accepted=false;
+        for(const group of progressiveExcerptGroups(chosen)){
+          if(remaining<256||packets.length>=12)break;
+          const first=group[0];
+          const groupKey=`${result.docId}@${result.version}:${first.locator.kind==='pdf'?`page:${first.locator.page}`:`block:${first.blockId}`}`;
+          if(seenGroups.has(groupKey))continue;
+          const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,group,result.docId,result.version);
+          const assets=projection.assets,text=projection.text.slice(0,Math.min(3200,remaining));
+          const packet:ProgressiveSourcePacket={id,title:result.fileName,kind:'document',text,
+            locator:`${result.docId}@${result.version} / ${group.find(e=>e.sectionPath)?.sectionPath||hit.section}`.slice(0,1000),
+            ...(assets.length?{assets}:{})};
+          if(text.trim()&&(score(text)>0||assets.length>0)&&usableProgressiveSource(packet)){
+            packets.push(packet);remaining-=text.length;seenGroups.add(groupKey);
+            group.forEach(e=>seen.add(`${result.docId}@${result.version}:${e.blockId}:${e.textStart}:${e.textEnd}`));accepted=true;
+          }
         }
+        if(accepted)break;
         if(result.nextCursor===undefined||result.nextCursor===(cursor??result.targetStart))break;
         cursor=result.nextCursor;
       }

@@ -52,7 +52,9 @@ export const PROGRESSIVE_ADAPTATION_PROMPT = `
 export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: ProgressiveGoalContext): LlmCallRequest {
   const sources = course.sourcePackets.filter(usableProgressiveSource)
     .map(source => ({ id: source.id, title: source.title, text: source.text,
-      ...(source.locator?.includes(' / ')?{section:source.locator.split(' / ').slice(1).join(' / ')}:{}) }));
+      ...(source.locator?.includes(' / ')?{section:source.locator.split(' / ').slice(1).join(' / ')}:{}),
+      ...(source.assets?.length?{assets:source.assets.map(asset=>({assetId:asset.id,alt:asset.alt}))}:{}) }));
+  const sourceAssetCount = sources.reduce((count, source) => count + (source.assets?.length || 0), 0);
   const sourcePage = course.pages?.find(page => page.id === course.generation.fromPageId);
   const previousTeaching=course.generation.previousTeaching||goal?.previousTeaching;
   const inlineVisualDesign = progressiveInlineVisualDesign(course.generation.writingPolicy);
@@ -94,7 +96,7 @@ export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: P
     maxMainlinePages: course.budget.maxMainlinePages,
     plannedMinutes: course.budget.estimatedMinutes,
     sourceExcerpts: sources,
-    sourceNotice: sources.length ? `已提供${sources.length}段局部原文，共${sources.reduce((n,s)=>n+s.text.length,0)}字符。仅对原文实际支持的内容标注来源，不能把“已提供”写成“全部讲解已核实”，也不代表已读完整文档。` : '无可引用资料正文片段，采用模型已有知识，不编造引用。',
+    sourceNotice: sources.length ? `已提供${sources.length}段局部原文，共${sources.reduce((n,s)=>n+s.text.length,0)}字符。仅对原文实际支持的内容标注来源，不能把“已提供”写成“全部讲解已核实”，也不代表已读完整文档。${sourceAssetCount?`其中${sourceAssetCount}张来源原图已授权，见sourceExcerpts[].assets。`:''}` : '无可引用资料正文片段，采用模型已有知识，不编造引用。',
     fixedMainline: course.plan || undefined,
     savedBody: course.generation.bodyDraft || undefined,
     continuationRule: course.generation.bodyDraft ? 'savedBody属于当前页，不是上一页。不可接着讲下一章；若当前页正文已经结束，输出@@LESSON后不再增加正文，只输出匹配已保存正文的@@CONCEPTS、@@QUESTIONS、@@HOOK和@@END。' : undefined,
@@ -108,8 +110,11 @@ export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: P
   const figurePrompt = course.generation.figurePolicy === 1 ? frozenPrompt.replace(
     course.generation.bodyDraft ? TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE : TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE_V2,
     TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE_V3) : frozenPrompt;
+  // Only courses with authorized source images receive this guidance. Legacy
+  // courses keep the exact previous prompt bytes so retries stay reproducible.
+  const imageGuidance = sourceAssetCount ? '\n已授权来源原图：本次共' + sourceAssetCount + '张，assetId 只能取自 sourceExcerpts[].assets，不得编造或改用外部图片。技术分析教材中的K线形态、趋势线、支撑压力、成交量、指标等图，凡讲解段落直接依据该图，就在对应段落后插入：\n```textbook-image\n{"assetId":"sourceExcerpts[].assets中的ID","caption":"观察问题：读者应核对的价格结构、量价关系或指标条件"}\n```\n每页通常2–4张（相关原图足够时），本页讲多个图表或形态时分别配图，不要只放一张；同一来源提供多张原图时按段落分别使用，不要只挑第一张。每个 [Sx] 现在对应一段或一页原文，Sx 的图只用于讲解该来源的段落，不要把 Sx 的图配到 Sy 的内容；段落综合多个来源时，图放在与该图来源最相关的那一段。不集中堆在文末。textbook-image必须紧跟在解释该图的那一段之后：看到 [本地图片素材 ...] 或 [本段来源页原图 ...] 标记时，就在该段落后插入对应assetId。来源为PDF时优先使用与段落同页的 -pdf-page 原页图。若本页核心对象是图表或形态且来源已提供原图，至少插入一张，不要只写文字描述。caption 不声称已识图、读数或验证；无关段落不凑图，也不把原图当成已确认的事实证据。\n' : '';
   return { providerId: '', model: '', workflow: 'textbook-chapter', userInput,
-    systemPromptOverride: figurePrompt + PROGRESSIVE_ADAPTATION_PROMPT
+    systemPromptOverride: figurePrompt + imageGuidance + PROGRESSIVE_ADAPTATION_PROMPT
       + progressiveWritingGuidance(course.generation.writingPolicy) + progressiveSupplementGuidance(supplementDesign), maxTokensOverride: 6500, temperatureOverride: 0.3,
     thinkingMode: 'disabled', skipMemoryInjection: true, skipProfileInjection: true };
 }

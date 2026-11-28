@@ -121,6 +121,18 @@ export interface ProgressiveSourcePacket {
   kind: 'document' | 'knowledge' | 'web' | 'model_knowledge';
   text: string;
   locator?: string;
+  /** Versioned pointers to original material images; bytes are read on demand. */
+  assets?: ProgressiveSourceAsset[];
+}
+/** A source image stays a pointer; rendering reads the exact material version. */
+export interface ProgressiveSourceAsset {
+  id: string;
+  sourceId: string;
+  docId: string;
+  version: string;
+  blockId: string;
+  imageIndex: number;
+  alt: string;
 }
 export interface ProgressiveProgress {
   /** Private progress concurrency version, independent of the teaching revision. */

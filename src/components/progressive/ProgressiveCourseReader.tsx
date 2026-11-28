@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { progressiveProvenance } from '../../services/progressiveLearning/sourcePolicy';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
 import { TextbookMarkdown } from '../textbook/TextbookReader';
+import type { TextbookManifest } from '../../services/textbook/types';
 import { ProgressiveQuiz } from './ProgressiveQuiz';
 import { ProgressiveContextMenu, captureProgressiveScope, type ProgressiveMenuState } from './ProgressiveContextMenu';
 import { QuickCheckText } from '../quickCheck/QuickCheckText';
@@ -10,8 +11,8 @@ import { ReadingPresentationContext, useReaderPresentation } from '../textbook/R
 import { ReadingWorkerProvider } from '../textbook/ReadingWorkerContext';
 import type { ProgressiveSupplementScope } from '../../services/progressiveLearning/types';
 
-const LessonBlock = memo(function LessonBlock({ body, active }: { body: string; active: boolean }) {
-  return <TextbookMarkdown body={body} active={active} />;
+const LessonBlock = memo(function LessonBlock({ body, active, manifest }: { body: string; active: boolean; manifest?: TextbookManifest }) {
+  return <TextbookMarkdown body={body} active={active} manifest={manifest} />;
 });
 
 /** Subscribe below FlowMode so token output does not rerender its other two columns. */
@@ -75,6 +76,18 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const sourcePackets=course?.page?.sourcePackets||course?.firstPage?.sourcePackets||course?.sourcePackets;
   const provenance=useMemo(()=>progressiveProvenance(sourcePackets||[],body),[sourcePackets,body]);
   const hasBoundSources=provenance.sources.length>0;
+  // Only versioned pointers enter the reader; raster bytes are read on demand.
+  // A stable content signature keeps scroll/progress snapshots from reparsing
+  // the whole lesson just because the course object identity changed.
+  const assetSignature=useMemo(()=>JSON.stringify((sourcePackets||[]).map(packet=>[packet.id,packet.title,
+    (packet.assets||[]).map(asset=>[asset.id,asset.docId,asset.version,asset.blockId,asset.imageIndex,asset.alt])])),[sourcePackets]);
+  const assetManifest=useMemo<TextbookManifest|undefined>(()=>{
+    const packets=sourcePackets||[],assets=packets.flatMap(packet=>(packet.assets||[]).map(asset=>({...asset,sourceId:packet.id})));
+    if(!assets.length||!course)return undefined;
+    const sources=packets.flatMap(packet=>{const first=packet.assets?.[0];return first?[{sourceId:packet.id,kind:'document' as const,id:first.docId,title:packet.title,version:first.version}]:[];});
+    return {schemaVersion:1,textbookId:`progressive:${course.id}`,projectNoteId:course.projectNoteId,rootProjectId:course.rootProjectId,
+      revisionId:course.id,regionId:'progressive',createdAt:course.createdAt,updatedAt:course.createdAt,sources,assets};
+  },[assetSignature,course?.id,course?.projectNoteId,course?.rootProjectId,course?.createdAt]);
 
   useEffect(() => {
     const key = course ? `${course.id}:${pageId}` : null;
@@ -120,7 +133,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
     {course && <details className={`progressive-course-provenance${provenance.excluded || provenance.invalidMarkers ? ' is-warning' : ''}`} data-teaching-provenance={hasBoundSources?'bound-excerpts':provenance.excluded?'unusable-excerpts':'model-knowledge'}>
       <summary>{hasBoundSources ? `查看参考片段（${provenance.sources.length} 段）` : provenance.excluded ? '参考片段不可用' : '未提供资料片段'}{provenance.invalidMarkers > 0 ? ` · ${provenance.invalidMarkers} 处待核对` : ''}</summary>
       <div className="progressive-provenance-details">
-      <p>{hasBoundSources?`已提供参考片段：${provenance.sources.length} 段 · ${provenance.characters} 字符 · 正文来源标记 ${provenance.markers} 处`
+      <p>{hasBoundSources?`已提供参考片段：${provenance.sources.length} 段 · ${provenance.characters} 字符${assetManifest?.assets?.length?` · 原图 ${assetManifest.assets.length} 张`:''} · 正文来源标记 ${provenance.markers} 处`
         :provenance.excluded?'该页保存的参考片段缺少可用正文，不能用于核实教材内容。':'讲解依据：模型已有知识，未提供可用的资料正文片段'}</p>
       {provenance.invalidMarkers>0&&<p>有 {provenance.invalidMarkers} 处来源标记没有可用片段可核对。</p>}
       {hasBoundSources&&<>
@@ -157,7 +170,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       {objectives.length ? <div className="progressive-objectives">
         <strong>本页学习目标</strong><ul>{objectives.map((objective, index) => <li key={index}><QuickCheckText text={objective} /></li>)}</ul>
       </div> : null}
-      {visibleBlocks.map((block, index) => <LessonBlock key={index} body={block} active={active} />)}
+      {visibleBlocks.map((block, index) => <LessonBlock key={index} body={block} active={active} manifest={assetManifest} />)}
       {pending && <div className="progressive-stream-tail" aria-label="正在生成的段落">{pending}</div>}
       {generating && <p className="progressive-course-loading" role="status">{body.trim() ? '正在续写讲解，可以继续阅读和复述…'
         : snapshot.modelActivity?.phase === 'reasoning' ? '模型正在思考，尚未开始输出正文'
