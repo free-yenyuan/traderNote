@@ -89,7 +89,16 @@ export function SourceReference(props: SourceReferenceProps) {
     return () => { nativeDialog?.close(); };
   }, [active, opened, Boolean(source)]);
   useEffect(() => {
-    if (opened && source && !readStarted.current && !original.isBusy()) { readStarted.current = true; void load('initial'); }
+    if (opened && source && !readStarted.current && !original.isBusy()) {
+      readStarted.current = true;
+      // Progressive source packets already carry the exact excerpt supplied to
+      // the model; never re-read a different range just to show a citation.
+      if (source.excerpt !== undefined) {
+        setEvidence({ text: source.excerpt }); setBusy(false); setError('');
+        return;
+      }
+      void load('initial');
+    }
   }, [opened, sourceKey, original.pending]);
   useEffect(() => {
     if (failedRead && !busy && document.activeElement === document.body) retryButton.current?.focus({ preventScroll: true });
@@ -107,15 +116,16 @@ export function SourceReference(props: SourceReferenceProps) {
   return <>
     <button type="button" className="textbook-source-reference" onClick={() => setOpened(true)} title={`查看来源：${source.title}`} aria-label={`查看来源 ${sourceId}：${source.title}`}>[{sourceId}]</button>
     {active && opened && typeof document !== 'undefined' && createPortal(<dialog ref={dialog} className="textbook-source-dialog" aria-labelledby={heading} aria-busy={busy || original.pending} onCancel={(event) => { event.preventDefault(); close(); }} onClose={event => { if (!event.currentTarget.open) close(); }}>
-      <header><div><span>{sourceId} · {source.kind === 'web' ? '公开资源快照' : source.kind === 'document' ? '资料原文' : '知识点来源'}</span><h2 id={heading}>{source.title}</h2></div><button type="button" onClick={close} aria-label="关闭来源阅读" autoFocus>关闭</button></header>
+      <header><div><span>{sourceId} · {source.kind === 'web' ? source.web ? '公开资源快照' : '公开资源摘要' : source.kind === 'document' ? '资料原文' : '知识点来源'}</span><h2 id={heading}>{source.title}</h2></div><button type="button" onClick={close} aria-label="关闭来源阅读" autoFocus>关闭</button></header>
       <p className="textbook-source-location">版本 {source.version.slice(0, 12)} {source.locator ? `· ${JSON.stringify(source.locator)}` : ''}</p>
       {source.web && <p className="textbook-source-location">{source.web.url}<br />读取于 {new Date(source.web.readAt).toLocaleString('zh-CN')} · {source.web.format === 'transcript' ? '字幕/文字稿' : source.web.contentKind === 'abstract' ? '论文摘要（非全文）' : '正文'}{source.web.coverage === 'excerpt' ? '选段（非整份资料）' : '快照'}{source.web.acquisition === 'anonymous_browser' ? ' · 匿名浏览器渲染' : ''}。以下内容读取本机冻结快照；打开网页会显示网站当前版本。</p>}
+      {source.excerpt !== undefined && <p className="textbook-source-location">这是生成本页时提供的局部原文，不是完整文档；引用范围以该片段为准。</p>}
       {error && <p role="alert" className="textbook-format-error">{error}</p>}
       {failedRead && <button ref={retryButton} type="button" disabled={busy || original.pending} onClick={() => void load(failedRead)}>{failedRead === 'more' ? '重试续读' : '重试读取'}</button>}
       {busy && <p role="status">正在读取本地原文…</p>}
       {evidence.text && <pre className="textbook-source-evidence" tabIndex={0}>{evidence.text}</pre>}
       <div ref={openFeedback}><ResourceOpenFeedback feedback={original.feedback} disabled={busy || original.pending} onRetry={() => void openOriginal()} /></div>
-      <footer>{evidence.nextCursor !== undefined && <button type="button" disabled={busy || original.pending} onClick={() => void load('more')}>继续读取引用原文</button>}<button type="button" disabled={busy || original.pending} onClick={() => void openOriginal()}>{original.pending ? '正在打开…' : `打开${source.kind === 'web' ? '网页当前版本' : source.kind === 'document' ? '源文件' : '知识点'}`}</button></footer>
+      <footer>{evidence.nextCursor !== undefined && <button type="button" disabled={busy || original.pending} onClick={() => void load('more')}>继续读取引用原文</button>}{(source.kind === 'web' ? Boolean(source.web) : Boolean(source.id)) && <button type="button" disabled={busy || original.pending} onClick={() => void openOriginal()}>{original.pending ? '正在打开…' : `打开${source.kind === 'web' ? '网页当前版本' : source.kind === 'document' ? '源文件' : '知识点'}`}</button>}</footer>
     </dialog>, document.body)}
   </>;
 }

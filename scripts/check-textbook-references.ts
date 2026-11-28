@@ -88,11 +88,35 @@ for (const raw of ['## 资料来源\n\n- [N999] 未授权来源', '## 资料来�
 }
 pass('旧教材仅在阅读时折叠末尾授权参考列表，目录锚点保留；正文、同名章节和代码示例不误折叠，旧笔记不改写');
 
+const progressiveManifest: TextbookManifest = { ...manifest, sources: [
+  { sourceId: 'S1', kind: 'document', id: 'doc1', title: '图4-10 控制点', version: 'b'.repeat(64), excerpt: '在图4-10中，价格回测成交量控制点后转跌。' },
+  { sourceId: 'S2', kind: 'web', id: 'https://example.test/summary', title: '公开摘要', version: 'web', excerpt: '搜索摘要：只支持这几句话。' },
+] };
+const citationTree = parseTextbookMarkdown('正文引用 [S1] 和 [S2]，未授权编号 [S3] 仍是普通文字。');
+remarkTextbookReferences({ manifest: progressiveManifest })(citationTree);
+const links: Array<{ url: string; text: string }> = [];
+const collectLinks = (parent: { children?: unknown[] }) => (parent.children || []).forEach(child => {
+  const node = child as { type: string; url?: string; children?: unknown[]; value?: string };
+  if (node.type === 'link') links.push({ url: node.url || '', text: (node.children || []).map((item: any) => item.value || '').join('') });
+  else collectLinks(node);
+});
+collectLinks(citationTree);
+assert.deepEqual(links.map(link => link.url), ['source:S1', 'source:S2']);
+assert.deepEqual(links.map(link => link.text), ['S1', 'S2']);
+assert.ok(!links.some(link => link.url === 'source:S3'), 'uncited source ids stay inert');
+pass('心流正文的 [S1]/[S2] 变成可点击来源，清单外编号保持普通文字');
+
 const bundle = await build({ entryPoints: ['src/components/textbook/TextbookReader.tsx'], bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external',
   loader: { '.css': 'empty' }, logLevel: 'silent', plugins: [{ name: 'native-externals', setup(builder) { builder.onResolve({ filter: /^[^./]/ }, args => args.kind === 'entry-point' ? undefined : { path: import.meta.resolve(args.path), external: true }); } }] });
-const { TextbookReader, RenderedTextbookBlock } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64')) as {
+const { TextbookReader, RenderedTextbookBlock, TextbookMarkdown, TextbookReferencesBlock } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64')) as {
   TextbookReader: ComponentType<TextbookReaderProps>; RenderedTextbookBlock: ComponentType<TextbookBlockProps>;
+  TextbookMarkdown: ComponentType<{ body: string; manifest?: TextbookManifest }>;
+  TextbookReferencesBlock: ComponentType<{ entries: ReturnType<typeof parseTextbookReferences>['entries']; initialOpen?: boolean; manifest?: TextbookManifest }>;
 };
+const citationHtml = renderToStaticMarkup(React.createElement(TextbookMarkdown, { body: '正文引用 [S1] 和 [S2]，未授权编号 [S3] 仍是普通文字。', manifest: progressiveManifest }));
+assert.ok(citationHtml.includes('查看来源 S1') && citationHtml.includes('查看来源 S2'));
+assert.ok(!citationHtml.includes('查看来源 S3'));
+pass('心流阅读器为 [S] 引用渲染可点击来源按钮，未授权编号保持文字');
 for (const markdown of [body, plain]) {
   const html = renderToStaticMarkup(React.createElement(TextbookReader, { note: wrapNote(markdown) }));
   assert.ok(/<details class="textbook-references[^"]*">/u.test(html));
@@ -101,7 +125,8 @@ for (const markdown of [body, plain]) {
   assert.ok(html.includes('List&lt;T&gt;') && !html.includes('<安全的标题文本>'));
   assert.ok(!html.includes('格式块暂不可展示'));
 }
-const escaped = renderToStaticMarkup(React.createElement(RenderedTextbookBlock, { language: 'textbook-references', code: JSON.stringify({ entries: [{ sourceId: 'N1', title: '<img src=x onerror=alert(1)>', detail: 'https://example.test 不自动访问' }] }), manifest }));
+const escapedEntries = parseTextbookReferences(JSON.stringify({ entries: [{ sourceId: 'N1', title: '<img src=x onerror=alert(1)>', detail: 'https://example.test 不自动访问' }] }), { sourceIds: ['N1'] }).entries;
+const escaped = renderToStaticMarkup(React.createElement(TextbookReferencesBlock, { entries: escapedEntries, initialOpen: true, manifest }));
 assert.ok(escaped.includes('&lt;img') && !escaped.includes('<img') && !escaped.includes('<a href="https://'));
 pass('真实阅读/编辑预览共用原生details，默认收起、数量准确、来源按钮保留；标题按文本转义、不自动打开URL');
 

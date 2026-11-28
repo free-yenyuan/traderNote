@@ -11,7 +11,7 @@ export interface TextbookManifest {
   generationJobId?: string;
   /** Shareable source pointers, never raw profile/cognition/review evidence. */
   sources?: Array<{ sourceId: string; kind: 'document' | 'knowledge' | 'web'; id: string; title: string; version: string; locator?: import('../../types').SourceLocator;
-    blockId?: string; textStart?: number; textEnd?: number; web?: import('./webTypes').TextbookWebPointer }>;
+    blockId?: string; textStart?: number; textEnd?: number; web?: import('./webTypes').TextbookWebPointer; excerpt?: string }>;
   /** Only scoped pointers are persisted. Optional vision requests read raster bytes separately. */
   assets?: TextbookImageAsset[];
   chapters?: Array<{ id: string; title: string }>;

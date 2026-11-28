@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { progressiveProvenance } from '../../services/progressiveLearning/sourcePolicy';
+import { progressiveProvenance, usableProgressiveSource } from '../../services/progressiveLearning/sourcePolicy';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
 import { TextbookMarkdown } from '../textbook/TextbookReader';
 import type { TextbookManifest } from '../../services/textbook/types';
@@ -80,14 +80,22 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   // A stable content signature keeps scroll/progress snapshots from reparsing
   // the whole lesson just because the course object identity changed.
   const assetSignature=useMemo(()=>JSON.stringify((sourcePackets||[]).map(packet=>[packet.id,packet.title,
-    (packet.assets||[]).map(asset=>[asset.id,asset.docId,asset.version,asset.blockId,asset.imageIndex,asset.alt])])),[sourcePackets]);
+    (packet.assets||[]).map(asset=>[asset.id,asset.docId,asset.version,asset.blockId,asset.imageIndex,asset.alt,asset.description])])),[sourcePackets]);
+  const sourceSignature=useMemo(()=>JSON.stringify((sourcePackets||[]).map(packet=>[packet.id,packet.title,packet.locator,packet.text])),[sourcePackets]);
   const assetManifest=useMemo<TextbookManifest|undefined>(()=>{
-    const packets=sourcePackets||[],assets=packets.flatMap(packet=>(packet.assets||[]).map(asset=>({...asset,sourceId:packet.id})));
-    if(!assets.length||!course)return undefined;
-    const sources=packets.flatMap(packet=>{const first=packet.assets?.[0];return first?[{sourceId:packet.id,kind:'document' as const,id:first.docId,title:packet.title,version:first.version}]:[];});
+    const packets=(sourcePackets||[]).filter(usableProgressiveSource);
+    const assets=packets.flatMap(packet=>(packet.assets||[]).map(asset=>({...asset,sourceId:packet.id})));
+    if(!packets.length||!course)return undefined;
+    const sources=packets.map(packet=>{
+      const first=packet.assets?.[0],web=packet.kind==='web';
+      const [docPart,versionPart]=packet.locator?.split('@')||[];
+      return {sourceId:packet.id,kind:web?'web' as const:'document' as const,
+        id:first?.docId||(web?packet.locator||'':docPart?.trim()||''),title:packet.title,
+        version:first?.version||(web?'web':versionPart?.split('/')[0]?.trim()||''),excerpt:packet.text};
+    });
     return {schemaVersion:1,textbookId:`progressive:${course.id}`,projectNoteId:course.projectNoteId,rootProjectId:course.rootProjectId,
       revisionId:course.id,regionId:'progressive',createdAt:course.createdAt,updatedAt:course.createdAt,sources,assets};
-  },[assetSignature,course?.id,course?.projectNoteId,course?.rootProjectId,course?.createdAt]);
+  },[assetSignature,sourceSignature,course?.id,course?.projectNoteId,course?.rootProjectId,course?.createdAt]);
 
   useEffect(() => {
     const key = course ? `${course.id}:${pageId}` : null;

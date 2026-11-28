@@ -68,8 +68,8 @@ export function RenderedTextbookBlock({ language, code, ...props }: TextbookBloc
   const tip = parseTextbookTip(code);
   return <aside className={`textbook-tip textbook-tip-${tip.kind}`} role="note"><strong>{tip.title}</strong><TextbookMarkdown body={tip.text} {...props} background /></aside>;
 }
-function TextbookReferencesBlock({ entries, ...props }: Omit<TextbookBlockProps, 'language' | 'code'> & { entries: ReturnType<typeof parseTextbookReferences>['entries'] }) {
-  const [opened, setOpened] = useState(false);
+export function TextbookReferencesBlock({ entries, initialOpen = false, ...props }: Omit<TextbookBlockProps, 'language' | 'code'> & { entries: ReturnType<typeof parseTextbookReferences>['entries']; initialOpen?: boolean }) {
+  const [opened, setOpened] = useState(initialOpen);
   return <details className="textbook-references" onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>参考资料（共 {entries.length} 条）</summary>
     {opened && <ul>{entries.map(entry => <li key={entry.sourceId}>

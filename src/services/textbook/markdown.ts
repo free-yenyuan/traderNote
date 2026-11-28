@@ -79,7 +79,7 @@ export function remarkTextbookReferences(options: { manifest?: { sources?: Array
         }
         if (node.type === 'text') {
           let cursor = 0;
-          for (const hit of node.value.matchAll(/\[([LN]\d+)\]/gu)) {
+          for (const hit of node.value.matchAll(/\[([LNS]\d+)\]/gu)) {
             if (!allowed.has(hit[1])) continue;
             const index = hit.index!;
             if (cursor < index) next.push({ type: 'text', value: node.value.slice(cursor, index) });
