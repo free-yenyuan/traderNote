@@ -421,6 +421,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [executionTasks, setExecutionTasks] = useState<PlanTaskBlueprint[]>(() => structuredClone(initialRoot?.tasks || []));
   const [draftMilestones, setDraftMilestones] = useState<PlanMilestone[]>(() => structuredClone(initialMeta?.milestones || []));
   const [generatedPlanMeta, setGeneratedPlanMeta] = useState<Partial<PlanMeta>>(() => structuredClone(initialMeta || {}));
+  const [preparationLinkDraft, setPreparationLinkDraft] = useState('');
   const [uploadingMaterials, setUploadingMaterials] = useState(false);
   const [materialError, setMaterialError] = useState('');
   const addPlanningMaterials = async () => {
@@ -464,6 +465,23 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     // Typing a recognizable non-trading subject switches it back to learning.
     return !values.some(value => typeof value === 'string' && value.trim());
   }, [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
+  const addPreparationLink = () => {
+    const raw = preparationLinkDraft.trim();
+    let url: URL;
+    try { url = new URL(raw); } catch { setMaterialError('请输入完整的视频链接'); return; }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      setMaterialError('只支持无账号凭据的公开视频链接'); return;
+    }
+    const href = url.href;
+    if (generatedPlanMeta.preparationLinks?.some(link => link.url === href)) {
+      setMaterialError('该视频链接已绑定'); return;
+    }
+    const host = url.hostname;
+    const video = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu.test(host);
+    setGeneratedPlanMeta(previous => ({ ...previous,
+      preparationLinks: [...(previous.preparationLinks || []), { url: href, title: `${video ? '视频' : '链接'} · ${host}`, ...(video ? { resourceType: 'video' as const } : {}) }] }));
+    setPreparationLinkDraft(''); setMaterialError(null);
+  };
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiInterrupted, setAiInterrupted] = useState(false);
@@ -1222,7 +1240,14 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         <section className="learning-preparation" aria-label="规划教材资料">
           <div className="learning-preparation-summary"><strong>{tradingPlan ? '已有交易资料（可选）' : '已有教材（可选）'}</strong><p>{tradingPlan ? '上传后随计划绑定到根项目，供各训练项目使用；其他公开资源会在保存计划后准备。' : '上传后随计划绑定到根项目，供各子项目使用；其他公开资源会在保存计划后准备。'}</p></div>
           <button type="button" disabled={uploadingMaterials || commitSaving} onClick={() => void addPlanningMaterials()}>{uploadingMaterials ? '正在入库…' : tradingPlan ? '上传交易资料' : '上传教材资料'}</button>
+          <div className="plan-preparation-link">
+            <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
+              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
+              placeholder="粘贴 YouTube/Bilibili 视频链接（需公开字幕）" aria-label="绑定视频链接" />
+            <button type="button" disabled={!preparationLinkDraft.trim() || commitSaving} onClick={addPreparationLink}>绑定视频</button>
+          </div>
           {!!generatedPlanMeta.preparationDocuments?.length && <ul className="w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择${tradingPlan ? '交易资料' : '教材'}：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
+          {!!generatedPlanMeta.preparationLinks?.length && <ul className="plan-preparation-links">{generatedPlanMeta.preparationLinks.map(link => <li key={link.url}><span>{link.title}</span><button type="button" aria-label={`取消绑定：${link.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationLinks: previous.preparationLinks?.filter(item => item.url !== link.url) }))}>取消绑定</button></li>)}</ul>}
           {materialError && <p role="alert">{materialError}</p>}
         </section>
         {generatedPlanMeta.research && <details className="plan-scope-details">

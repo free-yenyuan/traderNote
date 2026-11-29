@@ -1,5 +1,5 @@
 import { ProgressiveReviewWorker } from './services/progressiveLearning/reviewWorker';
-import { rebasePreparedResources, plannedPreparationDocuments } from './services/progressiveLearning/preparation';
+import { rebasePreparedResources, plannedPreparationDocuments, plannedPreparationLinks } from './services/progressiveLearning/preparation';
 import { buildLearningProjectQueue } from './services/learningProjectQueue';
 import { progressiveReviewCommand } from './services/progressiveLearning/reviewClient';
 import { loadProgressiveCourse } from './services/progressiveLearning/client';
@@ -1762,7 +1762,7 @@ export default function App() {
         backlinks: [],
         dueDates,
         planMeta: noteId === rootId ? rootPlanMeta : undefined,
-        resources: noteId === rootId ? plannedPreparationDocuments(planMeta?.preparationDocuments) : undefined,
+        resources: noteId === rootId ? [...plannedPreparationDocuments(planMeta?.preparationDocuments), ...plannedPreparationLinks(planMeta?.preparationLinks)] : undefined,
         createdAt: now,
         updatedAt: now,
       });

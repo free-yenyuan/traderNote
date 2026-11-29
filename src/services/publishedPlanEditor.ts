@@ -1,6 +1,6 @@
 import type { DueDateItem, NoteItem, PlanMeta, PlanMilestone, PlanNode, PlanProjectCandidate, PlanTaskBlueprint } from '../types';
 import { isLearningProject } from './projectRole';
-import { mergePreparationResources, plannedPreparationDocuments } from './progressiveLearning/preparation';
+import { mergePreparationResources, plannedPreparationDocuments, plannedPreparationLinks } from './progressiveLearning/preparation';
 import type {
   AgentPlanExecutionPatch,
   AgentPlanMetaPatch,
@@ -511,7 +511,7 @@ export function replacePublishedPlanFromEditor(
   // Draft regeneration may replace/remove its web provenance; retain it on save/reopen.
   let root = mutation.notes.find(note => note.id === rootId);
   if (root?.planMeta) {
-    const merged = mergePreparationResources(root, plannedPreparationDocuments(nextMeta.preparationDocuments));
+    const merged = mergePreparationResources(root, [...plannedPreparationDocuments(nextMeta.preparationDocuments), ...plannedPreparationLinks(nextMeta.preparationLinks)]);
     if (merged !== root || root.planMeta.resourcePreparationVersion !== 1 || !same(beforeMeta.research, nextMeta.research)) {
       root = { ...merged, planMeta: { ...merged.planMeta!, resourcePreparationVersion: 1 }, updatedAt: now };
       mutation.notes = mutation.notes.map(note => note.id === rootId ? root! : note); changedIds.add(rootId);

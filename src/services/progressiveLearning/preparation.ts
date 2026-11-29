@@ -50,6 +50,19 @@ export function plannedPreparationDocuments(documents: PlanMeta['preparationDocu
   return (Array.isArray(documents) ? documents : []).slice(0, 8).filter(document => document && /^doc-[a-zA-Z0-9_-]+$/u.test(document.id) && typeof document.title === 'string' && document.title.trim())
     .map(document => ({ title: document.title.slice(0, 300), kind: 'local', documentId: document.id, url: `loginote-document://${document.id}`, indexable: document.indexable, platform: '本地资料库' }));
 }
+/** Links explicitly bound while composing a plan. They become root-project
+ * resources; video pages are fetched through the public-caption reader later. */
+export function plannedPreparationLinks(links: PlanMeta['preparationLinks']): ResourceItem[] {
+  return (Array.isArray(links) ? links : []).slice(0, 8).flatMap(link => {
+    if (!link || typeof link.url !== 'string' || typeof link.title !== 'string' || !link.title.trim()) return [];
+    try {
+      const url = textbookPublicUrl(link.url);
+      return [{ title: link.title.slice(0, 300), url, kind: 'online' as const,
+        ...(link.resourceType ? { resourceType: link.resourceType } : {}),
+        collectionOrigin: 'user' as const, platform: new URL(url).hostname }];
+    } catch { return []; }
+  });
+}
 /** A closed projection of actual public search hits; no cookies, partitions,
  * filesystem pointers, private descriptions or invented download targets. */
 export function preparationCandidates(resources: ResourceItem[], title: string): ResourceItem[] {
