@@ -19,6 +19,8 @@ const TYPE_BY_EXTENSION: Record<string, Omit<DocumentTypeDescriptor, 'extension'
   '.txt': { fileType: 'txt', indexable: true },
   '.md': { fileType: 'md', indexable: true },
   '.markdown': { fileType: 'md', indexable: true },
+  '.srt': { fileType: 'txt', indexable: true },
+  '.vtt': { fileType: 'txt', indexable: true },
   '.pdf': { fileType: 'pdf', indexable: true },
   '.docx': { fileType: 'docx', indexable: true },
   '.pptx': { fileType: 'pptx', indexable: true },

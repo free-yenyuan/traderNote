@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { jsPDF } from 'jspdf';
 import { fetchTextbookPublicBody, readTextbookBoundBody, decodeTextbookBody, extractTextbookHtml,
   extractTextbookTranscript, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
-import { extractPublicVideoData } from '../src/electron/textbookWebContent';
+import { extractPublicVideoData, extractYouTubeCaptionTracks } from '../src/electron/textbookWebContent';
 import { textbookPublicUrl } from '../src/services/textbook/boundUrls';
 import type { TextbookBoundUrl } from '../src/services/textbook/webTypes';
 
@@ -138,7 +138,25 @@ await assert.rejects(readTextbookBoundBody({ ...resource, resourceType: 'video' 
   privateTrackRequests++; return fetchTextbookPublicBody(url, signal, wire(Buffer.from(vtt), 'identity').deps);
 }), /内网/u);
 assert.equal(privateTrackRequests, 1); // Attempted guard, never a socket request to localhost.
-pass('公开 VideoObject.transcript 可读，只解析 JSON 不执行脚本，不把 description/订阅内容当文字稿');
+const youtubePage = `<script>var ytInitialPlayerResponse = ${JSON.stringify({ captions: { playerCaptionsTracklistRenderer: { captionTracks: [
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=en', languageCode: 'en' },
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=zh-Hans', languageCode: 'zh-Hans' },
+] } } })};</script>`;
+const youtubeTracks = extractYouTubeCaptionTracks(youtubePage, 'https://www.youtube.com/watch?v=abc');
+assert.equal(youtubeTracks.length, 2);
+assert.equal(youtubeTracks[0].languageCode, 'zh-Hans');
+assert.match(youtubeTracks[0].url, /fmt=json3/u);
+assert.deepEqual(extractYouTubeCaptionTracks('<script>var x = 1;</script>', 'https://www.youtube.com/watch?v=abc'), []);
+assert.deepEqual(extractYouTubeCaptionTracks(youtubePage, 'https://example.org/video'), []);
+const youtubeResource = { ...resource, url: 'https://www.youtube.com/watch?v=abc', resourceType: 'video' };
+const youtubeRead = await readTextbookBoundBody(youtubeResource, undefined, async url => {
+  if (url === youtubeResource.url) return body(url, youtubePage);
+  assert.ok(url.includes('fmt=json3'));
+  return body(url, JSON.stringify({ events: [{ tStartMs: 0, dDurationMs: 2000, segs: [{ utf8: text }] }] }), 'application/json');
+});
+assert.equal(youtubeRead.format, 'transcript');
+assert.equal(youtubeRead.text, text);
+pass('YouTube 公开 captionTracks 只取本页公开字幕并统一 JSON3；非 YouTube 页面不解析播放器响应，真实读取路径产出文字稿');
 
 const bili = { ...resource, url: 'https://www.bilibili.com/video/BV1234567890/?p=2', resourceType: 'video' };
 const biliCalls: string[] = [];

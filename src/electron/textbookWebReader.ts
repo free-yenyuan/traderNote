@@ -11,7 +11,7 @@ import { extractStructuredDocument } from './documentParsers';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import type { TextbookBoundUrl, TextbookWebPointer } from '../services/textbook/webTypes';
 import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookTranscript, extractPublicVideoData,
-  isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
+  extractYouTubeCaptionTracks, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
 import { extractTextbookImageLinks, extractTextbookMarkdownImages } from './textbookWebContent';
 export { extractTextbookHtml, extractTextbookTranscript, decodeTextbookBody } from './textbookWebContent';
 
@@ -148,7 +148,8 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
   const published = extractPublicVideoData(html, pageUrl);
   if (published.transcript) return { text: published.transcript, transcriptUrl: pageUrl };
   let lastError: unknown;
-  const candidates = [...tracks, ...published.captions];
+  const candidates = [...tracks, ...published.captions,
+    ...extractYouTubeCaptionTracks(html, pageUrl).map(track => track.url)];
   if (!candidates.length) {
     try { candidates.push(...await bilibiliCaptionUrls(pageUrl, fetchBody, signal)); }
     catch (error) { signal.throwIfAborted(); lastError = error; }

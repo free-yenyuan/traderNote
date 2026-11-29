@@ -65,6 +65,14 @@ try {
   assert.equal(hasDocumentParser('docx'), true);
   assert.equal(hasDocumentParser('ppt'), false);
   assert.equal(detectDocumentType('unknown.exe'), null);
+  assert.deepEqual(detectDocumentType('lesson.srt'), { fileType: 'txt', extension: '.srt', indexable: true });
+  assert.deepEqual(detectDocumentType('lesson.vtt'), { fileType: 'txt', extension: '.vtt', indexable: true });
+  const subtitlePath = path.join(tempRoot, 'lesson.srt');
+  await writeFile(subtitlePath, '1\n00:00:01,000 --> 00:00:04,000\n在支撑位等待回踩确认。\n\n2\n00:00:05,000 --> 00:00:08,000\n跌破结构低点则失效。\n', 'utf8');
+  const subtitle = await extractStructuredDocument(subtitlePath, 'txt', 'subtitle-test');
+  assert.match(subtitle.normalizedText, /00:00:01,000/u);
+  assert.match(subtitle.normalizedText, /跌破结构低点则失效/u);
+  assert.ok(subtitle.blocks.some(block => block.locator.kind === 'text'));
 
   await mkdir(path.join(tempRoot, 'rag-index'), { recursive: true });
   await writeFile(path.join(tempRoot, 'rag-index', 'manifest.json'), JSON.stringify([

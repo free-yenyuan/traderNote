@@ -211,7 +211,9 @@ export function DocumentPreviewDialog({
           ) : (
             <div className="mt-5 rounded-xl border border-dashed border-[var(--ln-border)] p-5 text-center text-xs text-[var(--ln-text-secondary)]">
               {doc.status === 'stored'
-                ? doc.sourceReadOnly ? '这是来自社区的独立只读快照，保留来源与版本，不生成知识点或学习记录。' : '原文件已安全保存，但当前格式没有文本解析器，因此不会参与 RAG 检索。'
+                ? doc.sourceReadOnly ? '这是来自社区的独立只读快照，保留来源与版本，不生成知识点或学习记录。'
+                  : doc.fileType === 'video' || doc.fileType === 'audio' ? '视频/音频已保存为附件；请同时上传该内容的 .srt/.vtt 字幕或文字稿，作为可引用原文。'
+                    : '原文件已安全保存，但当前格式没有文本解析器，因此不会参与 RAG 检索。'
                 : doc.status === 'failed'
                   ? `解析或索引失败：${doc.error || '未知错误'}`
                   : doc.status === 'ready'
@@ -939,7 +941,7 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                 <FolderOpen className="mx-auto mb-3 h-10 w-10" aria-hidden="true" />
                 <p className="text-sm">{documents.length === 0 ? '还没有上传资料' : normalizedQuery ? '没有匹配的资料' : '当前状态下没有资料'}</p>
                 {documents.length === 0
-                  ? <p className="mt-1 text-xs">DOCX、PPTX、PDF、Markdown 和文本可建立索引，其他附件也可统一保存</p>
+                  ? <p className="mt-1 text-xs">DOCX、PPTX、PDF、Markdown、TXT 和 SRT/VTT 字幕可建立索引；视频/音频本身保存为附件，请同时上传字幕或文字稿</p>
                   : <button type="button" className={`${secondaryButtonStyle} mt-3`} onClick={() => { setFilter('all'); setCategoryFilter('__all__'); setQuery(''); }}>查看全部资料</button>}
               </div>
             ) : (
