@@ -216,7 +216,15 @@ npm.cmd ci
 npm.cmd run electron
 ```
 
-`electron` 会依次构建前端、编译 Electron 并启动应用。`start:electron` 只启动已有构建，不会更新前端。当前没有 `npm run dev` 脚本；不能用浏览器预览是否正常代替桌面 IPC 验证。
+`electron` 会依次构建前端、编译 Electron 并启动应用。`start:electron` 只启动已有构建，不会更新前端。
+
+开发时使用：
+
+```powershell
+npm.cmd run dev
+```
+
+`dev` 会启动 Vite 开发服务器和桌面窗口：界面改动走 Vite HMR，不需要重编前端；`src/electron` 下的主进程或 preload 改动会自动重建并重启 Electron。运行前先关闭已打开的 LogiNote，避免单实例锁把新窗口当成重复实例。开发服务器只接受本机 `127.0.0.1:5173`，不会改变正式构建的加载路径；但不能用浏览器预览代替桌面 IPC 验证。
 
 按所需能力准备额外依赖：
 

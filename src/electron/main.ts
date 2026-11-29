@@ -1922,6 +1922,8 @@ function registerIpcHandlers(): void {
       || event.sender.id !== mainWindow.webContents.id || event.senderFrame !== event.sender.mainFrame) return false;
     try {
       const url = new URL(event.senderFrame.url);
+      const devOrigin = trustedDevRendererOrigin();
+      if (devOrigin) return url.origin === devOrigin;
       return url.protocol === 'file:' && path.resolve(fileURLToPath(url)) === path.resolve(app.getAppPath(), 'dist', 'index.html');
     } catch { return false; }
   };
@@ -3132,9 +3134,23 @@ function createArgumentWindow(): void {
   win.loadFile(path.join(app.getAppPath(), 'dist', 'argument-editor.html'));
 }
 
+function trustedDevRendererOrigin(): string | undefined {
+  const raw = process.env.LOGINOTE_DEV_SERVER_URL?.trim();
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
 function isTrustedRendererLocation(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl);
+    const devOrigin = trustedDevRendererOrigin();
+    if (devOrigin && url.origin === devOrigin) return true;
     if (url.protocol !== 'file:') return false;
     const rendererRoot = path.resolve(app.getAppPath(), 'dist');
     const candidate = path.resolve(fileURLToPath(url));
@@ -3250,7 +3266,9 @@ function createWindow(): void {
     if (mainWindow === win) mainWindow = null;
   });
 
-  win.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'));
+  const devServerUrl = process.env.LOGINOTE_DEV_SERVER_URL?.trim();
+  if (devServerUrl && trustedDevRendererOrigin()) void win.loadURL(devServerUrl);
+  else win.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'));
   singleInstance.windowReady();
 }
 

@@ -384,6 +384,7 @@
     "check:electron-markdown": "node scripts/check-electron-markdown-package.mjs",
     "check:electron-paths": "node --require ./scripts/electron-builder-utf8.cjs scripts/check-electron-builder-paths.mjs",
     "electron": "npm run build && npm run build:electron && node scripts/start-electron.mjs",
+    "dev": "node scripts/dev-electron.mjs",
     "start:electron": "node scripts/start-electron.mjs",
     "predist": "npm run build:sympy",
     "dist": "npm run build:release && npm run build:electron && node scripts/build-installer.mjs --publish never",
