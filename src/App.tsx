@@ -79,6 +79,7 @@ import type { PlanAdjustmentScope, PlanTaskCreateInput } from "./components/Plan
 import type { PlanBuilderDraftValue } from "./components/PlanBuilder";
 import { assertHardDraftCapacity, buildLearningCapacity, learningCapacitySummary, prepareLearningCapacityPatch, weekStartDate } from './services/learningCapacity';
 import { isTradingProjectLike } from './services/tradingDomain';
+import { TRADING_RULE_CARD_TEMPLATE } from './services/tradingTraining';
 import { CommandPalette } from "./components/CommandPalette";
 import { PrivacyPolicyModal } from "./components/PrivacyPolicyModal";
 import { ArgumentActionDialog, type ArgumentActionRequest } from './components/ArgumentActionDialog';
@@ -1445,7 +1446,15 @@ export default function App() {
         if (resolution.status === 'ambiguous') { setSyncStatus(status => ({ ...status, statusText: ambiguousNoteReferenceMessage(ct, resolution.matches) })); return; }
         if (resolution.status === 'unique') { setActiveNoteId(resolution.note.id); setCurrentView('editor'); return; }
       }
-      const nn: NoteItem = { id: `note-${crypto.randomUUID()}`, title: availableNoteTitle(ct || `未命名学习笔记 ${current.length + 1}`, current), content: t === 'project' ? '' : '请对该知识点进行定义描述', noteType: t, parentId: pid, tags: ['学习计划'], links: [], backlinks: [], dueDates: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      const active = current.find(note => note.id === activeNoteId);
+      const contextId = pid || activeProjectContextId || (active?.noteType === 'project' ? active.id : active?.parentId);
+      const contextNote = current.find(note => note.id === contextId);
+      const tradingKnowledge = t === 'knowledge' && Boolean(contextNote && isTradingProjectLike(contextNote, current));
+      const nn: NoteItem = { id: `note-${crypto.randomUUID()}`,
+        title: availableNoteTitle(ct || (tradingKnowledge ? '未命名判读规则' : `未命名学习笔记 ${current.length + 1}`), current),
+        content: t === 'project' ? '' : tradingKnowledge ? TRADING_RULE_CARD_TEMPLATE : '请对该知识点进行定义描述',
+        noteType: t, parentId: pid || (tradingKnowledge && contextId ? contextId : undefined), tags: [tradingKnowledge ? '判读规则' : '学习计划'],
+        links: [], backlinks: [], dueDates: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       handleUpdateNote(nn); setActiveNoteId(nn.id); if (t === 'project') setActiveProjectContextId(nn.id); setCurrentView('editor');
     });
   };

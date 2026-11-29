@@ -5,7 +5,7 @@ import { ProgressiveCourseReader } from '../src/components/progressive/Progressi
 import { progressiveProvenance } from '../src/services/progressiveLearning/sourcePolicy';
 import { displaySourceExcerpt, hasMaterialImageMarker } from '../src/services/textbook/sourceDisplay';
 import { hasTradingSignal, hasTradingUiSignal, isTradingProjectLike } from '../src/services/tradingDomain';
-import { insertTradingTemplate, TRADING_TRAINING_TEMPLATES } from '../src/services/tradingTraining';
+import { insertTradingTemplate, TRADING_RULE_CARD_TEMPLATE, TRADING_TRAINING_TEMPLATES } from '../src/services/tradingTraining';
 const copyright={id:'S1',kind:'document',title:'教材.pdf',text:'# 版权信息\nISBN:1234567890\n出版社：合成',locator:'PRIVATE_DOC@PRIVATE_VERSION / 版权信息'};
 const useful={...copyright,text:'荷马用身体词汇描述经验，词汇现象与心理经验之间需要额外证据。',locator:'PRIVATE_DOC@PRIVATE_VERSION / 青铜时代'};
 function markup(source:any,body='本页讲解[S1]。',trading=false){
@@ -47,5 +47,6 @@ const genericParent={id:'generic-root',title:'心理学史阅读计划',content:
 const genericLeaf={id:'generic-leaf',title:'第 3 节',content:'',tags:[],resources:[],parentId:'generic-root'} as any;
 assert.ok(!isTradingProjectLike(genericLeaf,[genericParent,genericLeaf]),'generic projects keep the academic frame');
 assert.ok(TRADING_TRAINING_TEMPLATES.some(template=>template.id==='premarket'&&template.text.includes('失效条件')));
+assert.ok(TRADING_RULE_CARD_TEMPLATE.includes('## 触发信号')&&TRADING_RULE_CARD_TEMPLATE.includes('## 失效条件')&&TRADING_RULE_CARD_TEMPLATE.includes('## 案例与样本'));
 assert.equal(insertTradingTemplate('已有记录','模板'),'已有记录\n\n模板');
 console.log('PASS provided excerpts/markers are separate facts; old copyright-only sources flagged; internal image pointers stay out of reading text; trader wording is conditional; raw IDs stay hidden; sources and teaching remain unchanged');

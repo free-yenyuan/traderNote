@@ -78,6 +78,7 @@ import { LearningCompletionCard } from './LearningCompletionCard';
 import { getProjectCompletionTarget, type LearningCompletionTarget } from '../services/learningCompletion';
 import { getScheduledProjectChildren, getScheduledProjectDeadline, getScheduledProjectState } from '../services/planProjectState';
 import { isTradingProjectLike } from '../services/tradingDomain';
+import { TRADING_RULE_CARD_TEMPLATE } from '../services/tradingTraining';
 import { prepareLogicCheckSource, readTextbookBody } from '../services/textbook/noteContent';
 import {
   checkResourceHealth,
@@ -997,10 +998,17 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     const newId = crypto.randomUUID();
     const titleError = noteRenameError(allNotesRef.current, newId, cleanTitle);
     if (titleError) { showToast(titleError); return; }
-    const newNote: NoteItem = { id: newId, title: cleanTitle, content: "请对该知识点进行定义描述", noteType: "knowledge", tags: ["关联知识点"], links: note ? [note.title] : [], backlinks: [], dueDates: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-    onUpdateNote(newNote); insertWikiLink(cleanTitle); showToast(`已在目录成功新建笔记《${cleanTitle}》，并关联为知识点。`);
-  };
-
+    const newNote: NoteItem = { id: newId, title: cleanTitle, content: tradingNote ? TRADING_RULE_CARD_TEMPLATE : "请对该知识点进行定义描述", noteType: "knowledge", tags: [tradingNote ? '判读规则' : '关联知识点'], links: note ? [note.title] : [], backlinks: [], dueDates: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    onUpdateNote(newNote); insertWikiLink(cleanTitle); showToast(tradingNote ? `已新建判读规则《${cleanTitle}》，并关联到当前训练。` : `已在目录成功新建笔记《${cleanTitle}》，并关联为知识点。`);
+  };
+
+  const createTradingRuleCard = () => {
+    const titles = new Set(allNotesRef.current.map(item => item.title.trim()));
+    let title = '未命名判读规则', index = 1;
+    while (titles.has(title)) title = `未命名判读规则 ${++index}`;
+    handleCreateAndLinkNewNote(title);
+  };
+
   const insertWikiLink = (targetTitle: string) => {
     const resolution = resolveNoteReference(targetTitle, allNotesRef.current);
     if (resolution.status === 'ambiguous') { showToast(ambiguousNoteReferenceMessage(targetTitle, resolution.matches)); return; }
@@ -1551,11 +1559,11 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         {/* 划词关联弹窗 */}
         {isActive && showAddLinkModal && (
           <div className="note-link-overlay fixed inset-0 z-[80] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4" onClick={() => setShowAddLinkModal(false)}>
-            <div ref={addLinkDialogRef} role="dialog" aria-modal="true" aria-label="划词关联知识点" tabIndex={-1}
+            <div ref={addLinkDialogRef} role="dialog" aria-modal="true" aria-label={tradingNote ? '关联或新建判读规则' : '划词关联知识点'} tabIndex={-1}
               className="note-link-dialog rounded-2xl shadow-2xl border w-full max-w-md p-5 overflow-y-auto" style={{ maxHeight: 'calc(100dvh - 32px)' }} onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold flex items-center gap-1.5">
-                  <Link2 className="w-4 h-4 text-[var(--ln-accent)]" aria-hidden="true" />划词关联知识点
+                  <Link2 className="w-4 h-4 text-[var(--ln-accent)]" aria-hidden="true" />{tradingNote ? '关联或新建判读规则' : '划词关联知识点'}
                 </h3>
                 <button type="button" aria-label="关闭关联窗口" onClick={() => setShowAddLinkModal(false)} className="rounded-lg text-[var(--ln-text-secondary)]">✕</button>
               </div>
@@ -1680,7 +1688,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
                 </ProgressiveLatestArgument>
                 <section className="note-inspector-card">
-                  <div className="note-inspector-card-head"><h2>直接关联知识点</h2><button type="button" onClick={() => setInspectorTab('links')}>查看根项目 <ArrowUpRight /></button></div>
+                  <div className="note-inspector-card-head"><h2>{tradingNote ? '关联判读规则' : '直接关联知识点'}</h2><div>{tradingNote && <button type="button" onClick={createTradingRuleCard}>新建规则卡</button>}<button type="button" onClick={() => setInspectorTab('links')}>查看根项目 <ArrowUpRight /></button></div></div>
                   <div className="note-related-list">
                     {directKnowledgeNotes.map((relatedNote) => (
                       <button type="button" key={relatedNote.id} data-knowledge-note-id={relatedNote.id} onClick={() => openExistingNote(relatedNote, knowledgeProjectContextId)}>

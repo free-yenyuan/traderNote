@@ -619,6 +619,9 @@ body,
 .note-inspector-card-head > button { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: transparent; color: var(--ln-text-muted); font-size: 0.62rem; cursor: pointer; }
 .note-inspector-card-head > button:hover { color: var(--ln-accent); }
 .note-inspector-card-head > button svg { width: 0.7rem; height: 0.7rem; }
+.note-inspector-card-head > div { display: flex; align-items: center; gap: 0.55rem; }
+.note-inspector-card-head > div button { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: transparent; color: var(--ln-text-muted); font-size: 0.62rem; cursor: pointer; }
+.note-inspector-card-head > div button:hover { color: var(--ln-accent); }
 .note-inspector-card-head > span { color: var(--ln-text-muted); font-size: 0.62rem; }
 .note-inspector-card .note-argument-selector { margin: 0.75rem 0.85rem 0; }
 .note-inspector-card .note-argument-panel-content { gap: 0.65rem; padding: 0.75rem 0.85rem 0.85rem; overflow: visible; }

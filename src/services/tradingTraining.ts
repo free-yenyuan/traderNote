@@ -64,6 +64,34 @@ export const TRADING_RESTATEMENT_PLACEHOLDER = '先写你看到的客观事实�
 
 export const TRADING_PAGE_ARTIFACTS = ['规则卡草稿', '盘前交易计划', '盘后复盘', '案例判断'] as const;
 
+/** Knowledge-note body used when a trading project creates a rule card.
+ * It is plain Markdown, not a new note type or structured schema. */
+export const TRADING_RULE_CARD_TEMPLATE = [
+  '## 适用市场 / 周期',
+  '- ',
+  '',
+  '## 适用状态',
+  '- 趋势 / 震荡 / 高波动 / 事件驱动：',
+  '',
+  '## 前置条件',
+  '- ',
+  '',
+  '## 触发信号',
+  '- ',
+  '',
+  '## 失效条件',
+  '- ',
+  '',
+  '## 止损 / 目标 / 仓位 / 盈亏比',
+  '- ',
+  '',
+  '## 失败模式与反例',
+  '- ',
+  '',
+  '## 案例与样本',
+  '- ',
+].join('\n');
+
 export function insertTradingTemplate(current: string, template: string): string {
   const base = current.trimEnd();
   return base ? `${base}\n\n${template}` : template;
