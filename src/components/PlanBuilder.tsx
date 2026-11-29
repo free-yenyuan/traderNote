@@ -37,7 +37,7 @@ import type { PlanTimelineSettings } from './PlanDualTrackComposer';
 import type { PublishedPlanEditorValue } from '../services/publishedPlanEditor';
 import { assertPlanStructureGranularity } from '../services/planStructureGranularity';
 import './PlanBuilder.css';
-import { buildLearningCapacity, cachedCapacitySettings, personalWeeklyBudget, previewDraftCapacity, validStudyMinutes, weekStartDate } from '../services/learningCapacity';
+import { cachedCapacitySettings, personalWeeklyBudget, previewDraftCapacity, validStudyMinutes } from '../services/learningCapacity';
 import { homeLocalDate } from '../services/homepage/homeTaskScheduling';
 import { hasTradingUiSignal } from '../services/tradingDomain';
 
@@ -403,7 +403,7 @@ const StickyNote: React.FC<{
 };
 
 // ===== Main PlanBuilder Workbench =====
-export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [], onOpenLearningSettings }) => {
+export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [] }) => {
   const editorBaseRef = useRef(initialValue || undefined);
   const initialDate = homeLocalDate();
   const draftBase = useRef(initialValue ? JSON.stringify({ tree: initialValue.tree, meta: initialValue.planMeta }) : 'new');
@@ -1286,13 +1286,6 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
           </div>}
         </section></div>}
 
-        <section className="plan-condition-assessment" aria-label={tradingPlan ? '个人共享训练容量' : '个人共享学习容量'}>
-          <p>个人周预算：{weeklyBudgetMinutes || '待确认'} 分钟；所有计划共用，不会由当前草稿修改。<button type="button" className="underline min-h-11" onClick={onOpenLearningSettings}>前往学习偏好设置</button></p>
-          <p>当前周其他计划已占 {buildLearningCapacity(allPlanNotes, weekStartDate(), capacitySettings).byRoot.filter(r => r.rootId !== initialValue?.rootId).reduce((s, r) => s + r.scheduledMinutes, 0)} 分钟。</p>
-          {!weeklyBudgetMinutes && <p role="status">请确认个人周预算；当前不显示虚假的负荷百分比。</p>}
-          {initialValue && initialMeta?.dailyStudyMinutes === undefined && <p role="status">旧计划未保存每日{tradingPlan ? '训练' : ''}投入。当前 {dailyStudyMinutes} 分钟是待确认默认值，正式确认保存后才生效；已完成项目原时长保留。</p>}
-          {capacityWarnings.length > 0 && <ul role="alert">{capacityWarnings.slice(0, 8).map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
-        </section>
         {conditionAssessment.issues.length > 0 && <div className={`plan-condition-assessment ${conditionAssessment.blocking ? 'is-blocking' : 'is-warning'}`} role={conditionAssessment.blocking ? 'alert' : 'status'} aria-label="计划条件提醒">
           <div>
             <AlertTriangle />
