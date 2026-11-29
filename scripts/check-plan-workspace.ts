@@ -26,13 +26,17 @@ import {
 } from '../src/services/planTimelineViewport';
 import { parseNoteMetadata } from '../src/services/storage';
 import { buildHomeFocusProject } from '../src/services/homepage/homepageViewModel';
-import { plannedPreparationLinks } from '../src/services/progressiveLearning/preparation';
+import { plannedPreparationDocuments, plannedPreparationLinks } from '../src/services/progressiveLearning/preparation';
 import {
   getTimelineAutoScrollDistance, getTimelineBlockWidth, getTimelineDayZoomScrollLeft,
   getTimelineGestureDays, getTimelinePointerOutline, packTimelineIntervals,
   PLAN_COMPOSER_ZOOM_STOPS, resizeTimelineWindow,
 } from '../src/services/planTimelineInteraction';
 
+const plannedTranscript = plannedPreparationDocuments([{ id: 'doc-video-caption', title: '视频字幕 · YouTube.md', indexable: true,
+  sourceUrl: 'https://www.youtube.com/watch?v=abc', resourceType: 'video' }]);
+assert.equal(plannedTranscript[0].sourceUrl, 'https://www.youtube.com/watch?v=abc');
+assert.equal(plannedTranscript[0].resourceType, 'video');
 const plannedVideo = plannedPreparationLinks([{ url: 'https://www.youtube.com/watch?v=abc', title: '视频 · YouTube', resourceType: 'video' }]);
 assert.equal(plannedVideo.length, 1);
 assert.equal(plannedVideo[0].resourceType, 'video');

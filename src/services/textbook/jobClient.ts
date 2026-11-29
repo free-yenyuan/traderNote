@@ -6,6 +6,9 @@ type TextbookApi = { command(input: TextbookJobCommand): Promise<TextbookJobRepl
   requestStop?(jobId: string): Promise<TextbookStopReply>;
   onStopRequested?(listener: (request: TextbookStopRequest) => void): () => void;
   readBoundUrl?(input: TextbookWebReadRequest): Promise<TextbookWebSnapshot>;
+  readPublicUrl?(input: { url: string; title?: string; resourceType?: string }): Promise<{
+    text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
+  }>;
   supplement?(input: import('./supplement').TextbookSupplementRequest): Promise<import('./supplement').TextbookSupplementResult>;
   cancelWebRead?(jobId: string, token: string): Promise<void>;
   readWebEvidence?(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> };
@@ -43,6 +46,16 @@ export async function readTextbookBoundUrl(input: TextbookWebReadRequest, signal
   signal?.addEventListener('abort', cancel, { once: true });
   try { const result = await bridge.readBoundUrl(input); signal?.throwIfAborted(); return result; }
   finally { signal?.removeEventListener('abort', cancel); }
+}
+/** Fetch a public page/video transcript without a textbook job. Used for
+ * explicit planning-time binds; the returned text is imported as a local
+ * material document so later generation never has to re-download captions. */
+export async function readPublicTextbookUrl(input: { url: string; title?: string; resourceType?: string }): Promise<{
+  text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
+}> {
+  const bridge = api();
+  if (!bridge?.readPublicUrl) throw new Error('公开字幕下载接口不可用，请重启更新后的桌面应用');
+  return bridge.readPublicUrl(input);
 }
 export async function readTextbookWebEvidence(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> {
   const bridge = api(); if (!bridge?.readWebEvidence) throw new Error('网页快照阅读接口不可用，请重启更新后的桌面应用');

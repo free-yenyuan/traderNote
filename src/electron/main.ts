@@ -5,6 +5,8 @@ import { registerInteractiveFigureSandbox, setInteractiveFigureTheme } from './i
 import { InteractiveFigureStore } from './interactiveFigureStore';
 import { interactiveFigureApproval } from './interactiveFigureApproval';
 import { LearningPreparationQueue } from './learningPreparation';
+import { readTextbookBoundBodyWithBrowser } from './textbookWebFallback';
+import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import { createLearningPreparationResearch, preparationResourceIssue, type PreparationResearchContext } from './learningPreparationResearch';
 import { emptyResourceState, normalizeResourceState } from '../services/resourceState';
 import { selectLlmProvider } from '../services/llmProviderSelection';
@@ -2483,6 +2485,20 @@ function registerIpcHandlers(): void {
 
   // 上传：复制原始文件到 documents/，写 pending manifest，立即返回，后台入队
   ipcMain.handle('ragDocs:upload', async (_e, filePaths: unknown) => importRagDocumentPaths(filePaths));
+  ipcMain.handle('ragDocs:upload-text', async (_e, input: { title?: unknown; text?: unknown; sourceUrl?: unknown }) => {
+    const text = typeof input?.text === 'string' ? input.text.trim() : '';
+    if (!text || text.length > 2_000_000) return { ok: false, error: '文字稿为空或超过 200 万字符' };
+    const title = String(input?.title || '视频文字稿').replace(/[<>:"/\\|?*\u0000-\u001f]/gu, ' ').trim().slice(0, 120) || '视频文字稿';
+    const sourceUrl = typeof input?.sourceUrl === 'string' && /^https?:\/\//iu.test(input.sourceUrl) ? input.sourceUrl : undefined;
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'loginote-transcript-'));
+    try {
+      const file = path.join(directory, `${title}.md`);
+      await fs.writeFile(file, `# ${title}\n\n${text}\n`, 'utf8');
+      return await importRagDocumentPaths([file], sourceUrl);
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  });
 
   // 列表
   ipcMain.handle('ragDocs:list', async (): Promise<UploadedDocument[]> => (await listDocumentsWithGraphProgress())
@@ -2630,6 +2646,15 @@ function registerIpcHandlers(): void {
       if (!target || target.webContents.isDestroyed()) return false;
       target.webContents.send('textbook:stop-requested', request); return true;
     });
+  });
+  ipcMain.handle('textbook:read-public-url', async (event, input: { url?: unknown; title?: unknown; resourceType?: unknown }) => {
+    if (!referenceCallerAllowed(event)) throw new Error('当前窗口不能下载公开字幕');
+    const url = textbookPublicUrl(String(input?.url || ''));
+    const title = String(input?.title || url).slice(0, 300);
+    const resourceType = typeof input?.resourceType === 'string' ? input.resourceType.slice(0, 40) : undefined;
+    const body = await readTextbookBoundBodyWithBrowser({ id: 'public-url', url, title, ...(resourceType ? { resourceType } : {}) });
+    return { text: body.text.slice(0, 2_000_000), title, format: body.format, finalUrl: body.finalUrl,
+      ...(body.transcriptUrl ? { transcriptUrl: body.transcriptUrl } : {}) };
   });
   ipcMain.handle('textbook:read-bound-url', async (event, input: import('../services/textbook/webTypes').TextbookWebReadRequest) => textbookStore.readBoundUrl(input, event.sender.id, loadMergedNotes));
   ipcMain.handle('textbook:supplement', async (event, input: import('../services/textbook/supplement').TextbookSupplementRequest) => textbookStore.supplement(input, event.sender.id, loadMergedNotes));

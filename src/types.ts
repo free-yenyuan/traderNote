@@ -58,7 +58,7 @@ export interface PlanMeta {
   /** Only explicitly confirmed plans opt into resumable root resource preparation. */
   resourcePreparationVersion?: 1;
   /** Local planning draft attachment choices; source bytes are never included. */
-  preparationDocuments?: Array<{ id: string; title: string; indexable: boolean }>;
+  preparationDocuments?: Array<{ id: string; title: string; indexable: boolean; sourceUrl?: string; resourceType?: ResourceContentKind }>;
   /** Public teaching links bound while composing the plan, including video pages
    * whose public transcripts should become reference material after confirmation. */
   preparationLinks?: Array<{ url: string; title: string; resourceType?: ResourceContentKind }>;

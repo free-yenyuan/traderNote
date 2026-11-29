@@ -48,7 +48,10 @@ export function preparationGoal(root: NoteItem): string {
 }
 export function plannedPreparationDocuments(documents: PlanMeta['preparationDocuments']): ResourceItem[] {
   return (Array.isArray(documents) ? documents : []).slice(0, 8).filter(document => document && /^doc-[a-zA-Z0-9_-]+$/u.test(document.id) && typeof document.title === 'string' && document.title.trim())
-    .map(document => ({ title: document.title.slice(0, 300), kind: 'local', documentId: document.id, url: `loginote-document://${document.id}`, indexable: document.indexable, platform: '本地资料库' }));
+    .map(document => ({ title: document.title.slice(0, 300), kind: 'local', documentId: document.id, url: `loginote-document://${document.id}`,
+      indexable: document.indexable, platform: '本地资料库',
+      ...(document.sourceUrl ? { sourceUrl: document.sourceUrl } : {}),
+      ...(document.resourceType ? { resourceType: document.resourceType } : {}) }));
 }
 /** Links explicitly bound while composing a plan. They become root-project
  * resources; video pages are fetched through the public-caption reader later. */

@@ -114,6 +114,7 @@ interface ElectronRagDocsApi {
   chooseFiles(): Promise<string[]>;
   /** 上传资料文档，返回上传结果 */
   upload(filePaths: string[]): Promise<{ ok: boolean; documents?: unknown[]; error?: string }>;
+  uploadText(input: { title: string; text: string; sourceUrl?: string }): Promise<{ ok: boolean; documents?: unknown[]; error?: string }>;
   /** 列出全部资料文档元数据 */
   list(): Promise<unknown[]>;
   /** 设置单份资料的用户分类；空值移回“未分类”。 */
@@ -404,6 +405,9 @@ interface ElectronApi {
     onStopRequested(listener: (request: import('../services/textbook/stop').TextbookStopRequest) => void): () => void;
     supplement(input: import('../services/textbook/supplement').TextbookSupplementRequest): Promise<import('../services/textbook/supplement').TextbookSupplementResult>;
     readBoundUrl(input: import('../services/textbook/webTypes').TextbookWebReadRequest): Promise<import('../services/textbook/webTypes').TextbookWebSnapshot>;
+    readPublicUrl(input: { url: string; title?: string; resourceType?: string }): Promise<{
+      text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
+    }>;
     cancelWebRead(jobId: string, token: string): Promise<void>;
     readWebEvidence(input: import('../services/textbook/webTypes').TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }>;
     list(projectNoteId: string): Promise<import('../services/textbook/generationTypes').TextbookJobSummary[]>;
