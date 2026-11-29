@@ -625,13 +625,14 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   }, [addOpen, addMode, structureParentId, newStructureParent?.startDate, newStructureParent?.dueDate, today]);
 
   if (!model.selectedPlan || !model.scopeRoots.length) {
+    const emptyTraining = notes.length === 0 || notes.some(note => note.noteType === 'project' && note.projectRole !== 'reference' && isTradingProjectLike(note, notes));
     return (
       <section className="plan-workspace plan-workspace-empty">
         <div className="plan-empty-mark" aria-hidden="true"><CalendarDays /></div>
-        <span>LEARNING PLAN</span>
-        <h1>从一个清晰的目标开始</h1>
-        <p>当前还没有可展示的根项目。创建计划后，阶段、练习、复习与里程碑会汇聚到同一条时间线上。</p>
-        <button type="button" className="plan-primary-action" onClick={onOpenPlanBuilder}><Plus />制定新计划</button>
+        <span>{emptyTraining ? 'TRAINING PLAN' : 'LEARNING PLAN'}</span>
+        <h1>{emptyTraining ? '从一个明确的训练主题开始' : '从一个清晰的目标开始'}</h1>
+        <p>{emptyTraining ? '当前还没有可展示的训练计划。创建后，训练单元、案例、复盘与里程碑会汇聚到同一条时间线上。' : '当前还没有可展示的根项目。创建计划后，阶段、练习、复习与里程碑会汇聚到同一条时间线上。'}</p>
+        <button type="button" className="plan-primary-action" onClick={onOpenPlanBuilder}><Plus />制定{emptyTraining ? '训练' : '新'}计划</button>
       </section>
     );
   }

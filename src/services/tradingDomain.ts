@@ -6,7 +6,7 @@ import type { NoteItem } from '../types';
 const TRADING_SIGNAL = /交易|技术分析|K线|蜡烛图|订单流|成交量|持仓量|POC|支撑位|压力位|趋势线|均线|MACD|RSI|布林|回测|止损|仓位|盈亏比|资金管理|入场|出场|做多|做空|期货|外汇|股票|加密货币/iu;
 /** Broader presentation signal for labels/templates. This is not a verified
  * market-domain classifier and never changes stored plan/course data. */
-const TRADING_UI_SIGNAL = /交易|技术分析|K线|蜡烛图|订单流|成交量|持仓量|POC|支撑位|压力位|支撑压力|趋势线|均线|MACD|RSI|布林|回测|止损|仓位|盈亏比|资金管理|入场|出场|做多|做空|期货|外汇|股票|加密货币|价格行为|市场结构|趋势交易|趋势跟踪|趋势回调|波段|日内交易|交易系统|交易计划|交易策略|盘前|盘后/iu;
+const TRADING_UI_SIGNAL = /交易|技术分析|K线|蜡烛图|订单流|成交量|持仓量|POC|支撑位|压力位|支撑压力|趋势线|均线|MACD|RSI|布林|回测|止损|仓位|盈亏比|资金管理|入场|出场|做多|做空|期货|外汇|股票|加密货币|价格行为|市场结构|趋势|波段|盘前|盘后|训练|复盘|盘面|图表/iu;
 
 export function hasTradingSignal(...values: Array<string | null | undefined>): boolean {
   return values.some(value => typeof value === 'string' && TRADING_SIGNAL.test(value));

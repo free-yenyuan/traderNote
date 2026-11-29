@@ -457,8 +457,13 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   // P0 presentation gate only. Existing plans keep their exact structure and
   // scheduling; trader wording appears only when the draft clearly belongs to
   // trading/technical-analysis practice.
-  const tradingPlan = useMemo(() => hasTradingUiSignal(aiSubject, rootTitle, goalEvidence,
-    initialRoot?.title, initialRoot?.outcome, initialMeta?.summary), [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
+  const tradingPlan = useMemo(() => {
+    const values = [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
+    if (hasTradingUiSignal(...values)) return true;
+    // A blank project composer defaults to the product's primary trader frame.
+    // Typing a recognizable non-trading subject switches it back to learning.
+    return !values.some(value => typeof value === 'string' && value.trim());
+  }, [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiInterrupted, setAiInterrupted] = useState(false);
@@ -1303,7 +1308,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
             className="plan-ai-button px-3 py-1.5 rounded-xl border-2 border-slate-800 dark:border-slate-300 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition flex items-center gap-1 shadow-[2px_2px_0_rgba(45,52,54,0.2)]"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            {importedDraft || draftValue ? '重新生成草稿' : 'AI 先生成草案'}
+            {importedDraft || draftValue ? '重新生成草稿' : tradingPlan ? 'AI 先生成训练草案' : 'AI 先生成草案'}
           </button>
           <div className="flex-1" />
           {draftStorageKey && !draftSaveError && <small className="plan-draft-save-status" role="status">{recoveredDraft ? '已恢复草图 · 自动暂存' : '草图自动暂存'}</small>}
@@ -1557,6 +1562,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       <PlanDualTrackComposer
         isActive={isActive}
+        trading={tradingPlan}
         onUndo={() => moveHistory('undo')} onRedo={() => moveHistory('redo')}
         canUndo={historyAvailability.undo} canRedo={historyAvailability.redo}
         nodes={planNodes}

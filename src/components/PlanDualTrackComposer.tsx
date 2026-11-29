@@ -108,6 +108,7 @@ interface TimelinePreview {
 
 interface PlanDualTrackComposerProps {
   isActive?: boolean;
+  trading?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
   canUndo?: boolean;
@@ -216,7 +217,7 @@ function executionKindToTaskKind(kind: PlanExecutionKind): PlanTaskKind {
 }
 
 export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
-  isActive = true, onUndo, onRedo, canUndo = false, canRedo = false,
+  isActive = true, trading = false, onUndo, onRedo, canUndo = false, canRedo = false,
   nodes,
   rootProjectKey,
   existingProjects = [],
@@ -229,6 +230,7 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
   onMilestonesChange,
   onSettingsChange,
 }) => {
+  const projectTerm = trading ? '训练单元' : '项目';
   const [selection, setSelection] = useState<Selection>({ type: 'plan' });
   const composerRef = useRef<HTMLElement>(null);
   const [pending, setPending] = useState<'project' | 'execution' | null>(null);
@@ -402,7 +404,7 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
     const dueDate = parentRange && addDays(startDate, 13) > parentRange.dueDate ? parentRange.dueDate : addDays(startDate, 13);
     const project: PlanNode = {
       key: `project-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title: `新的${depth + 2}级项目`,
+      title: `新的${depth + 2}级${projectTerm}`,
       startDate,
       dueDate,
       priority: settings.portfolioPriority,
@@ -869,8 +871,8 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
         }
       }}>
       <aside className="dual-plan-palette">
-        <div className="dual-plan-kicker">PLAN MODULES</div>
-        <h3>插入模块</h3>
+        <div className="dual-plan-kicker">{trading ? 'TRAINING MODULES' : 'PLAN MODULES'}</div>
+        <h3>{trading ? '插入训练模块' : '插入模块'}</h3>
         <p>拖入轨道，或先选择模块再点击目标位置。</p>
         <button
           type="button"
@@ -878,14 +880,14 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
           draggable
           onDragStart={(event) => event.dataTransfer.setData('application/x-plan-template', 'project')}
           onClick={() => setPending((value) => value === 'project' ? null : 'project')}
-        ><FolderTree /><span><strong>结构项目</strong><small>创建项目笔记与层级</small></span><GripVertical /></button>
+        ><FolderTree /><span><strong>{trading ? '训练结构' : '结构项目'}</strong><small>{trading ? '创建训练单元与层级' : '创建项目笔记与层级'}</small></span><GripVertical /></button>
         <button
           type="button"
           className={`dual-palette-card is-execution${pending === 'execution' ? ' is-active' : ''}`}
           draggable
           onDragStart={(event) => event.dataTransfer.setData('application/x-plan-template', 'execution')}
           onClick={() => setPending((value) => value === 'execution' ? null : 'execution')}
-        ><Repeat2 /><span><strong>周期待办</strong><small>不创建项目笔记</small></span><GripVertical /></button>
+        ><Repeat2 /><span><strong>{trading ? '周期训练' : '周期待办'}</strong><small>{trading ? '不创建训练单元笔记' : '不创建项目笔记'}</small></span><GripVertical /></button>
 
         {rootProjectKey && <div className="dual-existing-projects">
           <button
@@ -893,9 +895,9 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
             className={`dual-existing-toggle${existingPickerOpen ? ' is-active' : ''}`}
             aria-expanded={existingPickerOpen}
             onClick={() => setExistingPickerOpen((open) => !open)}
-          ><LibraryBig /><span><strong>已有项目</strong><small>{unscheduledProjects.length} 个未排期对象</small></span><ChevronDown /></button>
+          ><LibraryBig /><span><strong>{trading ? '已有训练单元' : '已有项目'}</strong><small>{unscheduledProjects.length} 个未排期对象</small></span><ChevronDown /></button>
           {existingPickerOpen && <div className="dual-existing-panel">
-            <label><Search /><input value={existingSearch} onChange={(event) => setExistingSearch(event.target.value)} placeholder="搜索项目或路径" aria-label="搜索未排期项目" /></label>
+            <label><Search /><input value={existingSearch} onChange={(event) => setExistingSearch(event.target.value)} placeholder={trading ? '搜索训练单元或路径' : '搜索项目或路径'} aria-label={trading ? '搜索未排期训练单元' : '搜索未排期项目'} /></label>
             <div className="dual-existing-list">
               {visibleUnscheduledProjects.map((project) => {
                 const enabled = canScheduleExistingProject(project);
@@ -906,12 +908,12 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
                   draggable={enabled}
                   onDragStart={(event) => event.dataTransfer.setData('application/x-plan-existing-project', project.key)}
                   onClick={() => scheduleExistingProject(project)}
-                  title={enabled ? `${project.path}\n点击加入，或拖到第 ${project.depth + 1} 行` : `${project.path}\n请先将其父项目加入轨道`}
+                  title={enabled ? `${project.path}\n点击加入，或拖到第 ${project.depth + 1} 行` : `${project.path}\n请先将其${trading ? '上级训练单元' : '父项目'}加入轨道`}
                 ><FolderTree /><span><strong>{project.title}</strong><small>{project.path}</small></span>{enabled ? <Plus /> : <ChevronRight />}</button>;
               })}
-              {visibleUnscheduledProjects.length === 0 && <p>{unscheduledProjects.length === 0 ? '当前没有未排期项目' : '没有匹配的项目'}</p>}
+              {visibleUnscheduledProjects.length === 0 && <p>{unscheduledProjects.length === 0 ? `当前没有未排期${trading ? '训练单元' : '项目'}` : `没有匹配的${trading ? '训练单元' : '项目'}`}</p>}
             </div>
-            <small className="dual-existing-hint">点击直接加入；也可拖到其真实层级所在行。子项目需先排期父项目。</small>
+            <small className="dual-existing-hint">点击直接加入；也可拖到其真实层级所在行。{trading ? '下级训练单元' : '子项目'}需先排期{trading ? '上级训练单元' : '父项目'}。</small>
           </div>}
         </div>}
 
@@ -925,7 +927,7 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
 
       <div className="dual-plan-center">
         <header className="dual-plan-toolbar">
-          <div><Layers3 /><span><strong>时间线编排</strong><small>{projects.length} 个项目 · {executionTasks.length} 个执行规则</small></span></div>
+          <div><Layers3 /><span><strong>{trading ? '训练时间线' : '时间线编排'}</strong><small>{projects.length} 个{trading ? '训练单元' : '项目'} · {executionTasks.length} 个执行规则</small></span></div>
           <div className="dual-zoom" role="group" aria-label="时间线缩放">
             <button type="button" aria-label="撤销轨道操作" title="撤销（Ctrl + Z）" disabled={!canUndo || Boolean(pointerDragging)} onClick={onUndo}><Undo2 /></button>
             <button type="button" aria-label="重做轨道操作" title="重做（Ctrl + Shift + Z）" disabled={!canRedo || Boolean(pointerDragging)} onClick={onRedo}><Redo2 /></button>
@@ -953,7 +955,7 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
             </div>
 
             <div className="dual-row-group is-structure">
-              <div className="dual-group-caption"><FolderTree /><span><strong>项目</strong><small>上级覆盖下级</small></span><div className="dual-group-actions"><button type="button" disabled={visibleStructureRows <= 2} title={projects.some((project) => project.depth === visibleStructureRows - 1) ? '折叠末级' : '删除空的末级行'} onClick={() => setVisibleStructureRows((value) => Math.max(2, value - 1))}><Minus /></button><button type="button" title="增加下一级" onClick={() => setVisibleStructureRows((value) => value + 1)}><Plus /></button></div></div>
+              <div className="dual-group-caption"><FolderTree /><span><strong>{projectTerm}</strong><small>上级覆盖下级</small></span><div className="dual-group-actions"><button type="button" disabled={visibleStructureRows <= 2} title={projects.some((project) => project.depth === visibleStructureRows - 1) ? '折叠末级' : '删除空的末级行'} onClick={() => setVisibleStructureRows((value) => Math.max(2, value - 1))}><Minus /></button><button type="button" title="增加下一级" onClick={() => setVisibleStructureRows((value) => value + 1)}><Plus /></button></div></div>
               {Array.from({ length: visibleStructureRows }, (_, depth) => (
                 <div
                 key={`structure-${depth}`}
@@ -1024,10 +1026,10 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
               {interactionPreview?.kind === 'milestone' && <div className="dual-milestone-pointer" aria-hidden="true"
                 style={{ left: left(interactionPreview.dueDate) + interactionPreview.pixelRemainder }} />}
             </div>
-            {hiddenProjectCount > 0 && <button type="button" className="dual-hidden-rows" onClick={() => setVisibleStructureRows(maximumDepth + 1)}><ChevronDown />还有 {hiddenProjectCount} 个五级及更深项目，展开查看</button>}
+            {hiddenProjectCount > 0 && <button type="button" className="dual-hidden-rows" onClick={() => setVisibleStructureRows(maximumDepth + 1)}><ChevronDown />还有 {hiddenProjectCount} 个五级及更深{projectTerm}，展开查看</button>}
 
             <div className="dual-row-group is-execution">
-              <div className="dual-group-caption"><Repeat2 /><span><strong>周期任务</strong><small>独立执行</small></span><div className="dual-group-actions"><button type="button" disabled={executionRows <= 1 || executionTasks.some((task) => (task.displayRow || 0) === executionRows - 1)} title="删除空的末行" onClick={() => setExecutionRows((value) => Math.max(1, value - 1))}><Minus /></button><button type="button" title="增加并行任务行" onClick={() => setExecutionRows((value) => value + 1)}><Plus /></button></div></div>
+              <div className="dual-group-caption"><Repeat2 /><span><strong>{trading ? '周期训练' : '周期任务'}</strong><small>独立执行</small></span><div className="dual-group-actions"><button type="button" disabled={executionRows <= 1 || executionTasks.some((task) => (task.displayRow || 0) === executionRows - 1)} title="删除空的末行" onClick={() => setExecutionRows((value) => Math.max(1, value - 1))}><Minus /></button><button type="button" title="增加并行任务行" onClick={() => setExecutionRows((value) => value + 1)}><Plus /></button></div></div>
               {Array.from({ length: executionRows }, (_, row) => (
                 <div
                 key={`execution-${row}`}
@@ -1082,40 +1084,40 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
       </div>
 
       <aside className="dual-plan-inspector" ref={inspectorRef}>
-        <div className="dual-inspector-title"><div><Settings2 /><span><small>PROPERTIES</small><strong>{selection.type === 'plan' ? '计划属性' : selection.type === 'project' ? '结构项目' : selection.type === 'execution' ? '执行任务' : '里程碑'}</strong></span></div>{selection.type !== 'plan' && <button type="button" className="dual-delete-selection" onClick={removeSelection} title={selection.type === 'project' ? '从计划移除；保存后仅清除项目时限，不删除笔记' : '删除选中项'}><Trash2 /><span>{selection.type === 'project' ? '移出计划' : '删除'}</span></button>}</div>
+        <div className="dual-inspector-title"><div><Settings2 /><span><small>PROPERTIES</small><strong>{selection.type === 'plan' ? (trading ? '训练属性' : '计划属性') : selection.type === 'project' ? (trading ? '训练单元' : '结构项目') : selection.type === 'execution' ? '执行任务' : '里程碑'}</strong></span></div>{selection.type !== 'plan' && <button type="button" className="dual-delete-selection" onClick={removeSelection} title={selection.type === 'project' ? '从计划移除；保存后仅清除项目时限，不删除笔记' : '删除选中项'}><Trash2 /><span>{selection.type === 'project' ? '移出计划' : '删除'}</span></button>}</div>
 
         {selection.type === 'plan' && <div className="dual-fields">
           <label>开始日期<input type="date" value={settings.startDate} onChange={(event) => onSettingsChange('startDate', event.target.value)} /></label>
           <label>目标日期<input type="date" value={settings.targetDate} onChange={(event) => onSettingsChange('targetDate', event.target.value)} /></label>
-          <label>个人共享周预算<input readOnly value={settings.weeklyBudgetMinutes || '请到设置中确认'} /><span>分钟 · 所有计划共用</span></label>
-          <label>本计划每日投入<StudyMinutesInput value={settings.dailyStudyMinutes || 120} onValueChange={value => onSettingsChange('dailyStudyMinutes', value!)} /><span>分钟 · 叶子项目默认继承</span></label>
-          <label>单次时长<StudyMinutesInput value={settings.preferredSessionMinutes} onValueChange={value => onSettingsChange('preferredSessionMinutes', value!)} /><span>分钟</span></label>
+          <label>{trading ? '个人共享训练预算' : '个人共享周预算'}<input readOnly value={settings.weeklyBudgetMinutes || '请到设置中确认'} /><span>分钟 · 所有计划共用</span></label>
+          <label>{trading ? '每日训练投入' : '本计划每日投入'}<StudyMinutesInput value={settings.dailyStudyMinutes || 120} onValueChange={value => onSettingsChange('dailyStudyMinutes', value!)} /><span>分钟 · {trading ? '训练单元' : '叶子项目'}默认继承</span></label>
+          <label>{trading ? '单次训练时长' : '单次时长'}<StudyMinutesInput value={settings.preferredSessionMinutes} onValueChange={value => onSettingsChange('preferredSessionMinutes', value!)} /><span>分钟</span></label>
           <div className={`dual-assessment ${assessment.blocking ? 'is-blocking' : assessment.issues.length ? 'is-warning' : ''}`}><CalendarDays /><span><strong>{assessment.blocking ? '条件存在冲突' : assessment.issues.length ? '排期有提醒' : '排期条件可执行'}</strong><small>{assessment.issues[0]?.message || '发布前仍可继续拖拽微调。'}</small></span></div>
         </div>}
 
         {selectedProject && <div className="dual-fields">
-          {!selectedProject.node.children.length && <label>叶子项目预计时长<StudyMinutesInput key={selectedProject.node.key} allowEmpty value={selectedProject.node.estimatedMinutes} placeholder={`继承 ${settings.dailyStudyMinutes || 120} 分钟`}
+          {!selectedProject.node.children.length && <label>{trading ? '训练单元预计时长' : '叶子项目预计时长'}<StudyMinutesInput key={selectedProject.node.key} allowEmpty value={selectedProject.node.estimatedMinutes} placeholder={`继承 ${settings.dailyStudyMinutes || 120} 分钟`}
             onValueChange={value => onNodesChange(updateProject(nodes, selectedProject.node.key, node => ({ ...node, estimatedMinutes: value })))} /><span>留空继承每日投入，不按日期跨度乘算</span></label>}
-          <label>项目名称<input value={selectedProject.node.title} onChange={(event) => onNodesChange(updateProject(nodes, selectedProject.node.key, (node) => ({ ...node, title: event.target.value })))} /></label>
-          <label>父项目<select value={selectedProject.parentKey || ''} onChange={(event) => {
+          <label>{trading ? '训练单元名称' : '项目名称'}<input value={selectedProject.node.title} onChange={(event) => onNodesChange(updateProject(nodes, selectedProject.node.key, (node) => ({ ...node, title: event.target.value })))} /></label>
+          <label>{trading ? '上级训练单元' : '父项目'}<select value={selectedProject.parentKey || ''} onChange={(event) => {
             const nextParentKey = event.target.value || undefined;
             const nextParent = nextParentKey ? projects.find((project) => project.node.key === nextParentKey) : undefined;
             const detached = detachProject(nodes, selectedProject.node.key);
             const bounded = nextParent ? clampTree(selectedProject.node, projectWindow(nextParent.node, settings.startDate).startDate, projectWindow(nextParent.node, settings.startDate).dueDate) : selectedProject.node;
             onNodesChange(insertProject(detached.nodes, bounded, nextParentKey));
-          }}><option value="">根计划（作为二级项目）</option>{projects.filter((project) => project.node.key !== selectedProject.node.key && !descendantKeys(selectedProject.node).includes(project.node.key)).map((project) => <option key={project.node.key} value={project.node.key}>{'　'.repeat(project.depth)}{project.node.title}</option>)}</select></label>
+          }}><option value="">根计划（作为二级{projectTerm}）</option>{projects.filter((project) => project.node.key !== selectedProject.node.key && !descendantKeys(selectedProject.node).includes(project.node.key)).map((project) => <option key={project.node.key} value={project.node.key}>{'　'.repeat(project.depth)}{project.node.title}</option>)}</select></label>
           <div className="dual-date-pair"><label>开始<input type="date" value={projectWindow(selectedProject.node, settings.startDate).startDate} onChange={(event) => resizeProject(selectedProject.node.key, event.target.value, 'start')} /></label><label>结束<input type="date" value={projectWindow(selectedProject.node, settings.startDate).dueDate} onChange={(event) => resizeProject(selectedProject.node.key, event.target.value)} /></label></div>
           <label>验收产出<textarea rows={3} value={selectedProject.node.outcome || ''} onChange={(event) => onNodesChange(updateProject(nodes, selectedProject.node.key, (node) => ({ ...node, outcome: event.target.value })))} placeholder="完成时应得到什么可观察结果" /></label>
           <label>优先级<select value={selectedProject.node.priority || 'medium'} onChange={(event) => onNodesChange(updateProject(nodes, selectedProject.node.key, (node) => ({ ...node, priority: event.target.value as 'high' | 'medium' | 'low' })))}><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
-          <div className="dual-rule-note"><FolderTree /><p>当前为 {selectedProject.depth + 2} 级项目。层级不设上限；五级及以后只在界面默认折叠。</p></div>
+          <div className="dual-rule-note"><FolderTree /><p>当前为 {selectedProject.depth + 2} 级{projectTerm}。层级不设上限；五级及以后只在界面默认折叠。</p></div>
         </div>}
 
         {selectedExecution && <div className="dual-fields">
-          <label>任务名称<input value={selectedExecution.text} onChange={(event) => updateExecution(selectedExecution.key, { text: event.target.value })} /></label>
-          <label>任务类型<select value={selectedExecution.executionKind || 'todo'} onChange={(event) => {
+          <label>{trading ? '训练事项名称' : '任务名称'}<input value={selectedExecution.text} onChange={(event) => updateExecution(selectedExecution.key, { text: event.target.value })} /></label>
+          <label>{trading ? '训练类型' : '任务类型'}<select value={selectedExecution.executionKind || 'todo'} onChange={(event) => {
             const executionKind = event.target.value as PlanExecutionKind;
             updateExecution(selectedExecution.key, { executionKind, kind: executionKindToTaskKind(executionKind), launchMode: executionKind === 'flow' ? 'flow' : executionKind === 'review' ? 'review' : executionKind === 'practice' ? 'scene' : 'none' });
-          }}><option value="todo">普通待办</option><option value="flow">心流学习</option><option value="practice">场景练习</option><option value="review">复习任务</option></select></label>
+          }}><option value="todo">普通待办</option><option value="flow">{trading ? '心流训练' : '心流学习'}</option><option value="practice">场景练习</option><option value="review">{trading ? '复盘任务' : '复习任务'}</option></select></label>
           <div className="dual-date-pair"><label>生效<input type="date" value={selectedExecution.startDate || selectedExecution.dueDate} onChange={(event) => updateExecution(selectedExecution.key, { startDate: event.target.value })} /></label><label>结束<input type="date"
             value={executionRepeats(selectedExecution) ? selectedExecution.recurrence?.endDate || '' : selectedExecution.dueDate}
             onChange={(event) => updateExecution(selectedExecution.key, executionRepeats(selectedExecution)
@@ -1149,10 +1151,10 @@ export const PlanDualTrackComposer: React.FC<PlanDualTrackComposerProps> = ({
             })}</div><small>至少保留一个重复日</small>
           </div>}
           <label>单次预算<StudyMinutesInput key={selectedExecution.key} value={selectedExecution.estimatedMinutes} onValueChange={value => updateExecution(selectedExecution.key, { estimatedMinutes: value! })} /><span>分钟</span></label>
-          <label>关联项目<select value={selectedExecution.linkedProjectKey || ''} onChange={(event) => updateExecution(selectedExecution.key, { linkedProjectKey: event.target.value || undefined })}><option value="">不关联</option>{projects.map((project) => <option key={project.node.key} value={project.node.key}>{'　'.repeat(project.depth)}{project.node.title}</option>)}</select></label>
-          <label>容量计时<select value={selectedExecution.capacityKind || 'additional'} onChange={event => updateExecution(selectedExecution.key, { capacityKind: event.target.value as 'additional' | 'included' })}><option value="additional">额外独立投入</option><option value="included">已包含在关联叶子项目内</option></select><span>关联不等于包含；只有同计划的真实叶子项目可承接包含关系</span></label>
+          <label>{trading ? '关联训练单元' : '关联项目'}<select value={selectedExecution.linkedProjectKey || ''} onChange={(event) => updateExecution(selectedExecution.key, { linkedProjectKey: event.target.value || undefined })}><option value="">不关联</option>{projects.map((project) => <option key={project.node.key} value={project.node.key}>{'　'.repeat(project.depth)}{project.node.title}</option>)}</select></label>
+          <label>容量计时<select value={selectedExecution.capacityKind || 'additional'} onChange={event => updateExecution(selectedExecution.key, { capacityKind: event.target.value as 'additional' | 'included' })}><option value="additional">额外独立投入</option><option value="included">已包含在关联{projectTerm}内</option></select><span>关联不等于包含；只有同计划的真实{projectTerm}可承接包含关系</span></label>
           <label>错过后<select value={selectedExecution.recurrence?.missedPolicy || 'rollover'} onChange={(event) => updateExecution(selectedExecution.key, { recurrence: { ...(selectedExecution.recurrence || { frequency: 'daily' }), missedPolicy: event.target.value as 'skip' | 'rollover' | 'keep' } })}><option value="rollover">顺延到下一天</option><option value="skip">跳过本次</option><option value="keep">保留逾期待办</option></select></label>
-          <div className="dual-rule-note"><Repeat2 /><p>执行任务不会创建项目笔记；完成只记录本次 occurrence，周期仍继续。</p></div>
+          <div className="dual-rule-note"><Repeat2 /><p>执行任务不会创建{projectTerm}笔记；完成只记录本次 occurrence，周期仍继续。</p></div>
         </div>}
 
         {selectedMilestone && <div className="dual-fields">
