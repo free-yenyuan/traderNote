@@ -11382,6 +11382,10 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
 .note-resource-notice svg { flex-shrink: 0; margin-top: 3px; color: var(--ln-accent); }
 .note-resource-notice.is-error { border-left: 3px solid var(--ln-danger); }
 .note-resource-caption { font-size: .75rem; line-height: 1.7; color: var(--ln-text-secondary); }
+.note-resource-link-add { display: flex; gap: .45rem; padding: .6rem 1rem; border-bottom: 1px solid var(--ln-border-subtle); background: var(--ln-bg-subtle); }
+.note-resource-link-add input { min-width: 0; flex: 1; min-height: 34px; padding: 0 .65rem; border: 1px solid var(--ln-border); border-radius: var(--ln-radius-sm); background: var(--ln-bg-surface); color: var(--ln-text-primary); font-size: .72rem; }
+.note-resource-link-add button { flex-shrink: 0; min-height: 34px; padding: 0 .7rem; border: 1px solid var(--ln-accent-muted); border-radius: var(--ln-radius-sm); background: var(--ln-accent-soft); color: var(--ln-accent); font-size: .72rem; font-weight: 650; cursor: pointer; }
+.note-resource-link-add button:disabled { opacity: .45; cursor: default; }
 .note-resource-card { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--ln-border); border-radius: 10px; background: var(--ln-bg-surface); }
 .note-resource-card:hover { border-color: var(--ln-accent); background: var(--ln-bg-app); }
 .note-resource-card > a { padding: 6px 0; color: var(--ln-accent); }
