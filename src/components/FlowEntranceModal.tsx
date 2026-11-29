@@ -48,7 +48,7 @@ export const FlowEntranceModal: React.FC<FlowEntranceModalProps> = ({
           <p className="font-semibold mb-1" style={{ color: 'var(--ln-text-primary)', fontSize: '.875rem', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{note.title || '未命名项目'}</p>
           {trading ? <p>训练过程中会引导你记录<strong>客观事实、交易假设、触发与失效</strong>，并按设定间隔提醒复盘。</p>
             : <p>学习过程中会引导你<strong>复述与解释</strong>，并按设定间隔提醒进行复盘。</p>}
-          <p>教材安排交互探索时，每个讲解页可能额外调用一次所选模型生成交互图；失败不会阻断阅读。</p>
+          <p>{trading ? '资料安排交互探索时' : '教材安排交互探索时'}，每个讲解页可能额外调用一次所选模型生成交互图；失败不会阻断阅读。</p>
         </div>
         <div className="flow-entrance-interval">
           <label htmlFor={intervalId} style={{ color: 'var(--ln-text-secondary)', fontSize: '.8125rem' }}><Clock className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />{trading ? '训练复盘提醒间隔' : '复盘提醒间隔'}</label>

@@ -27,9 +27,9 @@ export function LearningPreparationPanel({ rootId, title, trading = false }: { r
   const working = Boolean(job && ['pending', 'searching', 'collecting'].includes(job.status));
   const message = !job ? `可以直接进入${trading ? '训练' : '心流'}，也可先补充${trading ? '交易资料' : '教材'}。`
     : job.status === 'pending' || job.status === 'searching' ? `正在后台查找${trading ? '交易资料' : '教材'}与公开资源，可直接开始${trading ? '训练' : '学习'}。`
-    : job.status === 'collecting' ? '正在收录资源和下载附件，学习无需等待。'
+    : job.status === 'collecting' ? `正在收录资源和下载附件，${trading ? '训练' : '学习'}无需等待。`
     : job.status === 'recommended' ? `已找到 ${job.candidates.length} 份推荐，选择后收录。`
-    : job.status === 'ready' ? '资源已绑定到根项目，各子项目可直接使用。'
+    : job.status === 'ready' ? `资源已绑定到根项目，各${trading ? '训练' : ''}子项目可直接使用。`
     : job.error || `资料准备未完成，可上传${trading ? '交易资料' : '教材'}或直接开始${trading ? '训练' : '学习'}。`;
   return <section className="learning-preparation" aria-label={trading ? '训练资料准备' : '学习资料准备'}>
     <div className="learning-preparation-summary"><div><strong>{trading ? '训练资料' : '学习资料'}</strong><span>{title}</span></div><p role="status">{message}</p></div>

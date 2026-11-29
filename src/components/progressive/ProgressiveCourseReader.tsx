@@ -137,10 +137,10 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
     onScroll={event => { if (restored.current && controller) onReadingPosition(event.currentTarget.scrollTop); }}>
     <div className="progressive-reading-toolbar">
     <header className="progressive-course-heading">
-      <span>{snapshot.plan ? `${descriptor?.kind === 'expansion' || course?.generation.kind === 'expansion' && !ready ? '补充讲解 · ' : ''}主线 ${mainlineIndex + 1} / ${snapshot.plan.pages.length}` : '正在准备学习主线'}</span>
+      <span>{snapshot.plan ? `${descriptor?.kind === 'expansion' || course?.generation.kind === 'expansion' && !ready ? '补充讲解 · ' : ''}主线 ${mainlineIndex + 1} / ${snapshot.plan.pages.length}` : `正在准备${tradingCourse ? '训练' : '学习'}主线`}</span>
       <span className="progressive-save-state" role="status">{snapshot.saveError ? '尚未保存'
         : snapshot.isDirty || snapshot.phase === 'saving' ? '正在保存'
-          : ready ? '已保存' : generating ? '正在生成' : snapshot.phase === 'interrupted' ? '生成已暂停' : '学习内容'}</span>
+          : ready ? '已保存' : generating ? '正在生成' : snapshot.phase === 'interrupted' ? '生成已暂停' : tradingCourse ? '训练内容' : '学习内容'}</span>
     </header>
     {course && <details className={`progressive-course-provenance${provenance.excluded || provenance.invalidMarkers ? ' is-warning' : ''}`} data-teaching-provenance={hasBoundSources?'bound-excerpts':provenance.excluded?'unusable-excerpts':'model-knowledge'}>
       <summary>{hasBoundSources ? `查看参考片段（${provenance.sources.length} 段）` : provenance.excluded ? '参考片段不可用' : '未提供资料片段'}{provenance.invalidMarkers > 0 ? ` · ${provenance.invalidMarkers} 处待核对` : ''}</summary>
@@ -155,7 +155,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       </div>
     </details>}
     {snapshot.plan && <details className="textbook-toc progressive-course-toc">
-      <summary>学习主线（{snapshot.plan.pages.length} 页）</summary>
+      <summary>{tradingCourse ? '训练主线' : '学习主线'}（{snapshot.plan.pages.length} 页）</summary>
       <ol>{snapshot.plan.pages.map(page => <li key={page.id} aria-current={pageId === page.id ? 'page' : undefined}>
         <button type="button" disabled={!ready || !course?.pages?.some(saved => saved.id === page.id)} onClick={() => onNavigate?.(page.id)}><QuickCheckText text={page.title} /></button>
         <small>{course?.pages?.some(saved => saved.id === page.id) ? '已生成' : pageId === page.id ? '生成中' : '未生成'}</small>
@@ -184,7 +184,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       </section>}
       {title && <h1><QuickCheckText text={title} /></h1>}
       {objectives.length ? <div className="progressive-objectives">
-        <strong>本页学习目标</strong><ul>{objectives.map((objective, index) => <li key={index}><QuickCheckText text={objective} /></li>)}</ul>
+        <strong>{tradingCourse ? '本页训练目标' : '本页学习目标'}</strong><ul>{objectives.map((objective, index) => <li key={index}><QuickCheckText text={objective} /></li>)}</ul>
       </div> : null}
       {visibleBlocks.map((block, index) => <LessonBlock key={index} body={block} active={active} manifest={assetManifest} />)}
       {pending && <div className="progressive-stream-tail" aria-label="正在生成的段落">{pending}</div>}
@@ -201,7 +201,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
     {ready && readOnly && questions.length > 0 && <section className="progressive-quiz" aria-label="本页题目预览">
       {questions.map(question => <div key={question.id} className="progressive-question"><QuickCheckText text={question.prompt} recoverPlainMath />
         {question.options && <ol>{question.options.map(option => <li key={option.id}><QuickCheckText text={option.text} recoverPlainMath /></li>)}</ol>}
-      </div>)}<p className="progressive-course-footnote">可进入心流作答；已有作答可在学习记录中查看。</p>
+      </div>)}<p className="progressive-course-footnote">可进入心流作答；已有作答可在{tradingCourse ? '训练记录' : '学习记录'}中查看。</p>
     </section>}
     {ready && <footer className="progressive-course-footer">
       <p className="progressive-course-footnote">本页已保存。{remaining.length ? '请在右侧记录理解，再继续下一页。' : '主线讲解已全部生成，仍可复述并退出保存。'}</p>

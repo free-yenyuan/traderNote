@@ -20,6 +20,7 @@ import { CommunityEntry } from './CommunityEntry';
 
 interface WorkspaceNavigationProps {
   currentView: ViewMode;
+  training?: boolean;
   onSelectView: (view: ViewMode) => void;
   onOpenLearn: () => void;
   onOpenReview: () => void;
@@ -27,6 +28,7 @@ interface WorkspaceNavigationProps {
 }
 
 interface WorkspaceTopbarProps {
+  training?: boolean;
   onOpenCommandPalette: () => void;
   syncStatus: SyncStatus;
   onTriggerSync: () => void;
@@ -44,6 +46,7 @@ const WORKSPACE_NAV_EXPANDED_KEY = 'loginote_workspace_nav_expanded_v1';
 
 export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   currentView,
+  training = false,
   onSelectView,
   onOpenLearn,
   onOpenReview,
@@ -72,7 +75,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   const items: NavigationItem[] = [
     { id: 'home', label: '首页', icon: Home, active: (view) => view === 'home' || view === 'profile' || view === 'profile-evidence', action: () => onSelectView('home') },
     { id: 'notes', label: '笔记', icon: FileText, active: (view) => view === 'editor', action: () => onSelectView('editor') },
-    { id: 'learn', label: '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
+    { id: 'learn', label: training ? '训练' : '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
     { id: 'review', label: '复习', icon: Clock3, active: (view) => view === 'bubble' || view === 'review', action: onOpenReview },
     { id: 'graph', label: '图谱', icon: Network, active: (view) => view === 'graph', action: () => onSelectView('graph') },
     { id: 'plan', label: '计划', icon: CalendarRange, active: (view) => view === 'timeline' || view === 'plan', action: () => onSelectView('timeline') },
@@ -145,6 +148,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
 };
 
 export const WorkspaceTopbar: React.FC<WorkspaceTopbarProps> = ({
+  training = false,
   onOpenCommandPalette,
   syncStatus,
   onTriggerSync,
@@ -177,7 +181,7 @@ export const WorkspaceTopbar: React.FC<WorkspaceTopbarProps> = ({
           title={syncStatus.statusText || '打开本地数据目录'}
         >
           <ShieldCheck aria-hidden="true" />
-          <span>{syncStatus.isSyncing ? '正在整理本地数据' : '学习数据仅在本地存储'}</span>
+          <span>{syncStatus.isSyncing ? '正在整理本地数据' : `${training ? '训练' : '学习'}数据仅在本地存储`}</span>
         </button>
         <WindowControls />
       </div>

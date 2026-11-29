@@ -77,6 +77,7 @@ import { isLeafProjectNote } from "../services/knowledgePointSelector";
 import { LearningCompletionCard } from './LearningCompletionCard';
 import { getProjectCompletionTarget, type LearningCompletionTarget } from '../services/learningCompletion';
 import { getScheduledProjectChildren, getScheduledProjectDeadline, getScheduledProjectState } from '../services/planProjectState';
+import { isTradingProjectLike } from '../services/tradingDomain';
 import { prepareLogicCheckSource, readTextbookBody } from '../services/textbook/noteContent';
 import {
   checkResourceHealth,
@@ -176,6 +177,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   const [textbookExportBusy, setTextbookExportBusy] = useState(false);
   const legacyTextbookComplete = React.useMemo(() => note ? hasCompleteLegacyTextbook(note) : false,
     [note?.id, note?.content, note?.textbook?.revisionId, note?.textbook?.regionId]);
+  const tradingNote = note ? isTradingProjectLike(note, allNotes) : false;
   const [progressiveAvailableFor, setProgressiveAvailableFor] = useState<string | null>(null);
   const hasProgressiveCourse = progressiveAvailableFor === note?.id && !legacyTextbookComplete;
   const onProgressiveAvailable = React.useCallback((available: boolean) => setProgressiveAvailableFor(available ? note?.id || null : null), [note?.id]);
@@ -492,9 +494,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         isLocalTypingRef.current = true;
         mdxEditorRef.current.setMarkdown(updatedContent);
       }
-      showToast(`已生成 ${tasks.length} 条学习任务`);
+      showToast(`已生成 ${tasks.length} 条${tradingNote ? '训练' : '学习'}任务`);
     } catch (err: any) {
-      if (current()) showToast(err?.message || '学习任务生成失败');
+      if (current()) showToast(err?.message || `${tradingNote ? '训练' : '学习'}任务生成失败`);
     } finally {
       if (taskRequestRef.current === request) { taskRequestRef.current = null; setIsGeneratingTasks(false); }
     }
@@ -1158,7 +1160,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     <div ref={headingHost} inert={!isActive} aria-hidden={!isActive} data-knowledge-maintenance-note={note.id} className={`note-editor-shell flex-1 h-full min-h-0 flex flex-col overflow-hidden ${argumentPanelOpen ? 'has-inspector' : ''}`}>
       <div className="note-editor-header">
         <div className="note-editor-breadcrumb" aria-label="笔记层级">
-          <span>{note.noteType === 'project' ? '学习项目' : '知识库'}</span>
+          <span>{note.noteType === 'project' ? (tradingNote ? '训练项目' : '学习项目') : '知识库'}</span>
           {ancestorTitles.map((ancestor) => (
             <React.Fragment key={ancestor}>
               <i aria-hidden="true">›</i>
@@ -1200,7 +1202,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           />
           {note.noteType === 'knowledge' && <QuickCheckButton noteId={note.id} source="knowledge-note" disabled={!isActive || saveState === 'pending' || saveState === 'saving' || saveState === 'error'} />}
           {completionTarget && onSetLearningCompletion && !hideLearningCompletionControl && (
-            <LearningCompletionCard target={completionTarget} onSetCompleted={onSetLearningCompletion} variant="compact" context="note" />
+            <LearningCompletionCard target={completionTarget} onSetCompleted={onSetLearningCompletion} variant="compact" context="note" trading={tradingNote} />
           )}
           {!completionTarget && childProgress && (
             <div className="note-editor-project-progress" aria-label={`子项目完成进度：${completedChildren} / ${scheduledChildren.length}，${childProgress.progress}%`}>
@@ -1211,7 +1213,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         </div>
         <div className="note-editor-meta">
           <span className="note-editor-meta-item"><CalendarDays aria-hidden="true" />{new Date(note.updatedAt).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
-          <span className="note-editor-meta-item"><FolderOpen aria-hidden="true" />{ancestorTitles[0] || (note.noteType === 'project' ? '学习项目' : '知识库')}</span>
+          <span className="note-editor-meta-item"><FolderOpen aria-hidden="true" />{ancestorTitles[0] || (note.noteType === 'project' ? (tradingNote ? '训练项目' : '学习项目') : '知识库')}</span>
           <label className="note-editor-meta-input">
             <Tag aria-hidden="true" />
             <input
@@ -1257,12 +1259,12 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         </div>
         {aliasesError && <p id={aliasesErrorId} role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{aliasesError}</p>}
         {note.noteType === 'project' && !legacyTextbookComplete && isLeafProjectNote(note.id, allNotes) && !hasProgressiveCourse && onContinueProgressive && <div className="learning-preparation">
-          <div className="learning-preparation-summary"><strong>从这里开始学习</strong><p>进入心流后逐页生成讲解、题目与知识点，可随时保存继续。</p></div>
-          <button type="button" onClick={() => onContinueProgressive(note.id)}>进入心流</button>
+          <div className="learning-preparation-summary"><strong>{tradingNote ? '从这里开始训练' : '从这里开始学习'}</strong><p>{tradingNote ? '进入训练后逐页生成讲解、题目与判读记录，可随时保存继续。' : '进入心流后逐页生成讲解、题目与知识点，可随时保存继续。'}</p></div>
+          <button type="button" onClick={() => onContinueProgressive(note.id)}>{tradingNote ? '进入训练' : '进入心流'}</button>
         </div>}
-        {note.planMeta && !note.parentId && <LearningPreparationPanel key={note.id} rootId={note.id} title={note.title} />}
-        {isGeneratingTasks && <div className="note-editor-task-wait" aria-label="学习任务生成进度">
-          <span role="status" aria-live="polite"><Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />正在生成学习任务，正文仍可编辑</span>
+        {note.planMeta && !note.parentId && <LearningPreparationPanel key={note.id} rootId={note.id} title={note.title} trading={tradingNote} />}
+        {isGeneratingTasks && <div className="note-editor-task-wait" aria-label={`${tradingNote ? '训练' : '学习'}任务生成进度`}>
+          <span role="status" aria-live="polite"><Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />正在生成{tradingNote ? '训练' : '学习'}任务，正文仍可编辑</span>
           <button type="button" onClick={stopTaskGeneration}>停止生成</button>
         </div>}
 
@@ -1422,7 +1424,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
               >
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                   <h3 id={resourceDialogId} className="text-sm font-bold flex items-center gap-2">
-                    <BookOpen className="w-4 h-4" />学习资源
+                    <BookOpen className="w-4 h-4" />{tradingNote ? '训练资源' : '学习资源'}
                   </h3>
                   <div className="flex items-center gap-1">
                     <button onClick={() => handleAddLocalResource()} disabled={isChoosingResources} aria-label="添加本地资源" className="note-resource-action" title="添加本地资源">
@@ -1436,7 +1438,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                     <button onClick={handleCheckResources} disabled={isCheckingResources || !resources.some(r => r.kind !== 'local' && /^https?:\/\//i.test(r.url))} aria-label="复核在线链接" className="note-resource-action" title="复核在线链接">
                       <Globe className={`w-4 h-4 ${isCheckingResources ? "animate-pulse" : ""}`} />
                     </button>
-                    <button onClick={() => setShowResourcePanel(false)} aria-label="关闭学习资源" className="note-resource-action" title="关闭">
+                    <button onClick={() => setShowResourcePanel(false)} aria-label={`关闭${tradingNote ? '训练' : '学习'}资源`} className="note-resource-action" title="关闭">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -1446,7 +1448,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                   {isRecommending && (
                     <div role="status" className="note-resource-notice">
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <p>正在搜索学习资源…关闭面板仅收起显示，不取消已发起的搜索。</p>
+                      <p>正在搜索{tradingNote ? '训练' : '学习'}资源…关闭面板仅收起显示，不取消已发起的搜索。</p>
                     </div>
                   )}
                   {!isRecommending && resourceError && (
@@ -1606,7 +1608,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           role={narrowEditor ? 'dialog' : undefined} aria-modal={narrowEditor || undefined} tabIndex={-1}>
           <div className={`note-inspector-tabs${hasProgressiveCourse ? ' has-records' : ''}`} role="tablist" aria-label="笔记信息视图" onKeyDown={handleInspectorTabKey}>
             <button type="button" role="tab" id={`${inspectorId}-argument`} aria-controls={`${inspectorId}-panel`} tabIndex={activeInspectorTab === 'argument' ? 0 : -1} aria-selected={activeInspectorTab === 'argument'} className={activeInspectorTab === 'argument' ? 'is-active' : ''} onClick={() => { if (allowCognitionLeave()) setInspectorTab('argument'); }}>论证结构</button>
-            {hasProgressiveCourse && <button type="button" role="tab" id={`${inspectorId}-records`} aria-controls={`${inspectorId}-panel`} tabIndex={activeInspectorTab === 'records' ? 0 : -1} aria-selected={activeInspectorTab === 'records'} className={activeInspectorTab === 'records' ? 'is-active' : ''} onClick={() => { if (allowCognitionLeave()) setInspectorTab('records'); }}>学习记录</button>}
+            {hasProgressiveCourse && <button type="button" role="tab" id={`${inspectorId}-records`} aria-controls={`${inspectorId}-panel`} tabIndex={activeInspectorTab === 'records' ? 0 : -1} aria-selected={activeInspectorTab === 'records'} className={activeInspectorTab === 'records' ? 'is-active' : ''} onClick={() => { if (allowCognitionLeave()) setInspectorTab('records'); }}>{tradingNote ? '训练记录' : '学习记录'}</button>}
             <button type="button" role="tab" id={`${inspectorId}-links`} aria-controls={`${inspectorId}-panel`} tabIndex={activeInspectorTab === 'links' ? 0 : -1} aria-selected={activeInspectorTab === 'links'} className={activeInspectorTab === 'links' ? 'is-active' : ''} onClick={() => { if (allowCognitionLeave()) setInspectorTab('links'); }}>关联知识点</button>
             <button type="button" role="tab" id={`${inspectorId}-info`} aria-controls={`${inspectorId}-panel`} tabIndex={activeInspectorTab === 'info' ? 0 : -1} aria-selected={activeInspectorTab === 'info'} className={activeInspectorTab === 'info' ? 'is-active' : ''} onClick={() => { if (allowCognitionLeave()) setInspectorTab('info'); }}>笔记信息</button>
             <button type="button" className="note-inspector-close" onClick={() => { if (allowCognitionLeave()) setArgumentPanelOpen(false); }} title="收起信息栏" aria-label="收起信息栏"><PanelRightClose /></button>
@@ -1669,9 +1671,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                   ) : (
                     <div className="note-argument-empty is-card-empty">
                       <div><GitBranch aria-hidden="true" /></div>
-                      <h3>{hasProgressiveCourse ? '在学习记录中查看结构图' : '复盘后生成结构图'}</h3>
-                      <p>{hasProgressiveCourse ? '复盘分析完成后，在右侧“学习记录”中查看对应结构图。' : '开启分析并退出心流学习后，每次复盘会独立保存并在此选择。'}</p>
-                      {hasProgressiveCourse && <button type="button" onClick={() => { if (allowCognitionLeave()) setInspectorTab('records'); }}>查看学习记录</button>}
+                      <h3>{hasProgressiveCourse ? `在${tradingNote ? '训练' : '学习'}记录中查看结构图` : '复盘后生成结构图'}</h3>
+                      <p>{hasProgressiveCourse ? `复盘分析完成后，在右侧“${tradingNote ? '训练' : '学习'}记录”中查看对应结构图。` : `开启分析并退出${tradingNote ? '训练' : '心流学习'}后，每次复盘会独立保存并在此选择。`}</p>
+                      {hasProgressiveCourse && <button type="button" onClick={() => { if (allowCognitionLeave()) setInspectorTab('records'); }}>查看{tradingNote ? '训练' : '学习'}记录</button>}
                     </div>
                   )}
                 </section>
@@ -1718,7 +1720,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                   <div><dt>别名</dt><dd>{note.aliases?.join('、') || '无'}</dd></div>
                   <div><dt>直接关联知识点</dt><dd>{directKnowledgeNotes.length}</dd></div>
                   <div><dt>根项目知识点</dt><dd>{rootKnowledgeNotes.length}</dd></div>
-                  <div><dt>学习资源</dt><dd>{resources.length}</dd></div>
+                  <div><dt>{tradingNote ? '训练资源' : '学习资源'}</dt><dd>{resources.length}</dd></div>
                   <div><dt>复盘结构</dt><dd>{argumentDocs.length}</dd></div>
                 </dl>
               </section>
@@ -1896,7 +1898,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 className="note-editor-more-item"
               >
                 {isGeneratingTasks ? <Loader2 className="note-editor-more-icon animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ListChecks className="note-editor-more-icon" aria-hidden="true" />}
-                <span>{isGeneratingTasks ? '生成中…' : '生成学习任务'}</span>
+                <span>{isGeneratingTasks ? '生成中…' : `生成${tradingNote ? '训练' : '学习'}任务`}</span>
               </button>
             )}
             {(note.noteType === 'project' || resources.length > 0) && (
@@ -1910,8 +1912,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 <span>{isRecommending
                   ? '查看资源搜索进度'
                   : resources.length > 0
-                    ? '查看学习资源'
-                    : settings.resourceCollectionMode === 'auto' ? '自动推荐资源' : '筛选学习资源'}</span>
+                    ? `查看${tradingNote ? '训练' : '学习'}资源`
+                    : settings.resourceCollectionMode === 'auto' ? '自动推荐资源' : `筛选${tradingNote ? '训练' : '学习'}资源`}</span>
               </button>
             )}
             <button

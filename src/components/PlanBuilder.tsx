@@ -504,7 +504,13 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   }, [isActive]);
 
   // 生成等待弹窗的轮换文案
-  const loadingTips = [
+  const loadingTips = tradingPlan ? [
+    '正在生成训练计划…',
+    '正在拆分训练阶段…',
+    '正在安排训练任务…',
+    '正在计算训练节点…',
+    '正在优化训练路径…',
+  ] : [
     '正在生成学习计划…',
     '正在拆分学习阶段…',
     '正在安排子任务…',
@@ -693,7 +699,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     // Build the full tree with root as a PlanNode
     const rootNode: PlanNode = {
       key: initialValue?.rootId || draftValue?.tree[0].key || 'root',
-      title: rootTitle.trim() || '未命名学习计划',
+      title: rootTitle.trim() || (tradingPlan ? '未命名训练计划' : '未命名学习计划'),
       startDate: rootStartDate,
       dueDate: rootDueDate || undefined,
       priority: rootPriority,
@@ -805,7 +811,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     const tradingPlanPrompt = tradingPlan
       ? '\n这是交易训练计划。叶子项目验收写成可观察的判读、计划和复盘动作；任务优先写标注条件、写出触发与失效、比较案例、验证反例、复盘过程。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
       : '';
-    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n学习日：${activeDayText}\n单次学习：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
+    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n${tradingPlan ? '训练日' : '学习日'}：${activeDayText}\n${tradingPlan ? '单次训练' : '单次学习'}：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
     try {
       const subject = onlineResearch ? planResearchSubject(publicResearchSubject ?? (aiSubject.trim() || rootTitle.trim())) : '';
       const session = JSON.stringify([baseUserInput, dailyStudyMinutes, onlineResearch, subject]);
@@ -830,7 +836,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       const generation = await runPlanGeneration({ request: {
         providerId: '', model: '',
         workflow: 'plan-generation',
-        userInput: `${reply || baseUserInput}\n本计划每日学习投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_CORE_SCOPE_RULES}\n${researchPrompt.text}`,
+        userInput: `${reply || baseUserInput}\n本计划每日${tradingPlan ? '训练' : '学习'}投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_CORE_SCOPE_RULES}\n${researchPrompt.text}`,
         context: {
           planGoal: aiSubject.trim() || rootTitle.trim(),
           expectedOutcome: goalEvidence.trim() || aiExpectation.trim() || '未指定',
@@ -1061,8 +1067,8 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       ...generatedPlanMeta,
       schemaVersion: 2,
       status: initialMeta?.status || 'active',
-      shortTitle: generatedPlanMeta.shortTitle || rootTitle.trim() || '未命名学习计划',
-      summary: generatedPlanMeta.summary || aiExpectation.trim() || `围绕“${rootTitle.trim() || '未命名学习计划'}”形成可验证的阶段成果。`,
+      shortTitle: generatedPlanMeta.shortTitle || rootTitle.trim() || (tradingPlan ? '未命名训练计划' : '未命名学习计划'),
+      summary: generatedPlanMeta.summary || aiExpectation.trim() || `围绕“${rootTitle.trim() || (tradingPlan ? '未命名训练计划' : '未命名学习计划')}”形成可验证的阶段成果。`,
       startDate: rootStartDate || generatedPlanMeta.startDate,
       targetDate: rootDueDate || undefined,
       weeklyBudgetMinutes: initialMeta?.weeklyBudgetMinutes,
@@ -1225,7 +1231,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         <section ref={conditionsDialogRef} tabIndex={-1} className="plan-condition-panel is-open" role="dialog" aria-modal="true" aria-label="计划条件" onMouseDown={(event) => event.stopPropagation()}>
           <header>
             <div><SlidersHorizontal /><span><strong>计划条件</strong><small>手动制定和 AI 规划共用这些约束</small></span></div>
-            <em>{activeWeekdays.length} 个学习日 · {PACE_LABEL[pace]}节奏 · {deadlineMode === 'hard' ? '硬截止' : '弹性截止'}</em>
+            <em>{activeWeekdays.length} 个{tradingPlan ? '训练' : '学习'}日 · {PACE_LABEL[pace]}节奏 · {deadlineMode === 'hard' ? '硬截止' : '弹性截止'}</em>
             <button type="button" aria-label="关闭计划条件" onClick={() => setConditionsOpen(false)}><X /></button>
           </header>
           {conditionsOpen && <div className="plan-condition-grid">
@@ -1245,7 +1251,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
               <h3><Gauge />基础与节奏</h3>
               <div className="plan-condition-fields is-three-column">
                 <label><span>当前基础</span><select value={startingLevel} onChange={(event) => setStartingLevel(event.target.value as PlanStartingLevel)}>{Object.entries(STARTING_LEVEL_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                <label><span>学习节奏</span><select value={pace} onChange={(event) => setPace(event.target.value as PlanPace)}>{Object.entries(PACE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label><span>{tradingPlan ? '训练节奏' : '学习节奏'}</span><select value={pace} onChange={(event) => setPace(event.target.value as PlanPace)}>{Object.entries(PACE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label><span>组合优先级</span><select value={rootPriority} onChange={(event) => setRootPriority(event.target.value as 'high' | 'medium' | 'low')}><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
               </div>
             </article>
@@ -1253,11 +1259,11 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
             <article>
               <h3><TimerReset />时间容量</h3>
               <div className="plan-condition-fields is-two-column">
-                <label><span>本计划每日投入（分钟）</span><StudyMinutesInput value={dailyStudyMinutes} onValueChange={value => setDailyStudyMinutes(value!)} /></label>
+                <label><span>本计划每日{tradingPlan ? '训练' : ''}投入（分钟）</span><StudyMinutesInput value={dailyStudyMinutes} onValueChange={value => setDailyStudyMinutes(value!)} /></label>
                 <label><span>单次时长</span><select value={preferredSessionMinutes} onChange={(event) => setPreferredSessionMinutes(Number(event.target.value))}>{[5, 10, 15, 25, 30, 45, 60, 90, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} 分钟</option>)}</select></label>
               </div>
-              <div className="plan-weekday-picker" aria-label="每周学习日">
-                <span>学习日</span>{WEEKDAYS.map((day) => <button type="button" key={day.value} aria-pressed={activeWeekdays.includes(day.value)} className={activeWeekdays.includes(day.value) ? 'is-active' : ''} onClick={() => toggleActiveWeekday(day.value)}>{day.label}</button>)}
+              <div className="plan-weekday-picker" aria-label={tradingPlan ? '每周训练日' : '每周学习日'}>
+                <span>{tradingPlan ? '训练日' : '学习日'}</span>{WEEKDAYS.map((day) => <button type="button" key={day.value} aria-pressed={activeWeekdays.includes(day.value)} className={activeWeekdays.includes(day.value) ? 'is-active' : ''} onClick={() => toggleActiveWeekday(day.value)}>{day.label}</button>)}
               </div>
             </article>
 
@@ -1275,11 +1281,11 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
           </div>}
         </section></div>}
 
-        <section className="plan-condition-assessment" aria-label="个人共享学习容量">
+        <section className="plan-condition-assessment" aria-label={tradingPlan ? '个人共享训练容量' : '个人共享学习容量'}>
           <p>个人周预算：{weeklyBudgetMinutes || '待确认'} 分钟；所有计划共用，不会由当前草稿修改。<button type="button" className="underline min-h-11" onClick={onOpenLearningSettings}>前往学习偏好设置</button></p>
           <p>当前周其他计划已占 {buildLearningCapacity(allPlanNotes, weekStartDate(), capacitySettings).byRoot.filter(r => r.rootId !== initialValue?.rootId).reduce((s, r) => s + r.scheduledMinutes, 0)} 分钟。</p>
           {!weeklyBudgetMinutes && <p role="status">请确认个人周预算；当前不显示虚假的负荷百分比。</p>}
-          {initialValue && initialMeta?.dailyStudyMinutes === undefined && <p role="status">旧计划未保存每日投入。当前 {dailyStudyMinutes} 分钟是待确认默认值，正式确认保存后才生效；已完成项目原时长保留。</p>}
+          {initialValue && initialMeta?.dailyStudyMinutes === undefined && <p role="status">旧计划未保存每日{tradingPlan ? '训练' : ''}投入。当前 {dailyStudyMinutes} 分钟是待确认默认值，正式确认保存后才生效；已完成项目原时长保留。</p>}
           {capacityWarnings.length > 0 && <ul role="alert">{capacityWarnings.slice(0, 8).map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
         </section>
         {conditionAssessment.issues.length > 0 && <div className={`plan-condition-assessment ${conditionAssessment.blocking ? 'is-blocking' : 'is-warning'}`} role={conditionAssessment.blocking ? 'alert' : 'status'} aria-label="计划条件提醒">
@@ -1423,13 +1429,13 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                   <div className="space-y-3">
                     <div className="text-center">
                       <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 mt-2">AI 正在了解你的情况</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">请回答 AI 的问题，帮助生成更精准的学习计划</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">请回答 AI 的问题，帮助生成更精准的{tradingPlan ? '训练' : '学习'}计划</p>
                     </div>
                     {/* 聊天气泡 */}
                     <div className="max-h-64 overflow-y-auto space-y-2 px-1">
                       {chatMessages.length === 0 && aiLoading && (
                         <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
-                          <Loader2 className="w-4 h-4 animate-spin" /> AI 正在分析你的学习需求...
+                          <Loader2 className="w-4 h-4 animate-spin" /> AI 正在分析你的{tradingPlan ? '训练' : '学习'}需求...
                         </div>
                       )}
                       {chatMessages.map((msg, idx) => (
@@ -1479,7 +1485,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                     {/* 直接生成按钮 */}
                     <div className="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
                       <button
-                        onClick={() => planChatLoop('请直接生成最终学习计划，不要再追问')}
+                        onClick={() => planChatLoop(`请直接生成最终${tradingPlan ? '训练' : '学习'}计划，不要再追问`)}
                         disabled={aiLoading}
                         className="px-4 py-1.5 rounded-lg text-[10px] font-bold text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition"
                       >
@@ -1568,7 +1574,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {commitConfirmOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => { if (!commitSavingRef.current) setCommitConfirmOpen(false); }}>
         <section ref={commitDialogRef} tabIndex={-1} className="plan-commit-dialog" role="dialog" aria-modal="true" aria-busy={commitSaving} aria-labelledby="plan-commit-title" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>FINAL REVIEW</span><h2 id="plan-commit-title">确认写入学习计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
+          <header><div><span>FINAL REVIEW</span><h2 id="plan-commit-title">确认写入{tradingPlan ? '训练' : '学习'}计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
           <div className="plan-commit-target"><FileCheck2 /><span><small>{initialValue ? '覆盖范围' : '新计划'}</small><strong>{rootTitle}</strong><em>{rootStartDate} — {rootDueDate || '弹性结束'}</em></span></div>
           <div className="plan-commit-stats">
             <span><strong>{blueprintStats.phases}</strong><small>结构项目</small></span>

@@ -76,33 +76,33 @@ const ProjectFocusCard: React.FC<{
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const launch = project?.nextLaunch;
-  const actionLabel = !project ? '制定计划' : !launch || launch.actionDate > today ? '查看计划'
+  const actionLabel = !project ? (trading ? '制定训练计划' : '制定计划') : !launch || launch.actionDate > today ? (trading ? '查看训练计划' : '查看计划')
     : launch.mode === 'scene' ? '开始练习' : launch.mode === 'review' ? '去复习'
-      : launch.mode === 'none' ? '查看待办' : trading ? '继续训练' : '继续学习';
+      : launch.mode === 'none' ? (trading ? '查看训练待办' : '查看待办') : trading ? '继续训练' : '继续学习';
 
   return (
     <section className="quiet-home-project-card" aria-labelledby="quiet-home-project-title">
       <div className="quiet-home-progress" style={ringStyle} aria-label={`项目完成度 ${progress}%`}>
         <div>
           <strong>{progress}%</strong>
-          <span>项目完成度</span>
+          <span>{trading ? '训练完成度' : '项目完成度'}</span>
         </div>
       </div>
 
       <div className="quiet-home-project-copy">
-        <span className="quiet-home-card-eyebrow"><BookOpenText aria-hidden="true" />当前项目</span>
-        <h2 id="quiet-home-project-title">{project?.title || '还没有学习项目'}</h2>
+        <span className="quiet-home-card-eyebrow"><BookOpenText aria-hidden="true" />{trading ? '当前训练' : '当前项目'}</span>
+        <h2 id="quiet-home-project-title">{project?.title || (trading ? '还没有训练项目' : '还没有学习项目')}</h2>
         <p>
           {project?.nextTask
             ? `下一步：${project.nextTask}`
             : project?.totalTasks && project.completedTasks === project.totalTasks
-              ? '计划任务已经完成，可以回看笔记或开始新的项目。'
+              ? (trading ? '训练任务已经完成，可以回看记录或开始新的训练。' : '计划任务已经完成，可以回看笔记或开始新的项目。')
               : project
-                ? '当前没有可开始的学习任务，可在计划中查看和安排。'
-                : '创建一个项目，让目标、资料和复盘围绕同一条主线生长。'}
+                ? (trading ? '当前没有可开始的训练任务，可在训练计划中查看和安排。' : '当前没有可开始的学习任务，可在计划中查看和安排。')
+                : (trading ? '创建一个训练项目，让目标、资料和复盘围绕同一条主线生长。' : '创建一个项目，让目标、资料和复盘围绕同一条主线生长。')}
         </p>
         <div className="quiet-home-project-meta">
-          <span><CircleGauge aria-hidden="true" />{project?.totalTasks ? `${project.completedTasks} / ${project.totalTasks} 项完成` : '尚无任务进度'}</span>
+          <span><CircleGauge aria-hidden="true" />{project?.totalTasks ? `${project.completedTasks} / ${project.totalTasks} 项完成` : (trading ? '尚无训练进度' : '尚无任务进度')}</span>
           {project?.nearestDueDate && <span><CalendarClock aria-hidden="true" />{formatDueDate(project.nearestDueDate)}</span>}
         </div>
       </div>
@@ -141,18 +141,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (cancelled) return;
         setVm(buildHomeViewModel(notes, getUserProfile(), timeline));
       } catch {
-        if (!cancelled) setLoadError('学习线索读取失败，请重试。');
+        if (!cancelled) setLoadError(`${notes.some(note => note.noteType === 'project' && note.projectRole !== 'reference' && isTradingProjectLike(note, notes)) ? '训练' : '学习'}线索读取失败，请重试。`);
       }
     })();
     return () => { cancelled = true; };
   }, [notes, readAttempt]);
+  const workspaceTraining = notes.some(note => note.noteType === 'project' && note.projectRole !== 'reference' && isTradingProjectLike(note, notes));
 
   if (!vm) return <div className="quiet-home-loading" role={loadError ? 'alert' : 'status'}>
-    {loadError || '正在整理今天的学习线索…'}
+    {loadError || (workspaceTraining ? '正在整理今天的训练线索…' : '正在整理今天的学习线索…')}
     {loadError && <button type="button" className="quiet-home-primary-action" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>}
   </div>;
   const focusNote = vm.focusProject ? notes.find(note => note.id === vm.focusProject!.noteId) : undefined;
   const traderHome = focusNote ? isTradingProjectLike(focusNote, notes) : false;
+  const homeTraining = traderHome || (!vm.focusProject && workspaceTraining);
 
   return (
     <main className="quiet-home-page">
@@ -164,25 +166,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       <header className="quiet-home-hero">
         <span className="quiet-home-kicker">QUIET PROGRESS</span>
-        <h1>{traderHome ? '今天，只练一个判读。' : '今天，只推进一个理解。'}</h1>
-        <p>{traderHome ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{traderHome ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
+        <h1>{homeTraining ? '今天，只练一个判读。' : '今天，只推进一个理解。'}</h1>
+        <p>{homeTraining ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{homeTraining ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
       </header>
 
       <div className="quiet-home-focus-row">
-        <ProjectFocusCard vm={vm} trading={traderHome} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
+        <ProjectFocusCard vm={vm} trading={homeTraining} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
         <LogicFigure />
       </div>
 
-      <section className="quiet-home-capacity" aria-label="个人本周学习容量">
+      <section className="quiet-home-capacity" aria-label={homeTraining ? '个人本周训练容量' : '个人本周学习容量'}>
         <button
           type="button"
           onClick={onOpenPlan}
-          aria-label={`查看本周学习安排，已安排 ${capacity.scheduledMinutes} 分钟，个人周预算 ${capacity.budgetMinutes ?? '待确认'} 分钟${capacity.percent === null ? '' : `，已使用 ${capacity.percent}%`}`}
+          aria-label={`查看本周${homeTraining ? '训练' : '学习'}安排，已安排 ${capacity.scheduledMinutes} 分钟，个人周预算 ${capacity.budgetMinutes ?? '待确认'} 分钟${capacity.percent === null ? '' : `，已使用 ${capacity.percent}%`}`}
         >
           <span className="quiet-home-capacity-icon"><CalendarClock aria-hidden="true" /></span>
           <span className="quiet-home-capacity-copy">
-            <strong>本周学习安排</strong>
-            <small>全部计划共享个人周预算</small>
+            <strong>{homeTraining ? '本周训练安排' : '本周学习安排'}</strong>
+            <small>{homeTraining ? '全部训练计划共享个人周预算' : '全部计划共享个人周预算'}</small>
           </span>
           <span className="quiet-home-capacity-metric">
             <strong>{capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟</strong>
@@ -200,7 +202,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <button type="button" className="quiet-home-profile-link" onClick={onOpenProfile}>
         <span className="quiet-home-profile-icon"><Network aria-hidden="true" /></span>
         <span>
-          <strong>学习画像</strong>
+          <strong>{homeTraining ? '训练画像' : '学习画像'}</strong>
           <small>{homeAbilitySummary(vm)}</small>
         </span>
         <span className="quiet-home-profile-status"><CheckCircle2 aria-hidden="true" />展开画像</span>

@@ -99,8 +99,9 @@ for (const className of ['focus-flow-record', 'focus-flow-summary-voice']) {
   const button = opening.parent as ts.JsxElement;
   const label = findNode(flowPath, (node) => ts.isJsxExpression(node) && Boolean(node.expression?.getText().includes('停止语音总结'))
     && node.pos >= button.pos && node.end <= button.end) as ts.JsxExpression;
-  assert.equal(execute<string>(label.expression!.getText(), { isListening: true, activeVoiceTarget: 'summary' }), '停止语音总结');
-  assert.equal(execute<string>(label.expression!.getText(), { isListening: true, activeVoiceTarget: 'restate' }), '停止语音复述');
+  assert.equal(execute<string>(label.expression!.getText(), { tradingMode: false, isListening: true, activeVoiceTarget: 'summary' }), '停止语音总结');
+  assert.equal(execute<string>(label.expression!.getText(), { tradingMode: false, isListening: true, activeVoiceTarget: 'restate' }), '停止语音复述');
+  assert.equal(execute<string>(label.expression!.getText(), { tradingMode: true, isListening: true, activeVoiceTarget: 'restate' }), '停止语音记录');
 }
 
 const rawInput = `  原始回答\n${'完整语音内容'.repeat(180)}\n`;

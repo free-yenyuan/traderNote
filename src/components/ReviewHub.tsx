@@ -34,6 +34,7 @@ import { compactReviewMasteryLabel } from '../services/reviewMasteryPresentation
 import { KnowledgeMasteryStatus } from './KnowledgeMasteryStatus';
 import { knowledgePracticeRecency } from '../services/knowledgePracticeTime';
 import { QuickCheckButton } from './quickCheck';
+import { isTradingProjectLike } from '../services/tradingDomain';
 import './ReviewProjectMastery.css';
 
 interface ReviewHubProps {
@@ -300,6 +301,10 @@ export const ReviewHub: React.FC<ReviewHubProps> = ({ allNotes, onEnterReview, l
   const activeNote = activeCandidate
     ? allNotes.find((note) => note.id === activeCandidate.noteId) || null
     : null;
+  const tradingReview = useMemo(() => {
+    const source = activeNote || selectedProject;
+    return source ? isTradingProjectLike(source, allNotes) : false;
+  }, [activeNote?.id, selectedProject?.id, allNotes]);
   const knowledgeSelectionReady = Boolean(
     activeNote
     && activeCandidate
@@ -505,11 +510,11 @@ export const ReviewHub: React.FC<ReviewHubProps> = ({ allNotes, onEnterReview, l
         <div className="review-picker-title-mark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
         <div>
           <span>REVIEW STUDIO</span>
-          <h1>{scope === 'knowledge' ? '开始一次知识点复习' : '开始一次项目复习'}</h1>
+          <h1>{scope === 'knowledge' ? (tradingReview ? '开始一次规则/案例复习' : '开始一次知识点复习') : (tradingReview ? '开始一次训练复习' : '开始一次项目复习')}</h1>
           <p>{scope === 'knowledge' ? '从需要巩固的知识中抽取一个，先回忆，再验证。' : '先自由复述项目全貌，再由苏格拉底式追问逐轮深入。'}</p>
         </div>
         <div className="review-scope-switch" role="tablist" aria-label="复习入口类型">
-          {(['knowledge', 'project'] as const).map((value) => <button key={value} type="button" role="tab" tabIndex={scope === value ? 0 : -1} aria-selected={scope === value} className={scope === value ? 'is-active' : ''} onClick={() => setScope(value)} onKeyDown={(event) => handleTabKey<ReviewScope>(event, ['knowledge', 'project'], value, setScope)}>{value === 'knowledge' ? <BrainCircuit aria-hidden="true" /> : <Folder aria-hidden="true" />}{value === 'knowledge' ? '知识点复习' : '项目复习'}</button>)}
+          {(['knowledge', 'project'] as const).map((value) => <button key={value} type="button" role="tab" tabIndex={scope === value ? 0 : -1} aria-selected={scope === value} className={scope === value ? 'is-active' : ''} onClick={() => setScope(value)} onKeyDown={(event) => handleTabKey<ReviewScope>(event, ['knowledge', 'project'], value, setScope)}>{value === 'knowledge' ? <BrainCircuit aria-hidden="true" /> : <Folder aria-hidden="true" />}{value === 'knowledge' ? (tradingReview ? '规则/案例复习' : '知识点复习') : (tradingReview ? '训练复习' : '项目复习')}</button>)}
         </div>
       </header>
 
@@ -654,7 +659,7 @@ export const ReviewHub: React.FC<ReviewHubProps> = ({ allNotes, onEnterReview, l
               <div className="review-project-placeholder"><Target aria-hidden="true" /><h2>选择一个项目</h2><p>第一轮保持自由发挥，系统会根据你的回答和关联知识点，在第二轮开始动态追问。</p></div>
             ) : (
               <>
-                <div className="review-project-detail-head"><span>项目复习</span><h2>{selectedProject.title}</h2></div>
+                <div className="review-project-detail-head"><span>{tradingReview ? '训练复习' : '项目复习'}</span><h2>{selectedProject.title}</h2></div>
                 <section className="review-project-mastery" aria-label="项目关联知识点掌握情况">
                   <div className="review-project-mastery-head">
                     <div><BarChart3 aria-hidden="true" /><span><strong>关联知识掌握情况</strong><small>项目及子项目关联的知识点</small></span></div>

@@ -8,6 +8,7 @@ export interface LearningCompletionCardProps {
   onSetCompleted: (target: LearningCompletionTarget, completed: boolean) => Promise<void>;
   variant?: 'inline' | 'compact' | 'result';
   context?: 'note' | 'flow' | 'scene';
+  trading?: boolean;
   onDismiss?: () => void;
 }
 
@@ -23,6 +24,7 @@ const CompletionControl: React.FC<Omit<LearningCompletionCardProps, 'target'> & 
   onSetCompleted,
   variant = 'inline',
   context = 'note',
+  trading = false,
   onDismiss,
 }) => {
   const [busy, setBusy] = useState(false);
@@ -61,23 +63,23 @@ const CompletionControl: React.FC<Omit<LearningCompletionCardProps, 'target'> & 
   };
 
   const isProject = target.kind === 'project';
-  const actionLabel = isProject ? '标记项目完成' : '完成本次待办';
+  const actionLabel = isProject ? (trading ? '标记训练完成' : '标记项目完成') : '完成本次待办';
   const displayPath = isProject && target.path[target.path.length - 1] === target.title
     ? target.path.slice(0, -1)
     : target.path;
-  const sectionLabel = context === 'scene' ? '场景收尾' : context === 'flow' ? '学习收尾' : '项目状态';
+  const sectionLabel = context === 'scene' ? '场景收尾' : context === 'flow' ? (trading ? '训练收尾' : '学习收尾') : '项目状态';
   const detail = !isProject
     ? target.binding.occurrenceDate ? '只完成本次待办，下次周期仍会按计划提醒。' : '完成状态会同步到本周安排。'
     : context === 'scene'
       ? '场景已结束，项目是否完成由你确认。'
       : context === 'flow'
-        ? '本次学习已结束，可以确认这个项目是否已完成。'
-        : '完成状态会同步到计划与学习队列。';
+        ? (trading ? '本次训练已结束，可以确认这个训练项目是否已完成。' : '本次学习已结束，可以确认这个项目是否已完成。')
+        : (trading ? '完成状态会同步到计划与训练队列。' : '完成状态会同步到计划与学习队列。');
 
   return (
     <section
       className={`learning-completion-card is-${variant} ${target.completed ? 'is-completed' : ''}`}
-      aria-label={`${isProject ? '项目' : '本次待办'}完成确认`}
+      aria-label={`${isProject ? (trading ? '训练项目' : '项目') : '本次待办'}完成确认`}
       aria-busy={busy}
     >
       {variant !== 'compact' && (
@@ -89,7 +91,7 @@ const CompletionControl: React.FC<Omit<LearningCompletionCardProps, 'target'> & 
             <span className="learning-completion-eyebrow">{sectionLabel}</span>
             {displayPath.length > 0 && <p className="learning-completion-path" title={displayPath.join(' › ')}>{displayPath.join(' › ')}</p>}
             <h3>{target.title}</h3>
-            <p className="learning-completion-description">{target.completed && isProject ? '已同步到计划与学习队列，可以撤销完成。' : detail}</p>
+            <p className="learning-completion-description">{target.completed && isProject ? (trading ? '已同步到计划与训练队列，可以撤销完成。' : '已同步到计划与学习队列，可以撤销完成。') : detail}</p>
           </div>
         </>
       )}

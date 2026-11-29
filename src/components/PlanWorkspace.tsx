@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import type { NoteItem, PlanExecutionKind, PlanMeta, PlanNode, PlanRecurrenceFrequency, PlanTaskKind } from '../types';
+import { isTradingProjectLike } from '../services/tradingDomain';
 import {
   buildPlanWorkspaceModel,
   buildExecutionAgendaOccurrences,
@@ -131,6 +132,12 @@ const TASK_KIND_LABEL: Record<PlanTaskKind, string> = {
   practice: '练习',
   review: '复习',
   assessment: '测验',
+};
+const TRADING_TASK_KIND_LABEL: Record<PlanTaskKind, string> = {
+  learn: '训练',
+  practice: '练习',
+  review: '复盘',
+  assessment: '检验',
 };
 
 const STARTING_LEVEL_LABEL = { new: '从零开始', basic: '了解基础', intermediate: '已有实践', advanced: '进阶提升' } as const;
@@ -648,6 +655,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   const selectedWeekMinutes = capacity.byRoot.filter(r => model.scopeRootIds.includes(r.rootId)).reduce((s, r) => s + r.scheduledMinutes, 0);
   const weeklyLoad = capacity.percent ?? 0;
   const planConditions = model.root?.planMeta?.conditions;
+  const tradingWorkspace = model.scopeRoots.some(root => isTradingProjectLike(root, notes));
   const activeWeekdays = model.isOverview
     ? Array.from(new Set(model.scopeRoots.flatMap((scopeRoot) => scopeRoot.planMeta?.activeWeekdays?.length
       ? scopeRoot.planMeta.activeWeekdays : [1, 2, 3, 4, 5, 6])))
@@ -668,7 +676,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   const workspaceTitle = model.isOverview ? '综合计划总览' : model.selectedPlan.shortTitle;
   const workspaceSummary = model.isOverview
     ? `统筹 ${model.scopeRoots.length} 个根项目，在同一时间轴上检查并行进度、里程碑与本周负荷。`
-    : model.root?.planMeta?.summary || '沿着阶段成果推进学习，在练习、复习与真实输出中建立稳定能力。';
+    : model.root?.planMeta?.summary || (tradingWorkspace ? '沿着训练主题推进判读、计划与复盘，在真实案例中建立稳定能力。' : '沿着阶段成果推进学习，在练习、复习与真实输出中建立稳定能力。');
   const loadBudgetLabel = model.isOverview ? '各计划预算合计' : '计划负荷';
   const selectedExistingProject = existingStructureOptions.find((project) => project.key === structureProjectId);
   const structureConstraintParent = addMode === 'existing'
@@ -830,7 +838,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <header><span>{weekdayLabel(day)}</span><strong>{day.slice(5).replace('-', '.')}</strong>{isRestDay && <small>休息日</small>}</header>
             <div>
               {projects.map(({ item }) => <button key={`${item.rootId}-${item.id}`} type="button" className={`is-structure${item.completed ? ' is-complete' : ''}`} title={item.path.join(' > ')} onClick={() => onSelectNoteByTitle(item.projectId, item.title)}><small>{model.isOverview ? `${item.rootTitle} · ` : ''}项目 · {item.completed ? '已完成' : '待完成'}</small><strong>{item.title}</strong><span>{item.startDate.slice(5)} — {item.dueDate.slice(5)}</span></button>)}
-              {tasks.map((task) => <button key={`${task.noteId}-${task.id}-${task.occurrenceDate}`} type="button" className={`is-${task.kind}${task.completed ? ' is-complete' : ''}`} onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}><small>{model.isOverview ? `${task.rootTitle} · ` : ''}{TASK_KIND_LABEL[task.kind]}{task.completed ? ' · 已完成' : ''}</small><strong>{task.taskText}</strong><span>{task.estimatedMinutes} 分钟</span></button>)}
+              {tasks.map((task) => <button key={`${task.noteId}-${task.id}-${task.occurrenceDate}`} type="button" className={`is-${task.kind}${task.completed ? ' is-complete' : ''}`} onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}><small>{model.isOverview ? `${task.rootTitle} · ` : ''}{(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}{task.completed ? ' · 已完成' : ''}</small><strong>{task.taskText}</strong><span>{task.estimatedMinutes} 分钟</span></button>)}
             </div>
           </section>;
         })}
@@ -849,7 +857,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
         <article key={`${task.noteId}-${task.id}`} className={task.completed ? 'is-complete' : ''}>
           <TaskCheck task={task} disabled={taskCompletionDisabled(task)} onToggle={() => completeTask(task)} />
           <div><strong>{task.taskText}</strong><button type="button" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>{model.isOverview ? task.rootTitle : task.projectTitle}{model.isOverview && task.projectTitle !== task.rootTitle ? ` · ${task.projectTitle}` : ''}</button></div>
-          <span className={`plan-kind-pill is-${task.kind}`}>{TASK_KIND_LABEL[task.kind]}</span>
+          <span className={`plan-kind-pill is-${task.kind}`}>{(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}</span>
           <span>{task.estimatedMinutes} 分钟</span>
           <time title={task.recurrence && task.recurrence.frequency !== 'none' ? task.occurrenceAvailable ? '本次日期' : '周期结束日期' : '截止日期'}>{task.recurrence && task.recurrence.frequency !== 'none' ? task.occurrenceDate : task.dueDate}</time>
         </article>
@@ -863,8 +871,8 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
       <header className="plan-workspace-header">
         <div className="plan-title-block">
           <label>
-            <span>LEARNING PLAN</span>
-            <select value={model.selectedPlan.id} onChange={(event) => setSelectedPlanId(event.target.value)} aria-label="切换学习计划">
+            <span>{tradingWorkspace ? 'TRAINING PLAN' : 'LEARNING PLAN'}</span>
+            <select value={model.selectedPlan.id} onChange={(event) => setSelectedPlanId(event.target.value)} aria-label={tradingWorkspace ? '切换训练计划' : '切换学习计划'}>
               <option value={PLAN_OVERVIEW_ID}>综合总览</option>
               {model.plans.map((plan) => <option value={plan.id} key={plan.id}>{plan.shortTitle}</option>)}
             </select>
@@ -883,11 +891,11 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
               {planConditions?.preferredSessionMinutes && <span>单次 {planConditions.preferredSessionMinutes} 分钟</span>}
               {planConditions?.preferredTimeOfDay && <span>{TIME_LABEL[planConditions.preferredTimeOfDay]}</span>}
               <span>本计划每日 {model.root?.planMeta?.dailyStudyMinutes ?? '待确认'} 分钟 · 个人周预算 {capacity.budgetMinutes ?? '待确认'} 分钟</span>
-              <span>{activeWeekdays.length} 个学习日</span>
+              <span>{activeWeekdays.length} 个{tradingWorkspace ? '训练' : '学习'}日</span>
             </>}
           </div>
         </div>
-        <button type="button" className="plan-create-button" onClick={onOpenPlanBuilder}><Plus />制定新计划</button>
+        <button type="button" className="plan-create-button" onClick={onOpenPlanBuilder}><Plus />制定新{tradingWorkspace ? '训练' : ''}计划</button>
       </header>
 
       <div className="plan-workspace-grid">
@@ -1031,13 +1039,13 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
                 {showDate && <h3>{formatDateLabel(entry.dueDate)} <span>{weekdayLabel(entry.dueDate)}</span></h3>}
                 <article className={`${completed ? 'is-complete' : ''}${overdue ? ' is-overdue' : ''}`}>
                   <TaskCheck task={task} disabled={taskCompletionDisabled(task)} onToggle={() => completeTask(task)} />
-                  <button type="button" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>{model.isOverview && <small className="plan-agenda-root">{task.rootTitle}</small>}{(!model.isOverview || task.projectTitle !== task.rootTitle) && <small className="plan-agenda-path">{task.projectTitle}</small>}<strong>{task.taskText}</strong><small>{task.estimatedMinutes} 分钟 · {TASK_KIND_LABEL[task.kind]}{recurring && !completed && entry.dueDate < today ? ' · 未记录' : ''}</small></button>
+                  <button type="button" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>{model.isOverview && <small className="plan-agenda-root">{task.rootTitle}</small>}{(!model.isOverview || task.projectTitle !== task.rootTitle) && <small className="plan-agenda-path">{task.projectTitle}</small>}<strong>{task.taskText}</strong><small>{task.estimatedMinutes} 分钟 · {(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}{recurring && !completed && entry.dueDate < today ? ' · 未记录' : ''}</small></button>
                   {overdue ? <span>已逾期</span> : <MoreHorizontal />}
                 </article>
               </React.Fragment>;
             }) : <div className="plan-agenda-empty"><Clock3 /><strong>本周还没有安排</strong><span>可以添加任务，或切换到其他周查看。</span></div>}
           </div>
-          <footer><Target /><div><strong>本周目标</strong><span>{model.isOverview ? `协调 ${model.currentPhases.length || model.scopeRoots.length} 个并行计划的当前任务` : model.currentPhase?.outcome || '完成本周安排并记录学习结果'}</span></div></footer>
+          <footer><Target /><div><strong>{tradingWorkspace ? '本周训练目标' : '本周目标'}</strong><span>{model.isOverview ? `协调 ${model.currentPhases.length || model.scopeRoots.length} 个并行计划的当前任务` : model.currentPhase?.outcome || (tradingWorkspace ? '完成本周安排并记录训练结果' : '完成本周安排并记录学习结果')}</span></div></footer>
         </aside>
       </div>
 
@@ -1108,8 +1116,8 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
 
           {addMode === 'execution' && <>
             <label><span>任务名称</span><input autoFocus value={taskText} onChange={(event) => setTaskText(event.target.value)} placeholder="例如：完成导数综合练习" /></label>
-            <div className="plan-form-grid"><label><span>任务类型</span><select value={taskKind} onChange={(event) => setTaskKind(event.target.value as PlanTaskKind)}>{Object.entries(TASK_KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label><span>{taskRecurrence === 'none' ? '截止日期' : '首次日期'}</span><input type="date" value={taskDate} onChange={(event) => setTaskDate(event.target.value)} /></label></div>
-            <div className="plan-form-grid"><label><span>执行入口</span><select value={taskExecutionKind} onChange={(event) => setTaskExecutionKind(event.target.value as PlanExecutionKind)}><option value="todo">普通待办</option><option value="flow">心流学习</option><option value="practice">场景练习</option><option value="review">复习模式</option></select></label><label><span>重复规则</span><select value={taskRecurrence} onChange={(event) => setTaskRecurrence(event.target.value as PlanRecurrenceFrequency)}><option value="none">不重复</option><option value="daily">每天</option><option value="weekdays">工作日</option><option value="weekly">每周</option><option value="custom">自定义</option></select></label></div>
+            <div className="plan-form-grid"><label><span>任务类型</span><select value={taskKind} onChange={(event) => setTaskKind(event.target.value as PlanTaskKind)}>{Object.entries(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label><span>{taskRecurrence === 'none' ? '截止日期' : '首次日期'}</span><input type="date" value={taskDate} onChange={(event) => setTaskDate(event.target.value)} /></label></div>
+            <div className="plan-form-grid"><label><span>执行入口</span><select value={taskExecutionKind} onChange={(event) => setTaskExecutionKind(event.target.value as PlanExecutionKind)}><option value="todo">普通待办</option><option value="flow">{tradingWorkspace ? '心流训练' : '心流学习'}</option><option value="practice">场景练习</option><option value="review">复习模式</option></select></label><label><span>重复规则</span><select value={taskRecurrence} onChange={(event) => setTaskRecurrence(event.target.value as PlanRecurrenceFrequency)}><option value="none">不重复</option><option value="daily">每天</option><option value="weekdays">工作日</option><option value="weekly">每周</option><option value="custom">自定义</option></select></label></div>
             {(taskRecurrence === 'weekly' || taskRecurrence === 'custom') && <div className="plan-recurrence-weekdays" role="group" aria-label="重复星期">
               <span>重复星期</span><div>{WEEKDAYS.map((day) => {
                 const selected = taskRecurrenceWeekdays.includes(day.value);
@@ -1142,7 +1150,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <strong>{model.isOverview ? '本次统筹的根项目' : '调整时必须保留的条件'}</strong>
             {model.isOverview ? <div>{model.scopeRoots.map((scopeRoot) => <span key={scopeRoot.id}>{scopeRoot.planMeta?.shortTitle || scopeRoot.title} · 每日 {scopeRoot.planMeta?.dailyStudyMinutes ?? '待确认'} 分钟</span>)}</div> : <>
               <div>
-                <span>{activeWeekdays.length} 个学习日</span>
+                <span>{activeWeekdays.length} 个{tradingWorkspace ? '训练' : '学习'}日</span>
                 <span>个人共享周预算 {capacity.budgetMinutes ?? '待确认'} 分钟</span>
                 {planConditions?.preferredSessionMinutes && <span>单次约 {planConditions.preferredSessionMinutes} 分钟</span>}
                 {planConditions?.deadlineMode && <span>{planConditions.deadlineMode === 'hard' ? '硬截止' : '弹性截止'}</span>}
@@ -1155,7 +1163,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <article><strong>检查跨计划冲突</strong><span>同时检查里程碑、截止日与并行任务的拥挤时段。</span></article>
             <article><strong>按优先级重排</strong><span>在保留每个根项目结构的前提下，统一调整后续日期。</span></article>
             <article><strong>平衡本周安排</strong><span>将执行事项在多个计划间协调，避免同日过度集中。</span></article>
-          </> : <><article><strong>保持目标日期</strong><span>压缩或移动可调整任务，不改变最终里程碑。</span></article><article><strong>顺延后续任务</strong><span>只移动受依赖影响的任务，并保留原始日期记录。</span></article><article><strong>重新分配周负荷</strong><span>在可用学习日之间平衡练习和复习。</span></article></>}
+          </> : <><article><strong>保持目标日期</strong><span>压缩或移动可调整任务，不改变最终里程碑。</span></article><article><strong>顺延后续任务</strong><span>只移动受依赖影响的任务，并保留原始日期记录。</span></article><article><strong>重新分配周负荷</strong><span>在可用{tradingWorkspace ? '训练' : '学习'}日之间平衡练习和复习。</span></article></>}
           </div>
           <p>{model.isOverview ? 'Agent 将同时读取这些根项目，生成按项目分组的统筹草稿，确认后再统一写入。' : '完整的影响模拟将在计划草稿阶段执行；当前可以交给 Agent 基于真实任务提出结构化调整建议。'}</p>
           <footer><button type="button" onClick={() => setAdjustOpen(false)}>稍后处理</button>{!model.isOverview && model.root && <button type="button" className="is-secondary" onClick={() => {

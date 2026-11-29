@@ -78,6 +78,7 @@ import { homeLocalDate } from './services/homepage/homeTaskScheduling';
 import type { PlanAdjustmentScope, PlanTaskCreateInput } from "./components/PlanWorkspace";
 import type { PlanBuilderDraftValue } from "./components/PlanBuilder";
 import { assertHardDraftCapacity, buildLearningCapacity, learningCapacitySummary, prepareLearningCapacityPatch, weekStartDate } from './services/learningCapacity';
+import { isTradingProjectLike } from './services/tradingDomain';
 import { CommandPalette } from "./components/CommandPalette";
 import { PrivacyPolicyModal } from "./components/PrivacyPolicyModal";
 import { ArgumentActionDialog, type ArgumentActionRequest } from './components/ArgumentActionDialog';
@@ -2983,6 +2984,8 @@ export default function App() {
     return getContextFocusedNote(navigation, source, focusedId);
   };
   const agentFocusedNote = getAgentFocusedNote();
+  const shellTraining = Boolean((flowTargetNote || agentFocusedNote) && isTradingProjectLike((flowTargetNote || agentFocusedNote)!, notes))
+    || ((currentView === 'home' || currentView === 'learn') && notes.some(note => note.noteType === 'project' && note.projectRole !== 'reference' && isTradingProjectLike(note, notes)));
   const commitAgentNoteChange = (change: WorkspaceNoteChange, undoRecordId?: string, expectedStorageScope?: string, preflight?: () => Promise<void>) => change.knowledgeOnly
     ? commitSelectedKnowledgeChange(change, undoRecordId, expectedStorageScope, preflight)
     : enqueueLearningWrite(learningWriteQueueRef, async () => {
@@ -3658,6 +3661,7 @@ export default function App() {
     target: flowCompletionTarget,
     onSetCompleted: handleSetLearningCompletion,
     context: 'flow', variant: 'result',
+    trading: flowTargetNote ? isTradingProjectLike(flowTargetNote, notes) : false,
     onDismiss: () => setFlowCompletionPrompt(null),
   }) : null;
   const hasFlowCloseout = Boolean(flowCompletionContent && flowReviewSession?.noteId === activeNoteId);
@@ -3730,6 +3734,7 @@ export default function App() {
     onKeyDownCapture: handleNoteEditingActivity, onPointerDownCapture: handleNoteEditingActivity, onScrollCapture: handleNoteEditingActivity },
     shellPolicy.showGlobalHeader && React.createElement(WorkspaceNavigation, {
       currentView,
+      training: shellTraining,
       onSelectView: setCurrentView,
       onOpenLearn: handleOpenLearn,
       onOpenReview: () => handleEnterBubbleMode(),
@@ -3737,7 +3742,7 @@ export default function App() {
     }),
     React.createElement('div', { className: 'workspace-stage' },
       shellPolicy.showGlobalHeader
-        ? React.createElement(WorkspaceTopbar, { onOpenCommandPalette: () => { if (allowWorkspaceNavigation()) setIsCommandPaletteOpen(true); }, syncStatus, onTriggerSync: handleTriggerSync })
+        ? React.createElement(WorkspaceTopbar, { training: shellTraining, onOpenCommandPalette: () => { if (allowWorkspaceNavigation()) setIsCommandPaletteOpen(true); }, syncStatus, onTriggerSync: handleTriggerSync })
         : shellPolicy.shell === 'focus' && currentView !== 'flow' && currentView !== 'review'
           ? React.createElement(FocusShellHeader, { title: focusShellTitle, context: focusShellContext })
           : null,
@@ -3774,7 +3779,8 @@ export default function App() {
         currentView === "editor" && React.createElement('div', { className: 'flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden' },
           showFlowCloseoutBanner && React.createElement('div', { className: 'learning-closeout-banner' }, React.createElement(LearningCompletionCard, {
             key: flowCompletionPrompt?.sessionId, target: flowCompletionTarget, onSetCompleted: handleSetLearningCompletion,
-            context: 'flow', variant: 'inline', onDismiss: () => setFlowCompletionPrompt(null),
+            context: 'flow', variant: 'inline', trading: flowTargetNote ? isTradingProjectLike(flowTargetNote, notes) : false,
+            onDismiss: () => setFlowCompletionPrompt(null),
           })),
           React.createElement('div', { className: 'flex-1 min-h-0 min-w-0 flex overflow-hidden' },
             React.createElement(NoteEditor, { note: activeNote, isActive: !contextNavigation.active && !isAgentOpen && !isCommandPaletteOpen && !conceptFillNote, isVisible: !contextNavigation.active, allNotes: notesRef.current, onUpdateNote: handleUpdateNote, onEditNote: handleEditNote, onFinishEditing: handleFinishNoteEditing, saveState: noteSaveState, onRetrySave: retryNoteSave, onTextbookReadingPosition: handleTextbookReadingPosition, getTextbookReadingPosition,

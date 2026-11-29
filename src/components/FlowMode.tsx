@@ -953,7 +953,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     }
     catch (error) {
-      setExitError(error instanceof Error ? error.message : '学习记录保存失败，请重试');
+      setExitError(error instanceof Error ? error.message : `${tradingMode ? '训练记录' : '学习记录'}保存失败，请重试`);
       exitGuardRef.current = false;
       setIsExiting(false);
     }
@@ -996,7 +996,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
         <div className="focus-flow-session">
           <strong>{note.title}</strong>
           <span className="focus-flow-session-divider" aria-hidden="true" />
-          <span className="focus-flow-timer" aria-label={`已学习 ${formatTime(elapsedSeconds)}`}>
+          <span className="focus-flow-timer" aria-label={`已${tradingMode ? '训练' : '学习'} ${formatTime(elapsedSeconds)}`}>
             {formatTime(elapsedSeconds)}
           </span>
           <button
@@ -1103,7 +1103,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
 
         <section className="focus-flow-resource-stage">
           <div className="focus-flow-resource-heading">
-            <span className="focus-flow-eyebrow"><BookOpen aria-hidden="true" /> 学习资源</span>
+            <span className="focus-flow-eyebrow"><BookOpen aria-hidden="true" /> {tradingMode ? '训练资源' : '学习资源'}</span>
             {figureBody && <button type="button" disabled={figureShare?.busy} onClick={exportTeaching} title="导出包含排版 HTML、Markdown 与已生成交互图的 ZIP；分享前请核对内容">{figureShare?.busy ? '正在导出…' : progressiveController ? '导出当前教材页' : '导出教材'}</button>}
             {figureShare?.message && <span role="status">{figureShare.message}</span>}
             <button onClick={() => setIsResourceShelfCollapsed(value => !value)}>
@@ -1111,7 +1111,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
               {isResourceShelfCollapsed ? '展开资源栏' : '收起资源栏'}
             </button>
           </div>
-          <div className="focus-flow-tabs" role="tablist" aria-label="已打开的学习资源">
+          <div className="focus-flow-tabs" role="tablist" aria-label={tradingMode ? '已打开的训练资源' : '已打开的学习资源'}>
             <button
               className={!activeResource && !figureActive ? 'is-active' : ''}
               role="tab"
@@ -1192,7 +1192,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
             </div>}
             {!figureActive && activeResource && (activeResource.documentId ? (
               <LocalDocumentReader key={activeResource.documentId} documentId={activeResource.documentId}
-                title={activeResource.title || '本地学习资料'} active={isActive} />
+                title={activeResource.title || (tradingMode ? '本地训练资料' : '本地学习资料')} active={isActive} />
             ) : (
               <div className="focus-flow-webview-frame">
                 <div className="focus-flow-webview-meta">
@@ -1268,7 +1268,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
           <section className={`focus-flow-summary-card ${isSummaryExpanded ? 'is-expanded' : ''}`}>
             <div className="focus-flow-summary-heading">
               <button onClick={() => setIsSummaryExpanded(value => !value)}>
-                <span>本次总结</span>
+                <span>{tradingMode ? '本次训练结论' : '本次总结'}</span>
                 {isSummaryExpanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
               </button>
               <button
@@ -1280,7 +1280,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
                 }}
               >
                 {isListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-                {isListening ? (activeVoiceTarget === 'summary' ? '停止语音总结' : '停止语音复述') : '语音总结'}
+                {isListening ? (activeVoiceTarget === 'summary' ? '停止语音总结' : tradingMode ? '停止语音记录' : '停止语音复述') : tradingMode ? '语音结论' : '语音总结'}
               </button>
             </div>
             {isSummaryExpanded ? (
@@ -1290,10 +1290,10 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
                 disabled={!progressiveInputReady}
                 onChange={(event) => { summaryRef.current = event.target.value; setSummary(event.target.value);
                   progressiveController?.saveProgress({ summaryDraft: event.target.value }); }}
-                placeholder="写下本次学习最重要的结论…"
+                placeholder={tradingMode ? '写下本次训练最重要的结论…' : '写下本次学习最重要的结论…'}
               />
             ) : (
-              <p>{summary || '结束前可在这里补充本次学习总结。'}</p>
+              <p>{summary || (tradingMode ? '结束前可在这里补充本次训练结论。' : '结束前可在这里补充本次学习总结。')}</p>
             )}
           </section>
           <div
@@ -1321,7 +1321,7 @@ export const FlowMode: React.FC<FlowModeProps> = ({ note, isActive = true, isVis
             <div className="focus-flow-side-resource-heading">
               <button aria-expanded={!isResourceShelfCollapsed} aria-controls={resourceShelfId} onClick={() => setIsResourceShelfCollapsed(value => !value)}>
                 <BookOpen aria-hidden="true" />
-                <span>学习资源</span>
+                <span>{tradingMode ? '训练资源' : '学习资源'}</span>
                 <em>{resources.length + figureOptions.length}</em>
                 {isResourceShelfCollapsed ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
               </button>
