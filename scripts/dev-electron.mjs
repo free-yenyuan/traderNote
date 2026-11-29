@@ -1,5 +1,4 @@
 import { spawn, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,9 +6,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const devUrl = 'http://127.0.0.1:5173/';
 let vite;
 let electron;
-let watcher;
-let restartTimer;
-let restarting = false;
 let shuttingDown = false;
 
 function buildMain() {
@@ -53,7 +49,6 @@ function startElectron() {
   });
   electron = child;
   child.once('exit', code => {
-    // A main-process restart intentionally detaches the old child first.
     if (electron !== child) return;
     electron = null;
     if (!shuttingDown) {
@@ -78,33 +73,9 @@ async function stopElectron() {
   ]);
 }
 
-async function rebuildAndRestart() {
-  if (restarting || shuttingDown) return;
-  restarting = true;
-  try {
-    console.log('[dev] 检测到 Electron 主进程/预加载变更，正在重建并重启…');
-    await stopElectron();
-    buildMain();
-    startElectron();
-    console.log('[dev] Electron 已重启；界面继续使用 Vite HMR。');
-  } catch (error) {
-    console.error('[dev] 重启失败：', error instanceof Error ? error.message : error);
-  } finally {
-    restarting = false;
-  }
-}
-
-function scheduleRestart() {
-  if (shuttingDown) return;
-  clearTimeout(restartTimer);
-  restartTimer = setTimeout(() => void rebuildAndRestart(), 300);
-}
-
 async function shutdown(code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
-  clearTimeout(restartTimer);
-  watcher?.close();
   await stopElectron();
   if (vite?.exitCode === null) vite.kill();
   process.exit(code);
@@ -118,18 +89,14 @@ process.on('uncaughtException', error => {
 });
 
 try {
-  console.log('[dev] 正在构建 Electron 主进程…');
+  console.log('[dev] 正在构建 Electron 主进程（仅启动时一次）…');
   buildMain();
   console.log('[dev] 正在启动 Vite…');
   startVite();
   await waitForVite();
   console.log('[dev] Vite 已就绪，正在启动 Electron…');
   startElectron();
-  watcher = fs.watch(path.join(root, 'src', 'electron'), { recursive: true }, (_event, fileName) => {
-    if (!fileName || !/\.(?:ts|tsx|js|mjs|cjs)$/u.test(fileName)) return;
-    scheduleRestart();
-  });
-  console.log('[dev] 热更已开启：改界面自动 HMR；改 src/electron 自动重建并重启 Electron。');
+  console.log('[dev] 界面热更已开启。src/electron 修改不会自动重建；需要时请重启 npm run dev。');
 } catch (error) {
   console.error('[dev] 启动失败：', error instanceof Error ? error.message : error);
   await shutdown(1);
