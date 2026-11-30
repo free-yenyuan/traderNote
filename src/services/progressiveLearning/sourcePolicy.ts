@@ -55,9 +55,9 @@ const TRADING_QUERY_BRIDGE: ReadonlyArray<readonly [string, readonly string[]]> 
 export function tradingMaterialQuery(query: string): string {
   const extra = TRADING_QUERY_BRIDGE.filter(([zh]) => query.includes(zh))
     .flatMap(([, terms]) => terms);
-  // English terms must come first: progressiveMaterialTerms caps its token
-  // list, and long Chinese titles would otherwise crowd out the bridge terms.
-  return extra.length ? `${[...new Set(extra)].join(' ')} ${query}` : query;
+  // Keep the page's own wording first: it carries specific names like TPO/LDB.
+  // Bridge terms only add cross-language recall after those explicit anchors.
+  return extra.length ? `${query} ${[...new Set(extra)].join(' ')}` : query;
 }
 export function usableProgressiveSource(source: ProgressiveSourcePacket): boolean {
   if(source.kind==='model_knowledge'||!source.text.trim())return false;

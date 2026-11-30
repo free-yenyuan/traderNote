@@ -113,6 +113,11 @@ const injectedBody=withSourceImages(`第一段讲解上升趋势中的回踩支�
 assert.match(injectedBody,new RegExp('\\['+imageSource!.id+'\\][\\s\\S]*```textbook-image'),'fallback image follows the cited paragraph');
 assert.ok(injectedBody.includes(fallbackAsset.id));
 assert.equal(withSourceImages(injectedBody,course.sourcePackets),injectedBody,'existing sufficient images are not duplicated');
+const {description:_unusedDescription,...captionOnlyAsset}=fallbackAsset;
+const captionOnlySource={...imageSource,id:'S9',text:'Figure 4-41 展示了成交量分布。',
+  assets:[{...captionOnlyAsset,id:'S9-image-0',sourceId:'S9',alt:'Figure 4-41 LDB volume distribution'}]};
+const captionOnlyBody=withSourceImages('本段核对 Figure 4-41 的成交量分布。[S9]',[captionOnlySource]);
+assert.ok(captionOnlyBody.includes('S9-image-0'),'a source figure caption can place an image when vision description is unavailable');
 const placementPacket=(id:string,alt:string,context:string)=>({id,kind:'document' as const,title:id,
   text:`${context}\n\n[本地图片素材 ${id}-image-0：${alt}；仅供显示，未做本地识别]`,locator:'doc@v / 章节',
   assets:[{id:`${id}-image-0`,sourceId:id,docId:'doc',version:'v',blockId:`${id}:block:1`,imageIndex:0,alt,description:context}]});
