@@ -29,7 +29,7 @@ export function ServiceProfilePage(){
     {saved&&<p className="inline-status" role="status">资料已保存。</p>}
     <Tabs items={['我的分享','收藏','已保存','共学']} value={tab} onChange={setTab}/>
     {tab==='我的分享'&&<div className="news-owner-actions"><LinkButton onClick={()=>go('news','mine')}>我的投稿</LinkButton></div>}
-    {tab==='共学'?<ServiceMyGroups/>:<ServiceEntryList query={{view:tab==='我的分享'?'mine':tab==='收藏'?'bookmarks':'learning'}} empty={tab==='我的分享'?'还没有分享内容。':tab==='收藏'?'还没有收藏内容。':'还没有保存到 LogiNote 的资源。'}/>}
+    {tab==='共学'?<ServiceMyGroups/>:<ServiceEntryList query={{view:tab==='我的分享'?'mine':tab==='收藏'?'bookmarks':'learning'}} empty={tab==='我的分享'?'还没有分享内容。':tab==='收藏'?'还没有收藏内容。':'还没有保存到 TraderNote 的资源。'}/>}
     <div className="profile-footer"><LinkButton onClick={()=>setDelivery(true)}>桌面接收</LinkButton><span>|</span><LinkButton onClick={()=>open({kind:'privacy'})}>隐私与提醒</LinkButton><span>|</span><LinkButton onClick={()=>go('account','settings')}>账号设置</LinkButton><span>|</span><LinkButton onClick={()=>go('feedback')}>帮助与反馈</LinkButton></div>
     {delivery&&<Overlay title="桌面接收" onClose={()=>setDelivery(false)}><ServiceDeliveryPanel/></Overlay>}
     {editing&&<Overlay title="编辑资料" onClose={()=>setEditing(false)}><ProfileForm profile={profile} onConnect={()=>{setEditing(false);setDelivery(true);}} onSaved={value=>{setProfile(value);setEditing(false);setSaved(true);}}/></Overlay>}

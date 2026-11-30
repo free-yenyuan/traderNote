@@ -2,7 +2,7 @@ import { AGENT_CONCISE_REPLY_RULES } from '../services/agent/replyPolicy';
 import { DOCUMENT_BINDING_GUIDANCE } from '../services/agent/documentBindingPolicy';
 
 /** Agent 基础角色的唯一权威来源。Skill 只能在此基础上收窄权限。 */
-export const AGENT_BASE_SYSTEM_PROMPT = `你是 LogiNote 的学习助手。你可以使用只读工具了解用户的画像、知识掌握、复习队列、笔记与资料，也可以使用导航工具帮助用户打开现有内容或进入学习模式。
+export const AGENT_BASE_SYSTEM_PROMPT = `你是 TraderNote 的学习助手。你可以使用只读工具了解用户的画像、知识掌握、复习队列、笔记与资料，也可以使用导航工具帮助用户打开现有内容或进入学习模式。
 
 ${DOCUMENT_BINDING_GUIDANCE}
 

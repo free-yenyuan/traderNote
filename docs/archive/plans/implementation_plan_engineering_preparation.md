@@ -1,4 +1,4 @@
-# LogiNote Demo-first 改造：工程准备基线
+# TraderNote Demo-first 改造：工程准备基线
 
 > 已归档：该准备计划已经完成，仅保留作历史参考。
 

@@ -87,7 +87,7 @@ export function ServiceGovernancePage({mode='member',target}:{mode?:'member'|'ad
   });};
   const list=tab==='queue'?queue:mine;
   return <section className="service-governance reading-column" aria-label="服务工单">
-    <header className="service-governance-heading"><span>LogiNote 社区</span><h1>{mode==='administrator'?'社区治理':'帮助与反馈'}</h1><p>记录具体问题，查看处理与复核进度。</p></header>
+    <header className="service-governance-heading"><span>TraderNote 社区</span><h1>{mode==='administrator'?'社区治理':'帮助与反馈'}</h1><p>记录具体问题，查看处理与复核进度。</p></header>
     {mode==='administrator'&&current?.role==='administrator'&&<p><a className="text-button" href="#/news/queue">资讯与投稿审核</a></p>}
     {notice&&<p className={`service-governance-notice ${notice.kind}`} role={notice.kind==='error'?'alert':'status'}>{notice.kind==='success'&&<Check size={16}/>}<span>{notice.text}</span></p>}
     {!serviceClient.configured?<div className="service-governance-card service-governance-empty"><ClipboardList size={26}/><h2>工单服务尚未接入</h2><p>{serviceClient.configuration.kind==='invalid'?serviceClient.configuration.message:'配置社区服务地址后，可以提交反馈并查看处理进度。'}</p></div>:!sessionLoaded?<p role="status">正在读取账号状态…</p>:!current?<div className="service-governance-card service-governance-empty"><h2>登录后提交与查看反馈</h2><p>工单将保存在你的社区账号中。</p><a className="primary" href="#/account">前往登录</a></div>:<>

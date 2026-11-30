@@ -187,7 +187,7 @@ export const FlowResultView: React.FC<FlowResultViewProps> = ({
   return (
     <div className="flow-result-workspace argument-canvas-scope">
       <header className="flow-result-topbar" inert={confirmBack || publicationRequest || cognitionOpen ? true : undefined}>
-        <div className="flow-result-brand">LogiNote</div>
+        <div className="flow-result-brand">TraderNote</div>
         <div className="flow-result-breadcrumb">
           <span>学习</span><ChevronRight aria-hidden="true" /><strong>{focusCanvas ? '论证编辑器' : '复盘结果'}</strong>
         </div>

@@ -91,7 +91,7 @@ export function ServiceAccountPage({onAuthenticated,redirectAuthenticated=false}
   });};
   const current=session.kind==='authenticated'?session:null;
   return <section className="service-account reading-column">
-    <header className="service-account-heading"><span className="service-account-kicker">LogiNote 社区</span><h1>社区账号</h1><p>用邮箱验证身份，在自己的节奏里参与。</p></header>
+    <header className="service-account-heading"><span className="service-account-kicker">TraderNote 社区</span><h1>社区账号</h1><p>用邮箱验证身份，在自己的节奏里参与。</p></header>
     <div className="service-account-card">
       {configuration.kind!=='configured'?<div className="service-account-unavailable"><Mail size={25}/><h2>{configuration.kind==='invalid'?'服务地址需要调整':'社区账号服务尚未接入'}</h2><p>{configuration.kind==='invalid'?configuration.message:'配置社区服务地址后，即可使用邮箱注册、验证和登录。'}</p><p className="meta">当前本机原型仍可使用，展示人物与真实账号保持独立。</p></div>:<>
         {notice&&<p className={`service-account-notice ${notice.kind}`} role={notice.kind==='error'?'alert':'status'}>{notice.kind==='success'&&<Check size={16}/>}<span>{notice.text}</span></p>}

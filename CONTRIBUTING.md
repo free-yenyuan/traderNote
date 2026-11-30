@@ -1,4 +1,4 @@
-# 参与 LogiNote
+# 参与 TraderNote
 
 欢迎提交问题、改进文档、开发可信场景插件或贡献代码。参与本项目时，请遵守[行为准则](CODE_OF_CONDUCT.md)。
 

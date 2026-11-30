@@ -5,7 +5,7 @@ export function ScenePackageDetails({value}:{value:ScenePackageSummary}){
   const s2=value.kind==='scene-pack';
   return <div className="service-scene-package" aria-label="场景包信息">
     <p className="service-scene-package-kind">{s2?'S2 场景插件包':'H5P 互动场景包'}{s2&&<> · {value.packageVersion}</>}</p>
-    <p>{s2?'下载 ZIP 后，在 LogiNote 场景入口选择「导入或更新 S2 交互包」。':'下载 .h5p 后，在 LogiNote「本地互动场景」选择「导入 .h5p」。'}</p>
+    <p>{s2?'下载 ZIP 后，在 TraderNote 场景入口选择「导入或更新 S2 交互包」。':'下载 .h5p 后，在 TraderNote「本地互动场景」选择「导入 .h5p」。'}</p>
     {value.kind==='h5p'&&value.missing.length>0&&<p role="status" className="inline-status">此包可以下载，但缺少兼容依赖或需要更新的 H5P 核心，当前终端暂不能播放。</p>}
     <details><summary>兼容要求与包信息</summary><dl>
       <dt>包名称</dt><dd>{value.name}</dd>

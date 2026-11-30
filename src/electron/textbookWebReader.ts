@@ -79,7 +79,7 @@ export async function fetchTextbookPublicBody(raw: string, signal?: AbortSignal,
       let responseFailure: ((error: unknown) => void) | undefined;
       const request = (dependencies?.request || (url.protocol === 'https:' ? https : http).request)(url, {
         method: 'GET', signal: abort,
-        headers: { 'User-Agent': 'LogiNote-Textbook/1.0', Accept: 'text/html,application/pdf,text/plain,*/*;q=0.5', 'Accept-Encoding': 'gzip, deflate, br' },
+        headers: { 'User-Agent': 'TraderNote-Textbook/1.0', Accept: 'text/html,application/pdf,text/plain,*/*;q=0.5', 'Accept-Encoding': 'gzip, deflate, br' },
         lookup: (_name, options, callback) => {
           // Node's autoSelectFamily requests an array; still return only the pinned address.
           if (options.all) (callback as unknown as (error: null, values: typeof addresses) => void)(null, [pinned]);

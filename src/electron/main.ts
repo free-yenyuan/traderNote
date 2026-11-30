@@ -3047,7 +3047,7 @@ function registerWindowControls(): void {
     if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame
       || !isTrustedRendererLocation(event.senderFrame.url)) throw new Error('无权打开个人认知窗口');
     if (cognitionWindow && !cognitionWindow.isDestroyed()) { cognitionWindow.show(); cognitionWindow.focus(); return; }
-    const win = new BrowserWindow({ width: 1280, height: 850, minWidth: 720, minHeight: 560, title: '个人认知 · LogiNote',
+    const win = new BrowserWindow({ width: 1280, height: 850, minWidth: 720, minHeight: 560, title: '个人认知 · TraderNote',
       show: false, backgroundColor: windowThemeBackground(currentWindowTheme),
       webPreferences: { preload: path.join(app.getAppPath(), 'dist-electron', 'preload.cjs'), contextIsolation: true, nodeIntegration: false,
         additionalArguments: windowThemeReady ? [`--loginote-theme=${currentWindowTheme}`] : [] } });
@@ -3413,7 +3413,7 @@ const applicationShutdown = createApplicationShutdown({
   },
   confirmBackgroundStop: async (count) => {
     const result = await dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
-      type: 'question', title: '退出 LogiNote',
+      type: 'question', title: '退出 TraderNote',
       message: `仍有 ${count} 项助手或资料后台任务，是否停止并退出？`,
       detail: '已保存的章节、批次和任务进度保留；下次打开后需要明确继续。关闭助手或切换页面不会触发这项停止操作。',
       buttons: ['继续运行', '停止并退出', '强制退出…'], defaultId: 0, cancelId: 0, noLink: true,
@@ -3470,7 +3470,7 @@ const applicationShutdown = createApplicationShutdown({
   quit: () => app.quit(),
   confirmForceQuit: async () => {
     const result = await dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
-      type: 'warning', title: '确认强制退出 LogiNote',
+      type: 'warning', title: '确认强制退出 TraderNote',
       message: '立即取消后台处理，并强制关闭本应用及其子进程？',
       detail: '不会等待生成、索引或保存完成。已保存的笔记与任务检查点保留；尚未保存的编辑、当前生成内容和正在写入的数据可能丢失或不完整。\n\n下次启动会恢复可用的已保存记录：支持检查点的任务需手动继续，未保存部分可能需要重跑；不能保证从中断瞬间无损恢复。',
       buttons: ['取消', '强制退出'], defaultId: 0, cancelId: 0, noLink: true,
@@ -3506,7 +3506,7 @@ const applicationShutdown = createApplicationShutdown({
     if (!stoppingStarted) applicationExiting = false;
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('application:exit-request', { requestId: `exit-cancel-${Date.now()}`, phase: 'cancel' });
     const result = await dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
-      type: 'info', title: '尚未退出 LogiNote',
+      type: 'info', title: '尚未退出 TraderNote',
       message: stoppingStarted ? '后台收尾或保存尚未完成，应用仍保持打开。请检查任务进度后重试退出。' : '还有保存或学习会话未完成，应用仍保持打开。请处理后再退出。',
       detail: `未完成阶段：${stage}\n${(error instanceof Error ? error.message : String(error)).slice(0,1000)}\n\n可返回处理后重试关闭；若不想继续等待，可选择强制退出并确认数据风险。`,
       buttons: ['返回应用', '强制退出…'], defaultId: 0, cancelId: 0, noLink: true,

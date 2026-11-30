@@ -14,9 +14,9 @@ function markup(source:any,body='本页讲解[S1]。',trading=false){
  const snapshot:any={phase:'ready',course,page,plan:course.plan,blocks:[body],pendingText:'',isDirty:false};
  return renderToStaticMarkup(<ProgressiveCourseReader snapshot={snapshot} onRetry={()=>{}} onRetrySave={()=>{}} onReadingPosition={()=>{}} readOnly/>);
 }
-const bad=markup(copyright);assert.ok(bad.includes('data-teaching-provenance="unusable-excerpts"'));assert.ok(bad.includes('不能用于核实教材内容'));assert.ok(!bad.includes('已绑定资料的选取片段'));
-const good=markup(useful);assert.ok(good.includes('已提供参考片段：1 段'));assert.ok(good.includes('正文来源标记 1 处'));assert.ok(good.includes('查看参考片段'));assert.ok(good.includes('青铜时代'));assert.ok(!good.includes('PRIVATE_DOC'));assert.ok(!good.includes('PRIVATE_VERSION'));
-assert.ok(markup(null,'没有来源标记的讲解。').includes('未提供可用的资料正文片段'));
+const bad=markup(copyright);assert.ok(bad.includes('data-teaching-provenance="unusable-excerpts"'));assert.ok(bad.includes('参考片段 0'));assert.ok(!bad.includes('已绑定资料的选取片段'));
+const good=markup(useful);assert.ok(good.includes('data-teaching-provenance="bound-excerpts"'));assert.ok(good.includes('参考片段 1'));assert.ok(good.includes('查看讲解资料说明'));assert.ok(!good.includes('PRIVATE_DOC'));assert.ok(!good.includes('PRIVATE_VERSION'));
+assert.ok(markup(null,'没有来源标记的讲解。').includes('data-teaching-provenance="model-knowledge"'));
 const imageSource={...useful,assets:[{id:'S1-image-0',sourceId:'S1',docId:'doc-1',version:'a'.repeat(64),blockId:'doc-1:block:1',imageIndex:0,alt:'合成K线图'}]};
 const imageBody='本页讲解[S1]。\n\n```textbook-image\n{"assetId":"S1-image-0","caption":"观察趋势"}\n```';
 const imageMarkup=markup(imageSource,imageBody);
@@ -35,7 +35,7 @@ const annotated={...useful,text:useful.text+'\n\n[本地图片素材 S1-image-0�
 assert.ok(hasMaterialImageMarker(annotated.text));
 const cleaned=displaySourceExcerpt(annotated.text);
 assert.ok(cleaned.includes('荷马用身体词汇'));assert.ok(!cleaned.includes('本地图片素材'));assert.ok(!cleaned.includes('仅供显示'));assert.ok(!cleaned.includes('本段来源页原图'));
-const annotatedMarkup=markup(annotated);assert.ok(!annotatedMarkup.includes('本地图片素材'));assert.ok(!annotatedMarkup.includes('仅供显示'));assert.ok(annotatedMarkup.includes('荷马用身体词汇'));
+const annotatedMarkup=markup(annotated);assert.ok(!annotatedMarkup.includes('本地图片素材'));assert.ok(!annotatedMarkup.includes('仅供显示'));assert.ok(!annotatedMarkup.includes('荷马用身体词汇'),'source text stays inside the on-demand dialog');
 assert.equal(displaySourceExcerpt('[本地图片素材 S1-image-0：Word 文档图片；仅供显示，未做本地识别]'),'（这段来源只包含原资料图片，没有可读正文。）');
 assert.ok(hasTradingUiSignal('趋势回调的入场与失效'));
 assert.ok(hasTradingSignal('K线、成交量与止损'));

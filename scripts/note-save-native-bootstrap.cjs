@@ -151,7 +151,7 @@ dialog.showMessageBox = async (...args) => {
 };
 dialog.showMessageBoxSync = (...args) => { control.dialogs.push(args.at(-1)); return 0; };
 app.on('browser-window-created', (_event, window) => {
-  window.setTitle('LogiNote 独立保存验收');
+  window.setTitle('TraderNote 独立保存验收');
   if (process.env.SAVE_NATIVE_REAL_DIALOG !== '1') window.hide();
   window.webContents.setBackgroundThrottling(false);
   window.on('close', () => trace('window-close'));

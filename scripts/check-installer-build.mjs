@@ -15,7 +15,7 @@ const fixture = await fs.mkdtemp(path.join(build, 'installer-build-check-'));
 const root = path.join(fixture, 'project');
 const output = path.join(fixture, 'external-output');
 const version = '1.2.3';
-const installer = `LogiNote-Setup-${version}.exe`;
+const installer = `TraderNote-Setup-${version}.exe`;
 const artifactNames = [installer, `${installer}.blockmap`, 'latest.yml'];
 const sha512 = data => createHash('sha512').update(data).digest('base64');
 let count = 0;

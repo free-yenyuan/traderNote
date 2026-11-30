@@ -1,5 +1,5 @@
 appId: com.loginote.pro
-productName: LogiNote
+productName: TraderNote
 artifactName: "${productName}-Setup-${version}.${ext}"
 directories:
   output: release
@@ -46,5 +46,5 @@ nsis:
   createStartMenuShortcut: true
 publish:
   provider: github
-  owner: GlimmerElve
-  repo: LogiNote-Chinese-version-
+  owner: free-yenyuan
+  repo: traderNote

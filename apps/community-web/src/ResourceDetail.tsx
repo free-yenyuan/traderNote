@@ -36,7 +36,7 @@ export function ResourceContent({id,standalone=false}:{id:string;standalone?:boo
     {!authored&&<p className="lead">{resource.summary}</p>}
     <div className="resource-facts"><span>{contentLabel}{resource.imageIds?.length?` · ${resource.imageIds.length} 张插图`:''}{resource.attachmentName?' · 1 条附件记录':''}</span><span className="resource-usage"><UsersRound size={16}/>{usage===null?'使用人数待接入':`${usage} 人加入学习`}{usage!==null&&<small>演示统计</small>}</span></div>
     <div className="resource-primary-actions" aria-label="资源操作"><Primary aria-pressed={learning} onClick={()=>patch({learning:learning?state.learning.filter(key=>key!==id):[...state.learning,id]})}>{learning&&<Check size={18}/>} {learning?'已加入 · 撤销':'加入我的学习'}</Primary><BookmarkButton id={id}/><ShareResourceAction id={id}/></div>
-    {learning&&<p className="meta resource-learning-note" role="status">已加入本机学习清单，尚未同步到 LogiNote 客户端。</p>}
+    {learning&&<p className="meta resource-learning-note" role="status">已加入本机学习清单，尚未同步到 TraderNote 客户端。</p>}
     <section className="resource-content" aria-label="资源内容"><h2>资源内容</h2>{content.outline.length>0&&<ol className="resource-outline">{content.outline.map(([title,summary],index)=><li key={title}><span>{index+1}</span><div><b>{title}</b><p>{summary}</p></div></li>)}</ol>}
       {!authored&&<h3 className="resource-preview-heading">正文预览</h3>}<div className="resource-text-body">{resource.bodyFormat==='markdown'?<ResourceBody body={displayedBody} imageIds={resource.imageIds}/>:<div className="user-body">{displayedBody||'作者还没有添加正文。'}</div>}</div>
       {truncated&&<LinkButton className="text-button resource-expand" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起正文':'展开剩余正文'}</LinkButton>}

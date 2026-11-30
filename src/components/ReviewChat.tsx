@@ -879,7 +879,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
       <header className="review-session-header">
         <div className="review-session-brand">
           <span className="review-session-brand-mark"><LogiNoteLogoMark /></span>
-          <strong>LogiNote</strong>
+          <strong>TraderNote</strong>
           <i aria-hidden="true" />
           <button type="button" onClick={() => void handleExitAndSave()} disabled={materialOpen.pending || isScoring || isTutorResponding || isSavingCognition}
             aria-label={isSavingCognition ? '正在保存复习' : exitSaveError ? '重试保存并退出复习' : '退出复习并保存'}

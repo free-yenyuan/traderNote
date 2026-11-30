@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="docs/assets/loginote-readme.svg" width="144" height="144" alt="LogiNote 世界树 Logo" />
+  <img src="docs/assets/tradernote-readme.svg" width="144" height="144" alt="TraderNote 世界树 Logo" />
 </p>
 
-<h1 align="center">LogiNote · 让理解生长为知识</h1>
+<h1 align="center">TraderNote · 让理解生长为知识</h1>
 
 <p align="center">
   <strong>本地优先的 AI 学习工作台 · Local-first Agentic Learning Workspace</strong>
 </p>
 
 <p align="center">
-  从一份学习计划出发，把教材、简测、复述与认知图谱，连成可持续的学习路径。
+  从一份学习或训练计划出发，把教材、视频、原图、简测、复述与认知图谱，连成可持续的学习与训练路径。
 </p>
 
 <p align="center">
-  <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases"><img src="https://img.shields.io/badge/Release-v1.1.2-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.2" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.2-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.2" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -23,25 +23,27 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases"><strong>下载 Windows 安装包</strong></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><strong>下载 Windows 安装包</strong></a>
   · <a href="#核心能力">功能介绍</a>
   · <a href="#技术栈与源码结构">开发文档</a>
-  · <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/issues">问题反馈</a>
+  · <a href="https://github.com/free-yenyuan/traderNote/issues">问题反馈</a>
   · <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 ---
 
-以本地笔记为基础，将学习规划、个性化教材、复述复盘、简测、个人认知图谱与模拟练习连接起来。LogiNote 希望帮助你看清「准备学什么、哪里还没理解、自己形成了哪些认识，以及能否把知识用于实际情境」。
+以本地笔记为基础，将学习规划、个性化教材、复述复盘、简测、个人认知图谱与模拟练习连接起来。TraderNote 希望帮助你看清「准备学什么、哪里还没理解、自己形成了哪些认识，以及能否把知识用于实际情境」。
+
+交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
 当前桌面版本：**1.1.2**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
 
 ## 快速开始
 
-1. 从本项目 [Releases](https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases) 获取 Windows 安装包，安装后打开 LogiNote。
+1. 从本项目 [Releases](https://github.com/free-yenyuan/traderNote/releases) 获取 Windows 安装包，安装后打开 TraderNote。
 2. 在设置中配置模型服务商、Base URL、API Key 和模型名称。基础笔记与本地数据管理不要求调用云端模型；AI 工作流需要可用的模型服务。
-3. 创建学习计划，设定个人周预算、本计划每日投入和学习日，再确认项目草图。
-4. 打开当天的叶子项目，生成学习任务，补全关联知识点，并按需准备教材与参考资料。
+3. 创建学习或训练计划，设定个人周预算、本计划每日投入和学习日，再确认项目草图。交易项目会使用训练目标、训练任务与复盘口径。
+4. 打开当天的叶子项目，生成学习或训练任务，补全关联知识点，并按需准备教材、视频字幕与参考图表。
 5. 在阅读、简测、复述、复习和场景练习之间循环，把发现的理解缺口继续带回笔记。
 
 支持 OpenAI 兼容接口（默认配置为 DeepSeek）、Anthropic Claude、Google Gemini 和 Ollama。请使用服务商实际接受的模型标识；配置 DeepSeek 或其他模型，不代表所有工作流都会自动联网搜索。
@@ -56,10 +58,26 @@
 - AI 规划可区分核心内容与后续扩展。「核心 20%」是一种优先级取舍方法，不是严格的节点或课时比例，也不保证学习 20% 就获得 80% 的效果。
 - 可选择联网补充课程结构和先修信息；联网失败与 STORM 研究的处理方式不同，规划支持降级继续，不应因可选搜索失败而完全阻断。
 
+### 交易训练：把交易项目组织成长期训练
+
+交易项目只切换叙事与练习产物，不改变项目树、排期、复习调度或掌握度状态机。非交易项目保持原学习结构。
+
+- 计划目标写成可观察的训练成果，例如识别适用条件、写出失效条件、说明何时不做，以及给出止损、仓位和盈亏比。
+- 训练页提示本页要留下的产物：判读规则卡、盘前交易计划、盘后复盘或案例判断。
+- 复述区提供盘前计划、盘后复盘、规则卡和案例判断模板；模板只作为写作脚手架，不替代用户自己的判断。
+- 规则卡沿用普通知识点笔记，继续使用双向链接、图谱、复习与学习记录，不新增品种、周期、市场状态等结构化字段。
+- 简测与反馈优先检查条件、触发、失效、风险和执行过程，不按单笔盈亏评价对错。
+- 不接实时行情、K 线终端、券商接口或交易日志；交易域识别是展示门控，不是交易能力认证。
+
+详细边界与后续阶段见 [交易员长期学习适配 P0 ChangeLog](docs/trader-learning-p0-changelog.md)。
+
 ### 个性化教材：从项目任务到可阅读内容
 
 - 根据项目目标、学习任务、知识点笔记和可用资料准备教材，保留章节与参考来源。
 - 资料可绑定项目；子项目可使用当前项目及逐级父项目绑定的本地资料，不默认混入兄弟项目或其他计划的资料。
+- 可绑定 YouTube / Bilibili 的公开字幕、视频页面或本地 `.srt` / `.vtt` / `.txt` 文字稿；点击「绑定视频」会立即下载公开字幕并保存为本地 `.md` 资料，原始视频 URL 作为来源保留，不只存一个链接。
+- 视频文字稿与教材原图都可进入参考片段；支持中英文图注（如 `图4-10`、`Figure 4-41`），配置视觉模型时会补充图片描述，没有描述时按来源图注匹配。
+- 只读取公开字幕，不使用登录 Cookie，不绕过受限字幕；没有公开字幕的视频需要先准备文字稿，本地视频暂不自动做音频转写。
 - 知识点、教材、用户复述、个人认知与参考资料分别管理，避免把教材示例当成用户真实任务或个人观点。
 - Agent 可查询生成状态、准备生成、继续任务、定向修订章节及停止教材任务；实际执行受当前工具权限、任务状态与确认范围约束。
 - 没有绑定资料时，不把全库搜索或资源统筹当作必经步骤；是否使用绑定链接或联网补缺，取决于本次生成配置。
@@ -133,6 +151,9 @@
 - 完善复盘结果、论证图草稿编辑和明确确认写入个人认知库的衔接，保留原始复述、分析报告与历史评分。
 - 保护外部版本更新和重命名时的未保存修改，修复右键菜单的 Escape 层级与小窗口边界。
 - 优化认知图谱拖动、画像指标分组及观察计数；同步本地语音和数学组件源码。
+- 交易项目切换训练叙事：训练计划、本页训练产物、复述模板、判读规则卡与过程反馈；非交易项目保持原样。
+- 视频教学纳入参考教材：绑定公开字幕时立即保存为本地文字稿，并保留原始视频来源。
+- 恢复教材英文图注与章节原图，训练页可在引用段落后显示来源图表。
 
 离线回归、源码构建及安装包启动检查不代表教学内容、论证语义准确率或所有设备上的体验已完成验收。
 
@@ -153,6 +174,7 @@
 - 笔记正文位于 `vault/notes/`，结构化元数据位于 `vault/metadata.json`。
 - 复习、画像、个人认知、Agent 会话与任务等个人状态位于 `user-state/`。
 - 上传原文件位于 `documents/`；资料清单、分块、索引及解析数据位于 `rag-index/`。
+- 绑定的公开视频只保存字幕文字稿与来源 URL；不保存登录 Cookie，也不下载受限字幕。
 - 桌面笔记向量等数据使用本地文件，例如 `note-embeddings.json`；浏览器回退的存储方式不能代表完整桌面存储。
 
 本地优先不等于所有 AI 功能离线。语音识别与向量检索可本地运行；选择远端模型时，该工作流所需的笔记片段、复述或参考材料会发送给你配置的服务商。联网检索也会发送查询主题。模型与搜索费用、数据处理规则取决于相应服务。
@@ -162,7 +184,7 @@
 ## 备份与换电脑
 
 1. 在「设置 → 本地数据与备份 → 打开目录」确认当前实际数据路径。
-2. 完全退出两台电脑上的 LogiNote，先备份目标电脑的已有数据。
+2. 完全退出两台电脑上的 TraderNote，先备份目标电脑的已有数据。
 3. 将旧电脑实际数据目录的**完整内容**复制到目标电脑实际使用的数据目录，而不是程序安装目录；不要多套一层文件夹。
 4. 打开目标电脑的软件，核对数据路径、笔记、资料清单与个人状态。
 
@@ -185,6 +207,7 @@
 - **界面**：React 19、TypeScript、Vite 6、Tailwind CSS 4。
 - **编辑**：MDXEditor / Lexical 富文本编辑，CodeMirror 源码与代码编辑；MDXEditor 不是 CodeMirror 内核。
 - **检索**：`@xenova/transformers`、ONNX Runtime、本地 `paraphrase-multilingual-MiniLM-L12-v2` 嵌入模型与文件索引。
+- **视频资料**：公开字幕通过 timedtext / InnerTube 只读解析，保存为本地文字稿后进入同一资料检索；不携带登录凭据。
 - **语音与数学**：SenseVoice / sherpa-onnx 本地语音识别，Python / SymPy 数学计算与本地资料解析。
 
 ```text
@@ -224,7 +247,7 @@ npm.cmd run electron
 npm.cmd run dev
 ```
 
-`dev` 会启动 Vite 开发服务器和桌面窗口：界面改动走 Vite HMR，不需要重编前端。`src/electron` 下的主进程或 preload 改动不会自动重建；需要时重新运行 `npm run dev`。运行前先关闭已打开的 LogiNote，避免单实例锁把新窗口当成重复实例。开发服务器只接受本机 `127.0.0.1:5173`，不会改变正式构建的加载路径；但不能用浏览器预览代替桌面 IPC 验证。
+`dev` 会启动 Vite 开发服务器和桌面窗口：界面改动走 Vite HMR，不需要重编前端。`src/electron` 下的主进程或 preload 改动不会自动重建；需要时重新运行 `npm run dev`。运行前先关闭已打开的 TraderNote，避免单实例锁把新窗口当成重复实例。开发服务器只接受本机 `127.0.0.1:5173`，不会改变正式构建的加载路径；但不能用浏览器预览代替桌面 IPC 验证。
 
 按所需能力准备额外依赖：
 
@@ -242,12 +265,12 @@ npm.cmd run dev
 在普通 PowerShell 中进入仓库根目录，执行：
 
 ```powershell
-npm.cmd run dist -- --output-dir "D:\LogiNoteBuildOutput"
+npm.cmd run dist -- --output-dir "D:\TraderNoteBuildOutput"
 ```
 
 该命令构建数学后端、预置 S2 包、正式前端和 Electron，再生成安装包；不执行安装、不上传。交付文件为：
 
-- `LogiNote-Setup-版本.exe`：用户手动安装与分发使用。
+- `TraderNote-Setup-版本.exe`：用户手动安装与分发使用。
 - 对应 `.exe.blockmap`：自动更新的差分块图。
 - `latest.yml`：自动更新的版本与校验信息。
 
@@ -260,7 +283,7 @@ npm.cmd run dist -- --output-dir "D:\LogiNoteBuildOutput"
 已安装程序的隔离启动检查：
 
 ```powershell
-node scripts/check-installed-startup.mjs "D:\安装目录\LogiNote.exe" "D:\LogiNoteBuildOutput"
+node scripts/check-installed-startup.mjs "D:\安装目录\TraderNote.exe" "D:\TraderNoteBuildOutput"
 ```
 
 此检查不运行安装器；它创建合成数据目录，验证实际应用的主页面、preload、数据根 IPC、正常退出和再次启动，不读取真实学习库、不调用云端模型。需要开发环境的 Playwright，可用 `LOGINOTE_PLAYWRIGHT_MODULES` 指定已有的 `node_modules` 目录。打包本身不依赖 Playwright。
@@ -280,6 +303,9 @@ npm.cmd run check:note-snapshot-isolation
 npm.cmd run check:mdx-editor-runtime
 npm.cmd run check:sidebar-projection
 npm.cmd run check:application-shutdown
+npm.cmd run check:textbook-web-content
+npm.cmd run check:progressive-materials
+npm.cmd run check:progressive-phase1
 npm.cmd run check:scene-pack-install
 npm.cmd run check:h5p
 npm.cmd run check:installer-build

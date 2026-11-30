@@ -47,7 +47,7 @@ export function EditProfile() {
       <div className="interest-input"><input aria-label="添加兴趣标签" placeholder="添加自己的兴趣…" maxLength={20} value={interest} onChange={e=>setInterest(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addInterest();}}}/><LinkButton disabled={!interest.trim()||profile.interests.length>=8} onClick={addInterest}>添加</LinkButton></div>
       <p className="meta">最多 8 个，点击已选标签可取消。</p>
     </fieldset>
-    <p className="meta">当前目标后续从 LogiNote 客户端读取，这里无需填写。</p>
+    <p className="meta">当前目标后续从 TraderNote 客户端读取，这里无需填写。</p>
     {notice && <p className="inline-status" role="status">{notice}</p>}
     <Primary type="submit" disabled={!profile.name.trim()||loading}>保存资料</Primary>
   </form>;

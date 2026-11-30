@@ -84,9 +84,9 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
 
   return (
     <aside className={`workspace-navigation ${isExpanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="全局功能导航">
-      <button className="workspace-brand app-no-drag" onClick={() => onSelectView('home')} aria-label="返回 LogiNote 首页">
+      <button className="workspace-brand app-no-drag" onClick={() => onSelectView('home')} aria-label="返回 TraderNote 首页">
         <span className="workspace-brand-mark" aria-hidden="true"><LogiNoteLogoMark /></span>
-        <span className="workspace-brand-name">LogiNote</span>
+        <span className="workspace-brand-name">TraderNote</span>
       </button>
       <button
         type="button"

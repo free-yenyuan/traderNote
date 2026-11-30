@@ -14,7 +14,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace LogiNote.ReadOnlySecurity
+namespace TraderNote.ReadOnlySecurity
 {
     public static class Integrity
     {
@@ -185,7 +185,7 @@ namespace LogiNote.ReadOnlySecurity
     } else {
         $requestedPaths = @($decodedPaths)
     }
-    $processRid = [LogiNote.ReadOnlySecurity.Integrity]::ProcessIntegrityRid()
+    $processRid = [TraderNote.ReadOnlySecurity.Integrity]::ProcessIntegrityRid()
     $fileReports = New-Object 'System.Collections.Generic.List[object]'
     foreach ($requestedPath in $requestedPaths) {
         if ($requestedPath -isnot [String] -or [String]::IsNullOrWhiteSpace($requestedPath)) {
@@ -197,7 +197,7 @@ namespace LogiNote.ReadOnlySecurity
             throw ('Input path is not absolute: ' + $requestedPath)
         }
         $absolutePath = [System.IO.Path]::GetFullPath($requestedPath)
-        $rid = [LogiNote.ReadOnlySecurity.Integrity]::FileIntegrityRid($absolutePath)
+        $rid = [TraderNote.ReadOnlySecurity.Integrity]::FileIntegrityRid($absolutePath)
         $fileReports.Add([PSCustomObject]@{ path = $absolutePath; integrityRid = $rid })
     }
     $report = [Ordered]@{ processIntegrityRid = $processRid; files = @($fileReports.ToArray()) }

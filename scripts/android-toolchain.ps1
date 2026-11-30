@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Workspace-local Android toolchain and debug APK build helper for LogiNote.
+  Workspace-local Android toolchain and debug APK build helper for TraderNote.
 .DESCRIPTION
   Does not install system software, modify persistent PATH, disable HTTPS checks,
   or automatically accept SDK licenses. All downloaded tools and Gradle caches

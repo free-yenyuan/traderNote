@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'app.loginote.mobile',
-  appName: 'LogiNote',
+  appName: 'TraderNote',
   webDir: 'dist',
   backgroundColor: '#f8f8f4',
   android: { backgroundColor: '#f8f8f4', allowMixedContent: false, minWebViewVersion: 100 },
