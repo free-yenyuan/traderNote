@@ -62,7 +62,8 @@ import { patchLearningReviewRecord } from '../services/textbook/reviewRecordStor
 import { ArgumentDocEmbed } from "../modules/argumentCanvas/components/ArgumentDocEmbed";
 import type { ArgDoc } from "../services/argumentDoc/types";
 import { basename, pathToFileUrl, detectLocalFileType } from "../services/localResource";
-import { openDocument } from "../services/documentRagClient";
+import { openDocument, uploadTranscriptDocument } from "../services/documentRagClient";
+import { readPublicTextbookUrl } from "../services/textbook/jobClient";
 import { KnowledgePreview } from "./KnowledgePreview";
 import type { NoteSaveState } from '../services/ui/saveFeedback';
 import { NoteReferenceIndexStatus } from './NoteReferenceIndexStatus';
@@ -255,7 +256,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
   const [isRecommending, setIsRecommending] = useState(false);
   const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
-  const [resources, setResources] = useState<ResourceItem[]>(note?.resources ?? []);
+  const [resources, setResources] = useState<ResourceItem[]>(note?.resources ?? []);
+  const [resourceUrlDraft, setResourceUrlDraft] = useState('');
+  const [preparingVideoLink, setPreparingVideoLink] = useState(false);
   const [showResourcePanel, setShowResourcePanel] = useState(false);
   const [resourceError, setResourceError] = useState<string | null>(null);
   const [resourceNotice, setResourceNotice] = useState<string | null>(null);
@@ -631,10 +634,45 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
   const showToast = (msg: string) => {
     if (!isActiveRef.current) return;
-    setToastMessage(msg);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastMessage(null), 4000);
-  };
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 4000);
+  };
+  const handleAddOnlineResource = async () => {
+    if (preparingVideoLink) return;
+    const activeNote = latestNoteRef.current;
+    const raw = resourceUrlDraft.trim();
+    let parsed: URL;
+    try { parsed = new URL(raw); } catch { showToast('请输入完整的 http(s) 视频或网页链接'); return; }
+    if (!activeNote || !isActiveRef.current || !['http:', 'https:'].includes(parsed.protocol)
+      || parsed.username || parsed.password) { showToast('只支持无账号凭据的公开链接'); return; }
+    const key = normalizeResourceUrl(parsed.href);
+    if (resourcesRef.current.some(item => normalizeResourceUrl(item.url) === key
+      || (item.sourceUrl && normalizeResourceUrl(item.sourceUrl) === key))) {
+      showToast('该链接已绑定在当前笔记中'); return;
+    }
+    const host = parsed.hostname;
+    const video = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu.test(host);
+    setPreparingVideoLink(true); setResourceError(null);
+    try {
+      const transcript = await readPublicTextbookUrl({ url: parsed.href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
+      const document = await uploadTranscriptDocument({ title: transcript.title || `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: parsed.href });
+      const item: ResourceItem = {
+        title: transcript.title || document.fileName, url: `loginote-document://${document.id}`, platform: '视频字幕',
+        kind: 'local', documentId: document.id, sourceUrl: parsed.href, fileType: 'text', collectionOrigin: 'user',
+      };
+      const next = [...resourcesRef.current, item];
+      resourcesRef.current = next; setResources(next);
+      const updated = { ...activeNote, content: latestContentRef.current, resources: next, updatedAt: new Date().toISOString() };
+      latestNoteRef.current = updated; onUpdateNote(updated);
+      setResourceUrlDraft('');
+      showToast('字幕已下载并入库，可作为参考教材');
+    } catch (error) {
+      setResourceError(error instanceof Error ? error.message : '字幕下载失败');
+    } finally {
+      setPreparingVideoLink(false);
+    }
+  };
   const headingResolved = (found: boolean) => {
     if (!found && headingRequest) showToast(`未找到章节「${headingRequest.heading}」，已打开笔记。`);
   };
@@ -1450,9 +1488,17 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                </div>
+
+                {note.noteType === 'project' && <div className="note-resource-link-add">
+                  <input value={resourceUrlDraft} onChange={event => setResourceUrlDraft(event.target.value)}
+                    onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void handleAddOnlineResource(); } }}
+                    aria-label="绑定视频或网页链接" placeholder="粘贴 YouTube/Bilibili 视频链接（需公开字幕）" />
+                  <button type="button" disabled={!resourceUrlDraft.trim() || preparingVideoLink}
+                    onClick={() => void handleAddOnlineResource()}>{preparingVideoLink ? '下载字幕…' : '绑定'}</button>
+                </div>}
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
                   {isRecommending && (
                     <div role="status" className="note-resource-notice">
                       <Loader2 className="w-4 h-4 animate-spin" />

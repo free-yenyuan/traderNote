@@ -14,6 +14,7 @@ type RagDocsApi = {
   processingContext?:()=>Promise<string>;
   chooseFiles: () => Promise<string[]>;
   upload: (filePaths: string[]) => Promise<{ ok: boolean; documents?: unknown[]; error?: string }>;
+  uploadText?: (input: { title: string; text: string; sourceUrl?: string }) => Promise<{ ok: boolean; documents?: unknown[]; error?: string }>;
   list: () => Promise<unknown[]>;
   setCategory?: (docId: string, category?: string) => Promise<void>;
   materialList: (scope: MaterialScope) => Promise<MaterialResult<MaterialDocumentSummary[]>>;
@@ -73,6 +74,16 @@ export async function uploadDocuments(filePaths: string[]): Promise<UploadedDocu
   const res = await api.upload(filePaths);
   if (!res.ok) throw new Error(res.error || '上传失败');
   return (res.documents || []) as UploadedDocument[];
+}
+/** Import a transcript fetched from a public video as a normal local material. */
+export async function uploadTranscriptDocument(input: { title: string; text: string; sourceUrl?: string }): Promise<UploadedDocument> {
+  const api = getApi();
+  if (!api?.uploadText) throw new Error('字幕入库接口不可用，请重启更新后的桌面应用');
+  const res = await api.uploadText(input);
+  if (!res.ok) throw new Error(res.error || '字幕入库失败');
+  const document = (res.documents || [])[0] as UploadedDocument | undefined;
+  if (!document) throw new Error('字幕入库后未返回资料');
+  return document;
 }
 
 /** 列出全部文档 */

@@ -26,12 +26,23 @@ import {
 } from '../src/services/planTimelineViewport';
 import { parseNoteMetadata } from '../src/services/storage';
 import { buildHomeFocusProject } from '../src/services/homepage/homepageViewModel';
+import { plannedPreparationDocuments, plannedPreparationLinks } from '../src/services/progressiveLearning/preparation';
 import {
   getTimelineAutoScrollDistance, getTimelineBlockWidth, getTimelineDayZoomScrollLeft,
   getTimelineGestureDays, getTimelinePointerOutline, packTimelineIntervals,
   PLAN_COMPOSER_ZOOM_STOPS, resizeTimelineWindow,
 } from '../src/services/planTimelineInteraction';
 
+const plannedTranscript = plannedPreparationDocuments([{ id: 'doc-video-caption', title: '视频字幕 · YouTube.md', indexable: true,
+  sourceUrl: 'https://www.youtube.com/watch?v=abc', resourceType: 'video' }]);
+assert.equal(plannedTranscript[0].sourceUrl, 'https://www.youtube.com/watch?v=abc');
+assert.equal(plannedTranscript[0].resourceType, 'video');
+const plannedVideo = plannedPreparationLinks([{ url: 'https://www.youtube.com/watch?v=abc', title: '视频 · YouTube', resourceType: 'video' }]);
+assert.equal(plannedVideo.length, 1);
+assert.equal(plannedVideo[0].resourceType, 'video');
+assert.equal(plannedVideo[0].kind, 'online');
+assert.equal(plannedPreparationLinks([{ url: 'https://example.org/course?token=secret', title: '私密链接', resourceType: 'video' }]).length, 0,
+  'planning-time video binding rejects credential-bearing URLs');
 assert.equal(PLAN_COMPOSER_ZOOM_STOPS[0], 8, 'composer should support a broader overview');
 assert.equal(PLAN_COMPOSER_ZOOM_STOPS.at(-1), 480, 'a day can expand to a readable task-card width');
 assert.ok(PLAN_COMPOSER_ZOOM_STOPS.every((value, index) => index === 0 || value > PLAN_COMPOSER_ZOOM_STOPS[index - 1]));

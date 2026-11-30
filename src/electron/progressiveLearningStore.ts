@@ -326,6 +326,13 @@ export class ProgressiveLearningStore {
             writingPolicy, ...(writingPolicy.domain === 'trading' ? { depthPolicy: 1 as const } : {}) },
           sourcePackets: structuredClone(input.sourcePackets || []),
         };
+      } else if (course.generation.status !== 'ready' && !course.sourcePackets?.length && input.sourcePackets?.length) {
+        // A reservation made before the user bound materials must pick them up
+        // on retry. Published pages keep their original source numbering.
+        validateProgressiveSources(input.sourcePackets);
+        course = { ...course, revision: course.revision + 1, updatedAt: new Date().toISOString(),
+          sourcePackets: structuredClone(input.sourcePackets) };
+        await this.save(course);
       }
       if (course.generation.status === 'ready') return { course: await this.snapshot(course), running: false } satisfies ProgressiveBeginReply;
       return this.acquire(course, owner);

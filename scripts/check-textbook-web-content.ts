@@ -5,13 +5,15 @@ import { gzipSync, deflateSync, brotliCompressSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { jsPDF } from 'jspdf';
 import { fetchTextbookPublicBody, readTextbookBoundBody, decodeTextbookBody, extractTextbookHtml,
-  extractTextbookTranscript, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
-import { extractPublicVideoData } from '../src/electron/textbookWebContent';
+  extractTextbookTranscript, resolveTextbookPublicTarget, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
+import { extractPublicVideoData, extractTextbookPageTitle, extractYouTubeCaptionTracks } from '../src/electron/textbookWebContent';
 import { textbookPublicUrl } from '../src/services/textbook/boundUrls';
 import type { TextbookBoundUrl } from '../src/services/textbook/webTypes';
 
 let checks = 0;
 function pass(label: string) { checks++; console.log(`PASS ${label}`); }
+assert.equal(extractTextbookPageTitle('<title>威科夫量价：回调与失效 - YouTube</title>'), '威科夫量价：回调与失效');
+assert.equal(extractTextbookPageTitle('<html><body>no title</body></html>'), undefined);
 const text = '心理账户是对金钱进行分类、记账和评估的心理过程。不同来源的金钱可能被分配到不同的账户，而其客观价值并没有改变。需要核对情境条件，并区分描述性观点与已经证实的因果结论。'.repeat(3);
 const html = `<article><h1>心理账户</h1><p>${text}</p><pre>if ready:\n    use_example()</pre></article>`;
 const resource: TextbookBoundUrl = { id: 'U1', title: '公开教学资料', url: 'https://example.org/read' };
@@ -37,6 +39,13 @@ for (const [encoding, bytes] of [['gzip', gzipSync(Buffer.from(html))], ['deflat
   const transport = wire(bytes, encoding); const response = await fetchTextbookPublicBody(resource.url, undefined, transport.deps);
   assert.equal(response.bytes.toString('utf8'), html); assert.equal(transport.count(), 1);
 }
+const fakeVideoDns = async () => [{ address: '198.18.0.12', family: 4 }];
+const proxyResolved = await resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal, fakeVideoDns as any);
+assert.equal(proxyResolved.pinned.address, '198.18.0.12');
+await assert.rejects(resolveTextbookPublicTarget('https://example.org/video', new AbortController().signal, fakeVideoDns as any), /内网|保留/u);
+await assert.rejects(resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal,
+  (async () => [{ address: '10.0.0.1', family: 4 }]) as any), /内网|保留/u);
+pass('代理 fake-IP 仅对已知视频站点放行，其他域名和真实内网仍拒绝');
 pass('生产下载器真实流式解压 gzip/deflate/br，仍不传 Cookie/Authorization');
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from('corrupt'), 'gzip').deps), /压缩正文损坏/u);
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from(html), 'gzip, br').deps), /压缩格式/u);
@@ -138,7 +147,26 @@ await assert.rejects(readTextbookBoundBody({ ...resource, resourceType: 'video' 
   privateTrackRequests++; return fetchTextbookPublicBody(url, signal, wire(Buffer.from(vtt), 'identity').deps);
 }), /内网/u);
 assert.equal(privateTrackRequests, 1); // Attempted guard, never a socket request to localhost.
-pass('公开 VideoObject.transcript 可读，只解析 JSON 不执行脚本，不把 description/订阅内容当文字稿');
+const youtubePage = `<title>测试视频 - YouTube</title><script>var ytInitialPlayerResponse = ${JSON.stringify({ captions: { playerCaptionsTracklistRenderer: { captionTracks: [
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=en&signature=public-sig&key=yt8', languageCode: 'en' },
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=zh-Hans&signature=public-sig&key=yt8', languageCode: 'zh-Hans' },
+] } } })};</script>`;
+const youtubeTracks = extractYouTubeCaptionTracks(youtubePage, 'https://www.youtube.com/watch?v=abc');
+assert.equal(youtubeTracks.length, 2);
+assert.equal(youtubeTracks[0].languageCode, 'zh-Hans');
+assert.match(youtubeTracks[0].url, /fmt=json3/u);
+assert.deepEqual(extractYouTubeCaptionTracks('<script>var x = 1;</script>', 'https://www.youtube.com/watch?v=abc'), []);
+assert.deepEqual(extractYouTubeCaptionTracks(youtubePage, 'https://example.org/video'), []);
+const youtubeResource = { ...resource, url: 'https://www.youtube.com/watch?v=abc', resourceType: 'video' };
+const youtubeRead = await readTextbookBoundBody(youtubeResource, undefined, async url => {
+  if (url === youtubeResource.url) return body(url, youtubePage);
+  assert.ok(url.includes('fmt=json3'));
+  return body(url, JSON.stringify({ events: [{ tStartMs: 0, dDurationMs: 2000, segs: [{ utf8: text }] }] }), 'application/json');
+});
+assert.equal(youtubeRead.format, 'transcript');
+assert.equal(youtubeRead.text, text);
+assert.equal(youtubeRead.title, '测试视频');
+pass('YouTube 公开 captionTracks 只取本页公开字幕并统一 JSON3；非 YouTube 页面不解析播放器响应，真实读取路径产出文字稿');
 
 const bili = { ...resource, url: 'https://www.bilibili.com/video/BV1234567890/?p=2', resourceType: 'video' };
 const biliCalls: string[] = [];
@@ -184,4 +212,7 @@ try {
   pass('真实技术文档、图书原文摘录、课程章节离线回放：主题导航类名和超长目录不会误拒绝正文');
 } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 assert.throws(() => textbookPublicUrl('https://example.org/a?auth_token=secret'));
+const signedCaption = 'https://www.youtube.com/api/timedtext?v=abc&signature=public-sig&key=yt8&expire=1796031282';
+assert.equal(textbookPublicUrl(signedCaption), signedCaption);
+assert.throws(() => textbookPublicUrl('https://www.youtube.com/watch?v=abc&signature=public-sig&key=yt8'));
 console.log(`textbook web content: ${checks} groups passed; injected transport/fixtures only, no live network or model`);

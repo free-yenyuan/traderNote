@@ -71,6 +71,23 @@ assert.equal(controller.getSnapshot().page!.body, prefix + suffix);
 assert.equal((await owner.load(note.id))!.firstPage!.body, prefix + suffix);
 controller.dispose();
 
+// A retry after the user binds materials must adopt them into the existing
+// reservation; otherwise the regenerated page still has zero source packets.
+const lateNote: NoteItem = { ...note, id: 'late-material-fixture', title: '订单流训练' };
+const lateStore = new ProgressiveLearningStore(root, { readTarget: async id => {
+  assert.equal(id, lateNote.id); return { note: lateNote, root: lateNote, isLeaf: true };
+} });
+const late = await lateStore.command({ op: 'begin', projectNoteId: lateNote.id, sourcePackets: [] }, 3) as ProgressiveBeginReply;
+await lateStore.command({ op: 'interrupt', lease: late.lease!, error: '等待资料' }, 3);
+const boundSource = { id: 'S1', kind: 'document' as const, title: '订单流讲义',
+  text: '订单流观察主动买卖与吸收，需结合市场环境和失效条件。', locator: 'doc-late@v1 / 第一章' };
+const resumed = await lateStore.command({ op: 'begin', projectNoteId: lateNote.id,
+  sourcePackets: [boundSource] }, 3) as ProgressiveBeginReply;
+assert.equal(resumed.course.sourcePackets?.length, 1);
+assert.equal(resumed.course.sourcePackets?.[0]?.title, '订单流讲义');
+assert.equal((await lateStore.command({ op: 'load', projectNoteId: lateNote.id }, 3) as ProgressiveCourse).sourcePackets?.[0]?.title, '订单流讲义');
+await lateStore.command({ op: 'interrupt', lease: resumed.lease!, error: '测试结束' }, 3);
+
 const payloads: any[] = [];
 const cache = new Map<string, string>();
 cache.set('loginote_llm_settings', JSON.stringify({ defaultProviderId: 'deepseek-default', workflowBinding: {}, providers: [{
@@ -102,8 +119,9 @@ try {
   (globalThis as any).window = previousWindow;
   (globalThis as any).localStorage = previousStorage;
 }
-const receipt = { status: 'passed', checks: 3, root, coverage: [
+const receipt = { status: 'passed', checks: 4, root, coverage: [
   'stop后立即继续会等待已abort旧run收尾，再沿同一request续写；并发重试只有一个新lease',
+  '绑定资料晚于课程预留时，重试会把资料补入原课程，不再永久显示未提供片段',
   '现有流式调用保留原工作流输出预算和temperature，不因request override改变行为',
   '渐进课程仅通过显式scoped options启用6500 token与0.3采样预算，并禁用整章JSON格式',
 ] };

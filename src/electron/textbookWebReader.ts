@@ -10,13 +10,14 @@ import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
 import { extractStructuredDocument } from './documentParsers';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import type { TextbookBoundUrl, TextbookWebPointer } from '../services/textbook/webTypes';
-import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookTranscript, extractPublicVideoData,
-  isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
+import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookPageTitle, extractTextbookTranscript, extractPublicVideoData,
+  extractYouTubeCaptionTracks, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
 import { extractTextbookImageLinks, extractTextbookMarkdownImages } from './textbookWebContent';
+import { fetchTranscript as fetchYouTubeTranscript } from 'youtube-transcript';
 export { extractTextbookHtml, extractTextbookTranscript, decodeTextbookBody } from './textbookWebContent';
 
 export interface PublicBody { bytes: Buffer; url: string; contentType: string }
-export interface ReadWebBody { text: string; finalUrl: string; contentType: string; format: TextbookWebPointer['format']; transcriptUrl?: string; contentKind?: HtmlContentKind; acquisition?: 'anonymous_browser' | 'provider_api'; images?: Array<{ url: string; alt: string }> }
+export interface ReadWebBody { text: string; title?: string; finalUrl: string; contentType: string; format: TextbookWebPointer['format']; transcriptUrl?: string; contentKind?: HtmlContentKind; acquisition?: 'anonymous_browser' | 'provider_api'; images?: Array<{ url: string; alt: string }> }
 export interface PublicFetchDependencies { resolve: typeof lookup; request: typeof http.request }
 const MAX_BYTES = 12_000_000;
 async function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -40,6 +41,20 @@ export function isTextbookPublicIp(address: string): boolean {
   return first >= 0x2000 && first <= 0x3fff && first !== 0x2002
     && !(first === 0x2001 && (second === 0 || second === 2 || second === 0xdb8 || (second >= 0x10 && second <= 0x2f)));
 }
+/** Clash-style TUN/proxy DNS commonly maps public video hosts to this
+ * benchmarking range. It is not a real destination; the local proxy routes
+ * by the original Host header. Only known public video hosts may use it. */
+function isVideoProxyFakeIp(address: string): boolean {
+  if (isIP(address) === 6) {
+    // Some Clash fake-IP DNS configurations also return this placeholder
+    // alongside 198.18.0.0/15; it is never used as the pinned IPv4 target.
+    return address === '2001::1' || address === '2001:0::1';
+  }
+  if (isIP(address) !== 4) return false;
+  const [a, b] = address.split('.').map(Number);
+  return a === 198 && (b === 18 || b === 19);
+}
+const VIDEO_PROXY_HOST = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu;
 /** Shared by direct downloads and the browser's pinned network gateway. */
 export async function resolveTextbookPublicTarget(raw: string, signal: AbortSignal, resolve = lookup) {
   signal.throwIfAborted(); const url = new URL(textbookPublicUrl(raw));
@@ -47,7 +62,9 @@ export async function resolveTextbookPublicTarget(raw: string, signal: AbortSign
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.localhost')) throw new Error('不读取本机或内网资源');
   const addresses = await abortable(resolve(host, { all: true, verbatim: true }), signal);
   signal.throwIfAborted();
-  if (!addresses.length || addresses.some(item => !isTextbookPublicIp(item.address))) throw new Error('资源域名指向内网、保留或不安全地址');
+  const allowProxyFakeIp = VIDEO_PROXY_HOST.test(host);
+  if (!addresses.length || addresses.some(item => !isTextbookPublicIp(item.address)
+    && !(allowProxyFakeIp && isVideoProxyFakeIp(item.address)))) throw new Error('资源域名指向内网、保留或不安全地址');
   return { url, addresses, pinned: addresses[0] };
 }
 export async function fetchTextbookPublicBody(raw: string, signal?: AbortSignal, dependencies?: PublicFetchDependencies): Promise<PublicBody> {
@@ -148,7 +165,8 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
   const published = extractPublicVideoData(html, pageUrl);
   if (published.transcript) return { text: published.transcript, transcriptUrl: pageUrl };
   let lastError: unknown;
-  const candidates = [...tracks, ...published.captions];
+  const candidates = [...tracks, ...published.captions,
+    ...extractYouTubeCaptionTracks(html, pageUrl).map(track => track.url)];
   if (!candidates.length) {
     try { candidates.push(...await bilibiliCaptionUrls(pageUrl, fetchBody, signal)); }
     catch (error) { signal.throwIfAborted(); lastError = error; }
@@ -161,6 +179,25 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
       return { text, transcriptUrl: body.url };
     } catch (error) { signal.throwIfAborted(); lastError = error; }
   }
+  // Some networks/proxies return an empty document from the signed timedtext
+  // URL. The public InnerTube caption adapter is a second, read-only path.
+  try {
+    const host = new URL(pageUrl).hostname;
+    if (/(?:^|\.)youtube\.com$/iu.test(host) || /(?:^|\.)youtu\.be$/iu.test(host)) {
+      const rows = await Promise.race([
+        fetchYouTubeTranscript(pageUrl),
+        new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+      ]);
+      const stamp = (ms: number) => {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        return `[${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}]`;
+      };
+      const text = rows.map(row => `${stamp(row.offset)} ${String(row.text || '').replace(/\s+/gu, ' ').trim()}`)
+        .filter(line => line.replace(/^\[\d{2}:\d{2}\]\s*/u, '').trim()).join('\n');
+      assertReadableText(text);
+      return { text, transcriptUrl: pageUrl };
+    }
+  } catch (error) { signal.throwIfAborted(); lastError = error; }
   if (lastError) throw lastError;
   throw new Error('视频未取得公开字幕/文字稿；标题、课程简介和目录不会作为视频内容证据');
 }
@@ -175,7 +212,7 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
   const pdfMagic = /^\s*%PDF-/u.test(prefix), htmlMagic = /^\s*(?:<!doctype html|<html\b)/iu.test(prefix);
   const declaredPdf = type === 'application/pdf' || extension === '.pdf';
   if (declaredPdf && !pdfMagic) throw new Error('资源未返回有效 PDF（可能是错误页或下载说明），未作为教材正文');
-  let text: string; let format: ReadWebBody['format']; let transcriptUrl: string | undefined; let contentKind: HtmlContentKind | undefined;
+  let text: string; let title: string | undefined; let format: ReadWebBody['format']; let transcriptUrl: string | undefined; let contentKind: HtmlContentKind | undefined;
   let images: ReadWebBody['images'];
   const fileType = pdfMagic ? 'pdf'
     : type.includes('presentationml') || extension === '.pptx' ? 'pptx'
@@ -194,6 +231,7 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
     text = extractTextbookTranscript(decode()); format = 'transcript';
   } else if (type.includes('html') || htmlMagic) {
     const raw = decode(), html = extractTextbookHtml(raw, false);
+    title = extractTextbookPageTitle(raw);
     const isVideo = isTextbookVideoPage(body.url, resource.resourceType)
       || (!html.hasArticle && (html.hasVideo || html.tracks.length > 0 || extractPublicVideoData(raw, body.url).hasVideo));
     if (isVideo) {
@@ -208,6 +246,6 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
     text = decode(); format = 'text'; images = extractTextbookMarkdownImages(text, body.url);
   } else throw new Error('该链接不是可读取的正文、PDF/PPTX/DOCX 或文字字幕，请下载为本地资料');
   abort.throwIfAborted(); assertReadableText(text);
-  return { text: text.trim(), format, finalUrl: body.url, contentType: body.contentType.slice(0, 200),
+  return { text: text.trim(), ...(title ? { title } : {}), format, finalUrl: body.url, contentType: body.contentType.slice(0, 200),
     ...(transcriptUrl ? { transcriptUrl } : {}), ...(contentKind ? { contentKind } : {}), ...(images?.length ? { images } : {}) };
 }

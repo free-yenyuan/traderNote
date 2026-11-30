@@ -604,7 +604,11 @@ class ProgressiveRuntime implements ProgressiveController {
     const manualSource = intent === 'expansion' ? activePage(loaded) : null;
     const focus = manualSource ? [manualSource.title, ...(scope?.text.trim() ? [scope.text.slice(0,400)] : [])].join('\n').slice(0,1400)
       : target ? [target.title,...target.objectives].join('\n').slice(0,1400) : undefined;
-    let sources = loaded && !intent ? loaded.sourcePackets : await this.deps.loadMaterials(this.input.note, this.input.allNotes, focus,signal);
+    // A source-less reservation from an earlier failed/empty preparation must
+    // not pin later retries to "model knowledge" after the user binds materials.
+    let sources = loaded && !intent && loaded.sourcePackets.length
+      ? loaded.sourcePackets
+      : await this.deps.loadMaterials(this.input.note, this.input.allNotes, focus,signal);
     if(intent==='auto'&&currentTarget&&target!==currentTarget){
       signal.throwIfAborted();
       const secondary=await this.deps.loadMaterials(this.input.note,this.input.allNotes,[currentTarget.title,...currentTarget.objectives].join('\n').slice(0,1400),signal);

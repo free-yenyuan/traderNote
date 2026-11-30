@@ -45,6 +45,10 @@ function imageFence(asset: ProgressiveSourceAsset, caption: string | undefined):
   return '```textbook-image\n' + JSON.stringify({ assetId: asset.id, caption: text }) + '\n```';
 }
 
+/** A figure number in the source caption is a grounded anchor even when no
+ * vision description is available. Generic Word alt text is not. */
+const GROUNDED_CAPTION=/(?:图|圖|figure|fig\.?|table|exhibit|chart|plate|scheme)\s*\d+|PDF\s*第\s*\d+\s*页原图/iu;
+
 /** Removing fences must not leave growing blank runs between retries. */
 function collapseBlankLines(text: string): string {
   const output: string[] = [];
@@ -93,7 +97,7 @@ const CUE = /(?:案例|图中|如图|下图|上图|走势|形态|K线|支撑|压
 
 function matchScore(asset: ProgressiveSourceAsset, context: string, blockText: string): { score: number; descriptionOverlap: number } {
   const blockTerms = new Set(progressiveMaterialTerms(blockText));
-  const descriptionTerms = progressiveMaterialTerms(asset.description || '');
+  const descriptionTerms = progressiveMaterialTerms(asset.description || asset.alt || '');
   let descriptionOverlap = 0;
   for (const term of descriptionTerms) if (blockTerms.has(term)) descriptionOverlap += Math.min(4, term.length);
   const contextTerms = progressiveMaterialTerms(context);
@@ -118,7 +122,7 @@ export function withSourceImages(body: string, packets: ProgressiveSourcePacket[
     .filter(asset => !seen.has(asset.id) && Boolean(seen.add(asset.id)));
   if (!assets.length) return body;
   const authorized = new Set(assets.map(asset => asset.id));
-  const describedAssets = assets.filter(asset => Boolean(asset.description?.trim()));
+  const describedAssets = assets.filter(asset => Boolean(asset.description?.trim()) || GROUNDED_CAPTION.test(asset.alt || ''));
   if (!describedAssets.length) return body;
   // A vision-capable model already saw the pixels and placed its own images.
   // Do not move them; only fill pages where the model produced no image.

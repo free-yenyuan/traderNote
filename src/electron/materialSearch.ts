@@ -32,7 +32,11 @@ export async function searchMaterialText(request:MaterialSearchRequest):Promise<
   }
   const anchored=candidates.some(row=>row.topicMatch)?candidates.filter(row=>row.topicMatch)
     :subjectAnchor?candidates.filter(row=>row.subjectMatch):candidates.filter(row=>row.focusHits.length>=3);
-  const scored=anchored.map(row=>{
+  // Cross-language or short queries may match only one or two useful terms.
+  // Keep the strict anchor pool when present, otherwise retain positive hits
+  // instead of turning a bounded, relevant excerpt into "no material".
+  const pool=anchored.length?anchored:candidates;
+  const scored=pool.map(row=>{
     const weight=(t:string)=>Math.log(1+document.blocks.length/(frequency.get(t)||1))*Math.min(4,t.length);
     const focusScore=row.focusHits.reduce((n,t)=>n+weight(t),0),subjectScore=row.subjectHits.reduce((n,t)=>n+weight(t),0);
     const headingTerms=focus.filter(t=>row.block.sectionPath.toLowerCase().includes(t)).length;

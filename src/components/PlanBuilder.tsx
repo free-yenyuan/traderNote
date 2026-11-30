@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useDialog, hasActiveDialog, isTextInput } from './useDialog';
-import { chooseDocumentFiles, uploadDocuments } from '../services/documentRagClient';
+import { chooseDocumentFiles, uploadDocuments, uploadTranscriptDocument } from '../services/documentRagClient';
+import { readPublicTextbookUrl } from '../services/textbook/jobClient';
 import './progressive/progressiveCourse.css';
 import { loadManualPlanDraft, loadConflictingManualPlanDraft, saveManualPlanDraft } from '../services/ui/manualPlanDraft';
 import { createUndoHistory, recordUndoHistory, moveUndoHistory, type UndoHistory } from '../services/ui/undoHistory';
@@ -421,6 +422,8 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [executionTasks, setExecutionTasks] = useState<PlanTaskBlueprint[]>(() => structuredClone(initialRoot?.tasks || []));
   const [draftMilestones, setDraftMilestones] = useState<PlanMilestone[]>(() => structuredClone(initialMeta?.milestones || []));
   const [generatedPlanMeta, setGeneratedPlanMeta] = useState<Partial<PlanMeta>>(() => structuredClone(initialMeta || {}));
+  const [preparationLinkDraft, setPreparationLinkDraft] = useState('');
+  const [preparingLink, setPreparingLink] = useState(false);
   const [uploadingMaterials, setUploadingMaterials] = useState(false);
   const [materialError, setMaterialError] = useState('');
   const addPlanningMaterials = async () => {
@@ -464,6 +467,31 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     // Typing a recognizable non-trading subject switches it back to learning.
     return !values.some(value => typeof value === 'string' && value.trim());
   }, [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
+  const addPreparationLink = async () => {
+    if (preparingLink) return;
+    const raw = preparationLinkDraft.trim();
+    let url: URL;
+    try { url = new URL(raw); } catch { setMaterialError('请输入完整的视频链接'); return; }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      setMaterialError('只支持无账号凭据的公开视频链接'); return;
+    }
+    const href = url.href, host = url.hostname;
+    const video = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu.test(host);
+    setPreparingLink(true); setMaterialError(null);
+    try {
+      const transcript = await readPublicTextbookUrl({ url: href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
+      const document = await uploadTranscriptDocument({ title: transcript.title || `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: href });
+      setGeneratedPlanMeta(previous => ({ ...previous,
+        preparationDocuments: [...(previous.preparationDocuments || []).filter(item => item.id !== document.id),
+          { id: document.id, title: transcript.title || document.fileName, indexable: document.indexable,
+            sourceUrl: href, ...(video ? { resourceType: 'video' as const } : {}) }] }));
+      setPreparationLinkDraft('');
+    } catch (error) {
+      setMaterialError(error instanceof Error ? error.message : '字幕下载失败');
+    } finally {
+      setPreparingLink(false);
+    }
+  };
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiInterrupted, setAiInterrupted] = useState(false);
@@ -1222,7 +1250,15 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         <section className="learning-preparation" aria-label="规划教材资料">
           <div className="learning-preparation-summary"><strong>{tradingPlan ? '已有交易资料（可选）' : '已有教材（可选）'}</strong><p>{tradingPlan ? '上传后随计划绑定到根项目，供各训练项目使用；其他公开资源会在保存计划后准备。' : '上传后随计划绑定到根项目，供各子项目使用；其他公开资源会在保存计划后准备。'}</p></div>
           <button type="button" disabled={uploadingMaterials || commitSaving} onClick={() => void addPlanningMaterials()}>{uploadingMaterials ? '正在入库…' : tradingPlan ? '上传交易资料' : '上传教材资料'}</button>
+          <div className="plan-preparation-link">
+            <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
+              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
+              placeholder="粘贴 YouTube/Bilibili 视频链接（需公开字幕）" aria-label="绑定视频链接" />
+            <button type="button" disabled={!preparationLinkDraft.trim() || preparingLink || commitSaving}
+              onClick={() => void addPreparationLink()}>{preparingLink ? '正在下载字幕…' : '绑定视频'}</button>
+          </div>
           {!!generatedPlanMeta.preparationDocuments?.length && <ul className="w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择${tradingPlan ? '交易资料' : '教材'}：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
+          {!!generatedPlanMeta.preparationLinks?.length && <ul className="plan-preparation-links">{generatedPlanMeta.preparationLinks.map(link => <li key={link.url}><span>{link.title}</span><button type="button" aria-label={`取消绑定：${link.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationLinks: previous.preparationLinks?.filter(item => item.url !== link.url) }))}>取消绑定</button></li>)}</ul>}
           {materialError && <p role="alert">{materialError}</p>}
         </section>
         {generatedPlanMeta.research && <details className="plan-scope-details">

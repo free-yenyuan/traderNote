@@ -164,6 +164,22 @@ export function extractTextbookHtml(html: string, requireBody = true): { text: s
   return { text, tracks, contentKind, hasVideo: nodes.some(node => tag(node) === 'video'), hasArticle: Boolean(article || named[0]), tables };
 }
 
+/** Human title from the public document head. Site-brand suffixes are removed;
+ * the body text and source URL remain the citation authority. */
+export function extractTextbookPageTitle(html: string): string | undefined {
+  const raw = /<title[^>]*>([\s\S]*?)<\/title>/iu.exec(html)?.[1];
+  if (!raw) return undefined;
+  try {
+    const title = extractTextbookHtml(`<article>${raw}</article>`, false).text
+      .replace(/\s+/gu, ' ').trim()
+      .replace(/\s*[-–|]\s*YouTube\s*$/iu, '')
+      .trim();
+    return title.length >= 2 ? title.slice(0, 200) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Only explicitly published VideoObject transcript/caption data, never arbitrary script execution. */
 export function extractPublicVideoData(html: string, pageUrl: string): { transcript?: string; captions: string[]; hasVideo: boolean } {
   const scripts = descendants(parse(html), true).filter(node => tag(node) === 'script' && attribute(node, 'type').toLowerCase() === 'application/ld+json');
@@ -195,6 +211,58 @@ export function extractPublicVideoData(html: string, pageUrl: string): { transcr
     }
   }
   return { captions, hasVideo: Boolean(video) };
+}
+
+/** Read only public caption tracks embedded in YouTube's player response.
+ * No account cookies, signature bypass or audio download. */
+export function extractYouTubeCaptionTracks(html: string, pageUrl: string): Array<{ url: string; languageCode?: string; kind?: string }> {
+  try {
+    const page = new URL(pageUrl);
+    if (!/(?:^|\.)youtube\.com$/iu.test(page.hostname) && !/(?:^|\.)youtu\.be$/iu.test(page.hostname)) return [];
+  } catch {
+    return [];
+  }
+  const marker = /ytInitialPlayerResponse\s*=\s*/u.exec(html)
+    || /"ytInitialPlayerResponse"\s*:\s*/u.exec(html);
+  if (!marker) return [];
+  const start = html.indexOf('{', marker.index + marker[0].length);
+  if (start < 0) return [];
+  let depth = 0, inString = false, escaped = false, end = -1;
+  for (let index = start; index < html.length; index++) {
+    const char = html[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') { inString = true; continue; }
+    if (char === '{') depth++;
+    else if (char === '}' && --depth === 0) { end = index + 1; break; }
+  }
+  if (end < 0) return [];
+  try {
+    const player = JSON.parse(html.slice(start, end)) as {
+      captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: Array<{ baseUrl?: unknown; languageCode?: unknown; kind?: unknown }> } };
+    };
+    const tracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+    if (!Array.isArray(tracks)) return [];
+    return tracks
+      .filter(track => track && typeof track.baseUrl === 'string')
+      .sort((a, b) => Number(/^zh/iu.test(String(b.languageCode || ''))) - Number(/^zh/iu.test(String(a.languageCode || ''))))
+      .slice(0, 3)
+      .flatMap(track => {
+        try {
+          const url = new URL(String(track.baseUrl), pageUrl);
+          url.searchParams.set('fmt', 'json3');
+          return [{ url: url.href,
+            ...(typeof track.languageCode === 'string' ? { languageCode: track.languageCode } : {}),
+            ...(typeof track.kind === 'string' ? { kind: track.kind } : {}) }];
+        } catch { return []; }
+      });
+  } catch {
+    return [];
+  }
 }
 
 export function extractTextbookTranscript(value: string): string {
