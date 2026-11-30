@@ -4,7 +4,8 @@ import { readLocalMaterialCatalog, readLocalMaterialPage, searchLocalMaterial } 
 import type { MaterialSearch, MaterialSearchRequest, MaterialReadRequest, MaterialExcerpt } from '../textbook/materialTypes';
 import { PDF_PAGE_IMAGE_INDEX } from '../textbook/localImages';
 import type { ProgressiveSourceAsset, ProgressiveSourcePacket } from './types';
-import { isMaterialFrontMatter, progressiveMaterialTerms, usableProgressiveSource } from './sourcePolicy';
+import { isMaterialFrontMatter, progressiveMaterialTerms, tradingMaterialQuery, usableProgressiveSource } from './sourcePolicy';
+import { isTradingProjectLike } from '../tradingDomain';
 import type { ProgressiveExistingConcept } from './conceptPolicy';
 
 interface Reader {
@@ -122,7 +123,8 @@ function progressiveExcerptGroups(excerpts:MaterialExcerpt[]):MaterialExcerpt[][
 /** Only bounded, versioned excerpts enter the renderer/model. Full-text search
  * reads parsed originals in the host, independently of chunk/embed readiness. */
 export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pageFocus?:string,signal?:AbortSignal,reader:Reader=defaults):Promise<ProgressiveSourcePacket[]>{
-  const query=(pageFocus||note.title).slice(0,2000);
+  const rawQuery=(pageFocus||note.title).slice(0,2000);
+  const query=isTradingProjectLike(note,notes)?tradingMaterialQuery(rawQuery):rawQuery;
   const terms=progressiveMaterialTerms(query+' '+note.title),owners=new Map(notes.map(item=>[item.id,item]));
   const score=(text:string)=>terms.reduce((n,t)=>n+(text.toLowerCase().includes(t)?Math.min(4,t.length):0),0);
   const bindings=projectDocumentBindings(note,notes).map(binding=>({...binding,
@@ -159,8 +161,34 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
     }
   }
   hits.sort((a,b)=>b.score-a.score);
+  // A bilingual/broad query may still miss a short English title. Bound
+  // materials must never become "unavailable" merely because keyword recall
+  // returned zero; take one bounded opening section per document instead.
+  if (!hits.length) {
+    for (const binding of bindings.slice(0, 4)) {
+      signal?.throwIfAborted();
+      try {
+        const catalog=await reader.catalog({allowedDocIds,docId:binding.documentId,offset:0,limit:100});
+        if(catalog.document.docId!==binding.documentId||catalog.document.parseStatus!=='ready'||!catalog.document.version)continue;
+        const section=catalog.sections.find(item=>!isMaterialFrontMatter(item.sectionPath||item.title));
+        if(section)hits.push({request:{allowedDocIds,docId:binding.documentId,version:catalog.document.version,
+          target:{kind:'section',sectionId:section.id},omitImageData:true},score:1,section:section.sectionPath||section.title});
+      } catch { signal?.throwIfAborted(); }
+    }
+  }
+  // One workbook can otherwise own every slot because its blocks mention the
+  // broad term more often. Interleave per document so each bound source is
+  // represented before a second section from the same document.
+  const byDoc=new Map<string,typeof hits>();
+  for(const hit of hits){const rows=byDoc.get(hit.request.docId)||[];rows.push(hit);byDoc.set(hit.request.docId,rows);}
+  const orderedHits:typeof hits=[];
+  for(let rank=0;orderedHits.length<hits.length;rank++){
+    let added=false;
+    for(const rows of byDoc.values())if(rank<rows.length){orderedHits.push(rows[rank]);added=true;}
+    if(!added)break;
+  }
   const packets:ProgressiveSourcePacket[]=[],seen=new Set<string>(),seenGroups=new Set<string>();let remaining=24_000;
-  for(const hit of hits){
+  for(const hit of orderedHits){
     signal?.throwIfAborted();if(remaining<256||packets.length>=10)break;
     try{
       let cursor:number|undefined=hit.request.cursor;
