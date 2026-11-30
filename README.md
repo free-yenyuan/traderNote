@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/loginote-readme.svg" width="144" height="144" alt="LogiNote 世界树 Logo" />
+  <img src="docs/assets/tradernote-readme.svg" width="144" height="144" alt="TraderNote 世界树 Logo" />
 </p>
 
-<h1 align="center">LogiNote · 让理解生长为知识</h1>
+<h1 align="center">TraderNote · 让理解生长为知识</h1>
 
 <p align="center">
   <strong>本地优先的 AI 学习工作台 · Local-first Agentic Learning Workspace</strong>
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases"><img src="https://img.shields.io/badge/Release-v1.1.2-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.2" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.2-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.2" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -23,16 +23,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases"><strong>下载 Windows 安装包</strong></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><strong>下载 Windows 安装包</strong></a>
   · <a href="#核心能力">功能介绍</a>
   · <a href="#技术栈与源码结构">开发文档</a>
-  · <a href="https://github.com/GlimmerElve/LogiNote-Chinese-version-/issues">问题反馈</a>
+  · <a href="https://github.com/free-yenyuan/traderNote/issues">问题反馈</a>
   · <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 ---
 
-以本地笔记为基础，将学习规划、个性化教材、复述复盘、简测、个人认知图谱与模拟练习连接起来。LogiNote 希望帮助你看清「准备学什么、哪里还没理解、自己形成了哪些认识，以及能否把知识用于实际情境」。
+以本地笔记为基础，将学习规划、个性化教材、复述复盘、简测、个人认知图谱与模拟练习连接起来。TraderNote 希望帮助你看清「准备学什么、哪里还没理解、自己形成了哪些认识，以及能否把知识用于实际情境」。
 
 交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
@@ -40,7 +40,7 @@
 
 ## 快速开始
 
-1. 从本项目 [Releases](https://github.com/GlimmerElve/LogiNote-Chinese-version-/releases) 获取 Windows 安装包，安装后打开 LogiNote。
+1. 从本项目 [Releases](https://github.com/free-yenyuan/traderNote/releases) 获取 Windows 安装包，安装后打开 TraderNote。
 2. 在设置中配置模型服务商、Base URL、API Key 和模型名称。基础笔记与本地数据管理不要求调用云端模型；AI 工作流需要可用的模型服务。
 3. 创建学习或训练计划，设定个人周预算、本计划每日投入和学习日，再确认项目草图。交易项目会使用训练目标、训练任务与复盘口径。
 4. 打开当天的叶子项目，生成学习或训练任务，补全关联知识点，并按需准备教材、视频字幕与参考图表。
@@ -184,7 +184,7 @@
 ## 备份与换电脑
 
 1. 在「设置 → 本地数据与备份 → 打开目录」确认当前实际数据路径。
-2. 完全退出两台电脑上的 LogiNote，先备份目标电脑的已有数据。
+2. 完全退出两台电脑上的 TraderNote，先备份目标电脑的已有数据。
 3. 将旧电脑实际数据目录的**完整内容**复制到目标电脑实际使用的数据目录，而不是程序安装目录；不要多套一层文件夹。
 4. 打开目标电脑的软件，核对数据路径、笔记、资料清单与个人状态。
 
@@ -247,7 +247,7 @@ npm.cmd run electron
 npm.cmd run dev
 ```
 
-`dev` 会启动 Vite 开发服务器和桌面窗口：界面改动走 Vite HMR，不需要重编前端。`src/electron` 下的主进程或 preload 改动不会自动重建；需要时重新运行 `npm run dev`。运行前先关闭已打开的 LogiNote，避免单实例锁把新窗口当成重复实例。开发服务器只接受本机 `127.0.0.1:5173`，不会改变正式构建的加载路径；但不能用浏览器预览代替桌面 IPC 验证。
+`dev` 会启动 Vite 开发服务器和桌面窗口：界面改动走 Vite HMR，不需要重编前端。`src/electron` 下的主进程或 preload 改动不会自动重建；需要时重新运行 `npm run dev`。运行前先关闭已打开的 TraderNote，避免单实例锁把新窗口当成重复实例。开发服务器只接受本机 `127.0.0.1:5173`，不会改变正式构建的加载路径；但不能用浏览器预览代替桌面 IPC 验证。
 
 按所需能力准备额外依赖：
 
@@ -265,12 +265,12 @@ npm.cmd run dev
 在普通 PowerShell 中进入仓库根目录，执行：
 
 ```powershell
-npm.cmd run dist -- --output-dir "D:\LogiNoteBuildOutput"
+npm.cmd run dist -- --output-dir "D:\TraderNoteBuildOutput"
 ```
 
 该命令构建数学后端、预置 S2 包、正式前端和 Electron，再生成安装包；不执行安装、不上传。交付文件为：
 
-- `LogiNote-Setup-版本.exe`：用户手动安装与分发使用。
+- `TraderNote-Setup-版本.exe`：用户手动安装与分发使用。
 - 对应 `.exe.blockmap`：自动更新的差分块图。
 - `latest.yml`：自动更新的版本与校验信息。
 
@@ -283,7 +283,7 @@ npm.cmd run dist -- --output-dir "D:\LogiNoteBuildOutput"
 已安装程序的隔离启动检查：
 
 ```powershell
-node scripts/check-installed-startup.mjs "D:\安装目录\LogiNote.exe" "D:\LogiNoteBuildOutput"
+node scripts/check-installed-startup.mjs "D:\安装目录\TraderNote.exe" "D:\TraderNoteBuildOutput"
 ```
 
 此检查不运行安装器；它创建合成数据目录，验证实际应用的主页面、preload、数据根 IPC、正常退出和再次启动，不读取真实学习库、不调用云端模型。需要开发环境的 Playwright，可用 `LOGINOTE_PLAYWRIGHT_MODULES` 指定已有的 `node_modules` 目录。打包本身不依赖 Playwright。

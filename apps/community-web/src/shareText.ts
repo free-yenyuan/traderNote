@@ -2,7 +2,7 @@ import {resourcePlainText} from './resourceText';
 
 /** Plain text survives pasting into chat apps that do not generate link previews. */
 export function formatShareText(title:string|undefined,url:string,body=''){
-  const name=(title?.trim()||resourcePlainText(body).split('\n').find(line=>line.trim())||'LogiNote 分享')
+  const name=(title?.trim()||resourcePlainText(body).split('\n').find(line=>line.trim())||'TraderNote 分享')
     .replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
   return `${name.length>160?name.slice(0,159)+'…':name}\n${url}`;
 }

@@ -18,7 +18,7 @@ import {
 } from "@mdxeditor/editor";
 
 /**
- * LogiNote 双链 `[[标题]]` 自定义 Lexical 节点。
+ * TraderNote 双链 `[[标题]]` 自定义 Lexical 节点。
  *
  * - 渲染：可点击高亮 span（decorate 返回 React 组件）。
  * - 导出：通过自定义 mdast handler 原样输出 `[[标题]]`，避免 `[` 被转义，

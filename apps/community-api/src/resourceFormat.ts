@@ -13,7 +13,7 @@ export type ResourceManifest={format:typeof RESOURCE_PACKAGE_FORMAT;version:1;ki
 export type ResourcePreview={format:'pdf'|'markdown'|'notes'|'plan'|'file'|'scene-pack'|'h5p';title:string;units:number;items:{id:string;title:string;parentId?:string;body?:string;minutes?:number}[];manifest?:ResourceManifest;scenePackage?:ScenePackageSummary};
 function check(value:unknown,message:string):asserts value{if(!value)throw new Error(message);}
 const record=(value:unknown):Record<string,unknown>=>{check(!!value&&typeof value==='object'&&!Array.isArray(value),'资源清单格式不正确。');return value as Record<string,unknown>;};
-function keys(value:Record<string,unknown>,allowed:string[]){check(Object.keys(value).every(key=>allowed.includes(key)),'资源包含未允许的字段，请通过 LogiNote 的分享入口重新导出。');}
+function keys(value:Record<string,unknown>,allowed:string[]){check(Object.keys(value).every(key=>allowed.includes(key)),'资源包含未允许的字段，请通过 TraderNote 的分享入口重新导出。');}
 function text(value:unknown,max=160){check(typeof value==='string'&&!!value.trim()&&value.length<=max&&!/[\u0000-\u001f\u007f]/.test(value),'资源文字格式不正确。');return value.trim();}
 function id(value:unknown){const result=text(value,100);check(/^[a-zA-Z0-9_-]+$/.test(result),'资源条目标识不正确。');return result;}
 function strings(value:unknown,max=50){check(Array.isArray(value)&&value.length<=max,'资源列表过长或格式不正确。');return value.map(item=>text(item,160));}
@@ -21,7 +21,7 @@ function safeBody(value:string){check(value.length<=500_000&&!value.includes('\0
 function hierarchy(items:{id:string;parentId?:string}[]){const map=new Map(items.map(item=>[item.id,item]));check(map.size===items.length,'资源条目标识重复。');for(const item of items){const visited=new Set([item.id]);let parent=item.parentId;while(parent){check(map.has(parent)&&!visited.has(parent),'资源目录包含缺失父级或循环。');visited.add(parent);parent=map.get(parent)!.parentId;}}}
 export function validateResourceManifest(value:unknown):ResourceManifest{
   const m=record(value);keys(m,['format','version','kind','title','contentVersion','license','notes','assets','plan']);
-  check(m.format===RESOURCE_PACKAGE_FORMAT&&m.version===1&&['notes','plan'].includes(String(m.kind)),'不是受支持的 LogiNote 标准资源包。');
+  check(m.format===RESOURCE_PACKAGE_FORMAT&&m.version===1&&['notes','plan'].includes(String(m.kind)),'不是受支持的 TraderNote 标准资源包。');
   check(Array.isArray(m.notes)&&m.notes.length<=100&&Array.isArray(m.assets)&&m.assets.length<=40&&Array.isArray(m.plan)&&m.plan.length<=200,'资源包条目超限。');
   const notes=m.notes.map(value=>{const n=record(value);keys(n,['id','title','noteType','file','parentId','links','externalLinks','tags']);const key=id(n.id);check(n.file===`notes/${key}.md`&&['project','knowledge'].includes(String(n.noteType)),'笔记文件或类型不正确。');return {id:key,title:text(n.title),noteType:n.noteType as PackageNote['noteType'],file:n.file as string,...(n.parentId?{parentId:id(n.parentId)}:{}),links:strings(n.links).map(id),externalLinks:strings(n.externalLinks),tags:strings(n.tags,12)};});
   hierarchy(notes);const noteIds=new Set(notes.map(note=>note.id));for(const note of notes)check(note.links.every(link=>noteIds.has(link)),'包内引用指向未包含的笔记。');

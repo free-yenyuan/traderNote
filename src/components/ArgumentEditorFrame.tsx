@@ -9,7 +9,7 @@ export function ArgumentEditorFrame({ rootRef, title, toolbar, panelToggle, canv
 }) {
   return <div ref={rootRef} className="argument-editor-workspace argument-canvas-scope argument-editor-frame">
     <header className="argument-editor-topbar" inert={busy}>
-      <div className="argument-editor-brand"><span>LogiNote · 论证结构</span><h1 title={title}>{title}</h1></div>
+      <div className="argument-editor-brand"><span>TraderNote · 论证结构</span><h1 title={title}>{title}</h1></div>
       <div className="argument-editor-tools">{toolbar}</div>
       {panelToggle}
     </header>

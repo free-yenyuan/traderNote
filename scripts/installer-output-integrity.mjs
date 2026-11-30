@@ -46,7 +46,7 @@ export async function assertInstallerOutputIntegrity(paths, { platform = process
   if (result.processIntegrityRid < 8192 || result.files.some(file => file.integrityRid < 8192)) {
     const error = new Error('Installer output is Low/Untrusted integrity and cannot be safely delivered as a normal Windows installer. '
       + 'Run packaging in a normal PowerShell window and use an ordinary directory outside the sandboxed repository, '
-      + 'for example: npm.cmd run dist -- --output-dir "D:\\LogiNoteBuildOutput". '
+      + 'for example: npm.cmd run dist -- --output-dir "D:\\TraderNoteBuildOutput". '
       + 'No permissions or security labels were changed.');
     error.code = 'INSTALLER_OUTPUT_LOW_INTEGRITY';
     throw error;

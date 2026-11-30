@@ -27,7 +27,7 @@ export function NoteBackupPanel({ notes, onRestore }: NoteBackupPanelProps) {
   const exportJson = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = `LogiNote_Vault_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.href = url; anchor.download = `TraderNote_Vault_Backup_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(anchor); anchor.click(); anchor.remove();
     // Keep the blob alive while Chromium starts the download.
     setTimeout(() => URL.revokeObjectURL(url), 30_000);

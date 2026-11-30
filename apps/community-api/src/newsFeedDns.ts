@@ -37,7 +37,7 @@ export async function resolveAliDns(hostname:string,options:NewsFeedFetchOptions
     const body=await new Promise<Buffer>((resolve,reject)=>{
       // URL/SNI/certificate verification use dns.alidns.com while the socket
       // lookup is pinned to its public bootstrap IP, avoiding system fake DNS.
-      const request=https.request(endpoint,{method:'GET',agent:false,family:4,signal,servername:'dns.alidns.com',lookup:(_host,options,callback)=>options.all?callback(null,[{address:ALIDNS_BOOTSTRAP,family:4}]):callback(null,ALIDNS_BOOTSTRAP,4),headers:{'Accept':'application/dns-json, application/json','Accept-Encoding':'identity','User-Agent':'LogiNote-Community-RSS/1.0'}},response=>{
+      const request=https.request(endpoint,{method:'GET',agent:false,family:4,signal,servername:'dns.alidns.com',lookup:(_host,options,callback)=>options.all?callback(null,[{address:ALIDNS_BOOTSTRAP,family:4}]):callback(null,ALIDNS_BOOTSTRAP,4),headers:{'Accept':'application/dns-json, application/json','Accept-Encoding':'identity','User-Agent':'TraderNote-Community-RSS/1.0'}},response=>{
         if(response.statusCode!==200){response.destroy();reject(failure());return;}
         if(response.headers['content-encoding']&&response.headers['content-encoding']!=='identity'||Number(response.headers['content-length'])>ALIDNS_RESPONSE_BYTES){response.destroy();reject(failure('feed_dns_size','DNS 响应过大或编码不受支持，已停止读取。'));return;}
         const chunks:Buffer[]=[];response.on('data',(chunk:Buffer)=>{received+=chunk.length;if(received>ALIDNS_RESPONSE_BYTES){response.destroy(failure('feed_dns_size','DNS 响应过大，已停止读取。'));return;}chunks.push(chunk);});response.on('end',()=>resolve(Buffer.concat(chunks)));response.on('error',reject);response.on('aborted',()=>reject(failure()));

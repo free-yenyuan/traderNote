@@ -1,12 +1,12 @@
 # 移动输入交互依据
 
-查证：2026-10-30。用于修正第一阶段原型：**长按按钮说话；点击编辑框打字；语音结束后可编辑、再保存。** 下文区分官方原则、成熟组件实践与 LogiNote 的产品选择；不表示已经接入手机录音或识别服务。
+查证：2026-10-30。用于修正第一阶段原型：**长按按钮说话；点击编辑框打字；语音结束后可编辑、再保存。** 下文区分官方原则、成熟组件实践与 TraderNote 的产品选择；不表示已经接入手机录音或识别服务。
 
 ## 1. 资料与采用方式
 
 - [Apple HIG：Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures)：熟悉的手势应保留预期含义，操作中提供及时反馈，核心任务保留替代输入。它没有规定语音按钮必须长按多少毫秒，也没有规定上滑一定代表取消。
 - [Android：Touch gestures](https://developer.android.com/develop/ui/views/touch-and-input/gestures)：遵循平台手势习惯，不让基础行为只能依靠触摸手势。卡片左右切换保留可点按钮；语音之外保留直接打字。
-- [Stream 官方语音组件](https://getstream.io/chat/docs/sdk/flutter/stream-chat-flutter/stream-voice-recording/)：展示按住录音、松手加入输入区、滑动取消、预览后发送等成熟流程。其锁定与取消方向不等于 LogiNote 的方向选择；只借鉴状态与反馈，不引入聊天 SDK。
+- [Stream 官方语音组件](https://getstream.io/chat/docs/sdk/flutter/stream-chat-flutter/stream-voice-recording/)：展示按住录音、松手加入输入区、滑动取消、预览后发送等成熟流程。其锁定与取消方向不等于 TraderNote 的方向选择；只借鉴状态与反馈，不引入聊天 SDK。
 - [W3C Pointer Events 3](https://www.w3.org/TR/pointerevents3/#the-pointercancel-event)：覆盖指针取消和捕获生命周期。原型应处理取消、捕获丢失和多点干扰，而非仅依赖一次 `pointerup`。录音按钮的手势范围不能抢占整页滚动或系统返回。
 - [Android：输入法显示](https://developer.android.com/develop/ui/views/touch-and-input/keyboard-input/visibility)及 [Apple：becomeFirstResponder](https://developer.apple.com/documentation/uikit/uiresponder/becomefirstresponder())：编辑控件取得输入焦点后由系统管理键盘；外接键盘、窗口焦点和平台状态会影响软键盘显示。点击真正的编辑框即可输入，不另做“打字”按钮或网页键盘。
 
@@ -24,7 +24,7 @@
 
 本次使用现有移动规则并查阅原始官方文档，没有自动安装外部 skill、SDK 或更改项目技术栈。
 
-## 3. LogiNote 的输入状态
+## 3. TraderNote 的输入状态
 
 这是项目决定，不是把聊天产品的全部复杂功能搬过来：
 

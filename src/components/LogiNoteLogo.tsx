@@ -6,7 +6,7 @@ interface LogiNoteLogoMarkProps {
 }
 
 /**
- * LogiNote 世界树标志。
+ * TraderNote 世界树标志。
  *
  * 使用单色遮罩让细密树冠、莫比乌斯环和根系在不同主题下自动继承
  * 当前文字颜色，同时保留高分辨率母版的自然轮廓。

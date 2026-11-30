@@ -106,7 +106,7 @@ export function fitFigureBounds(value: FigureSandboxBounds, window: BrowserWindo
   return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null;
 }
 
-/** Portable file stays sandboxed when opened outside LogiNote, including the MIT notice. */
+/** Portable file stays sandboxed when opened outside TraderNote, including the MIT notice. */
 export function portableFigureDocument(html: string): { html: string; license: string } {
   const inner = figureSandboxDocument(html);
   const escaped = inner.replace(/&/gu, '&amp;').replace(/"/gu, '&quot;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;');

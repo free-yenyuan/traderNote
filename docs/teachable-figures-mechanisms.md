@@ -1,6 +1,6 @@
 # Teachable Figures 教学机制适配
 
-本项目依据 [Teachable Figures SKILL.md](https://github.com/ywEdAi/teachable-figures/blob/049f476d6188a4cd568550de7196fa94c12f4a1a/SKILL.md)、`references/teaching-and-spec.md`、`references/verification.md` 和 `references/rendering-selection.md`，将教学设计要点改写为适用于 LogiNote 的按需提示。渲染器来源及许可证见 `src/electron/vendor/teachable/README.md`。
+本项目依据 [Teachable Figures SKILL.md](https://github.com/ywEdAi/teachable-figures/blob/049f476d6188a4cd568550de7196fa94c12f4a1a/SKILL.md)、`references/teaching-and-spec.md`、`references/verification.md` 和 `references/rendering-selection.md`，将教学设计要点改写为适用于 TraderNote 的按需提示。渲染器来源及许可证见 `src/electron/vendor/teachable/README.md`。
 
 ## 教学约定
 

@@ -309,7 +309,7 @@ export function FlowShadowWorkbench() {
 
   return <div className="flow-shadow-workbench">
     <a className="fs-skip" href="#fs-main">跳到试验内容</a>
-    <header className="fs-topbar"><a className="fs-brand" href="#fs-main"><span className="fs-brand-mark"><Layers3 size={20} aria-hidden="true" /></span>LogiNote <span className="fs-brand-divider" /> <span className="fs-lab-label">实验室</span></a>
+    <header className="fs-topbar"><a className="fs-brand" href="#fs-main"><span className="fs-brand-mark"><Layers3 size={20} aria-hidden="true" /></span>TraderNote <span className="fs-brand-divider" /> <span className="fs-lab-label">实验室</span></a>
       <div className="fs-top-actions"><span className="fs-local-pill"><span />纯本地 · 零写入</span><button type="button" className="fs-button" onClick={() => download(`flow-shadow-${record.input.attemptId.replace(/[^a-zA-Z0-9_-]/gu, '_')}.json`, record)}><ArrowDownToLine size={16} aria-hidden="true" />导出 ShadowRecord</button></div>
     </header>
     <main id="fs-main" className="fs-main">
@@ -406,7 +406,7 @@ export function FlowShadowWorkbench() {
           return <article key={attempt}><div><strong>{attempt}</strong><span>最新 r{entry.record.input.assessmentRevision} · {history.length} 个回放条目</span><small>{profileDay(entry.record.input.observedAt)}（上海） · {entry.record.input.task.id} · {entry.origin === 'synthetic' ? '合成示例' : '手动导入'}</small></div><button type="button" className="fs-icon-button" aria-label={`从模拟台账移除 ${attempt} 的全部修订`} onClick={() => { setLedger((current) => current.filter((item) => item.record.input.attemptId !== attempt)); setNotice(`已从模拟台账移除 ${attempt} 的全部修订。`); }}><X size={17} aria-hidden="true" /></button></article>;
         })}</div> : <div className="fs-empty"><Layers3 size={30} aria-hidden="true" /><h3>还没有模拟样本</h3><p>加入当前示例或手动回放结果，查看证据不足如何呈现。此操作仅影响本页内存。</p></div>}<details className="fs-details"><summary>查看完整台账（保留同修订冲突）</summary><pre>{json(ledger.map((entry) => ({ attemptId: entry.record.input.attemptId, revision: entry.record.input.assessmentRevision, observedAt: entry.record.input.observedAt, origin: entry.origin })))}</pre></details></section>
       </>}
-      <footer className="fs-page-footer"><span>LogiNote / Flow Shadow</span><span>{record.rubricVersion} · 非语义认证 · 未连接正式数据</span></footer>
+      <footer className="fs-page-footer"><span>TraderNote / Flow Shadow</span><span>{record.rubricVersion} · 非语义认证 · 未连接正式数据</span></footer>
     </main>
   </div>;
 }

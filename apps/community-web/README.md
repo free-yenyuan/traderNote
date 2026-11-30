@@ -1,4 +1,4 @@
-# LogiNote · 静默生长社区
+# TraderNote · 静默生长社区
 
 阶段 1 的独立网站交互原型，按 `design/community-website-concepts` 的整页、交互细节和本人主页 demo 实现。使用合成数据，不提供真实账号、上传、发布、私信或管理权限。
 

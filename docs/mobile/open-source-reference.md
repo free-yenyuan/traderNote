@@ -1,10 +1,10 @@
-# LogiNote 多端协同：开源与成熟项目参考
+# TraderNote 多端协同：开源与成熟项目参考
 
-核查日期：2026-10-30。仅引用项目官方文档、官方代码仓库与许可文件。本文件是技术选型依据，没有集成下列项目的运行时代码，也不表示 LogiNote 已实现云同步、端到端加密或移动 App 发布。
+核查日期：2026-10-30。仅引用项目官方文档、官方代码仓库与许可文件。本文件是技术选型依据，没有集成下列项目的运行时代码，也不表示 TraderNote 已实现云同步、端到端加密或移动 App 发布。
 
 ## 结论与推荐组合
 
-推荐先保留 LogiNote 的 Electron、React、TypeScript 与本地 Markdown 资料库，新增独立移动 UI，并把可共享的业务规则抽成核心模块。移动端候选采用 **React + Capacitor**；同步采用 **本地保存、增量拉取、操作队列上行、服务端版本校验** 的模型。产品分工仍由 LogiNote 的需求决定，不照搬参考项目的长文编辑器。
+推荐先保留 TraderNote 的 Electron、React、TypeScript 与本地 Markdown 资料库，新增独立移动 UI，并把可共享的业务规则抽成核心模块。移动端候选采用 **React + Capacitor**；同步采用 **本地保存、增量拉取、操作队列上行、服务端版本校验** 的模型。产品分工仍由 TraderNote 的需求决定，不照搬参考项目的长文编辑器。
 
 这套组合分别借鉴：
 
@@ -24,7 +24,7 @@ Joplin 明确采用 offline-first：先保存本地，再上传或下载笔记�
 
 当两处修改产生冲突时，Joplin 会保留本地内容的冲突副本，供用户比较和恢复。[冲突处理](https://joplinapp.org/help/apps/conflict/)
 
-### LogiNote 借鉴方式
+### TraderNote 借鉴方式
 
 - 把 `PrivateSyncEngine`、`PrivateSyncTransport`、`DesktopVaultAdapter`、`MobileCacheAdapter` 分开；同步器不直接操作 React 状态或 Markdown 文件。
 - 先落本地并标记“待上传”，收到服务器回执后再显示“云端已接收”；桌面应用事件后另有“桌面已归档”回执。
@@ -35,7 +35,7 @@ Joplin 明确采用 offline-first：先保存本地，再上传或下载笔记�
 
 Joplin 根目录默认为 **AGPL-3.0-or-later**，子目录有独立许可时以子目录为准。[根许可](https://github.com/laurent22/joplin/blob/dev/LICENSE)
 
-**Joplin Server 是独立的个人使用许可**，文本限制商业用途，不能仅因客户端开源就将其当作可直接用于 LogiNote 商业服务的通用后端。此阶段仅借鉴架构；如将来要复制源码或部署服务，需核对具体版本与对应许可。[Server 许可](https://github.com/laurent22/joplin/blob/dev/packages/server/LICENSE.md)
+**Joplin Server 是独立的个人使用许可**，文本限制商业用途，不能仅因客户端开源就将其当作可直接用于 TraderNote 商业服务的通用后端。此阶段仅借鉴架构；如将来要复制源码或部署服务，需核对具体版本与对应许可。[Server 许可](https://github.com/laurent22/joplin/blob/dev/packages/server/LICENSE.md)
 
 ## 2. Notesnook：共享核心、多端 UI 与隐私设计
 
@@ -47,7 +47,7 @@ Notesnook 的同步说明将本地优先与上传前加密结合：服务端搬�
 
 其同步服务端为 **AGPLv3**，基于 .NET，Docker 部署还包含 MongoDB、对象存储及多个服务。官方仓库仍标示 self-hosting alpha，并说明自托管暂无支持。[服务端仓库与部署](https://github.com/streetwriters/notesnook-sync-server)
 
-### LogiNote 借鉴方式
+### TraderNote 借鉴方式
 
 - 后续建议抽取 `packages/learning-core`、`packages/private-sync-contracts`、`packages/community-client`；桌面与移动端各自消费，不让手机加载桌面 `App.tsx`。
 - 共享的是来源 ID、简测协议、计划规则、数据校验、同步契约；桌面富文本、场景运行与本机 Python 语音识别不直接进入移动包。
@@ -66,14 +66,14 @@ Notesnook 的同步说明将本地优先与上传前加密结合：服务端搬�
 
 SiYuan 是本地优先知识工作区，提供 Android/iOS 客户端和独立数据仓库组件；主仓库为 **AGPL-3.0**。官方 FAQ 明确不支持直接通过第三方同步盘同步工作数据，否则可能损坏数据；与连接第三方云存储的应用功能不同。[官方仓库、架构与 FAQ](https://github.com/siyuan-note/siyuan)
 
-### LogiNote 借鉴方式
+### TraderNote 借鉴方式
 
 - 不把 `vault/`、`user-state/`、`rag-index/` 的目录镜像当成在线多端协同。
 - 保留 Markdown 为桌面资料来源；由桌面存储服务生成有版本的移动可读投影，不把索引文件、模型密钥或绝对路径发送到手机。
 - 手机回传复述、答题及计划操作，由桌面现有写入服务归档；同步器不得绕开本地文件锁和保存基线。
 - 数据导出、备份和同步是三种能力：备份可恢复历史，同步负责设备收敛，两者不能互相替代。
 
-不移植 SiYuan 的块编辑器、数据格式或 Go 内核；LogiNote 本阶段的移动端重点是阅读与短输入。
+不移植 SiYuan 的块编辑器、数据格式或 Go 内核；TraderNote 本阶段的移动端重点是阅读与短输入。
 
 ## 4. Capacitor：现有 React 工程的移动原生壳候选
 
@@ -81,7 +81,7 @@ SiYuan 是本地优先知识工作区，提供 Android/iOS 客户端和独立数
 
 Capacitor 支持使用 Web 技术构建 iOS、Android 和 PWA，可加入已有 Web 应用，通过插件或原生代码接平台能力；核心仓库为 **MIT**。[官方介绍](https://capacitorjs.com/)、[许可](https://github.com/ionic-team/capacitor/blob/main/LICENSE)
 
-### LogiNote 借鉴方式
+### TraderNote 借鉴方式
 
 - 先完成不依赖 Electron 的独立 React 移动入口，验证信息架构，再加入 Capacitor 原生工程。
 - 平台适配层统一提供录音、系统权限、键盘、安全区、文件存储和安全凭据；不把桌面 Python STT 的 localhost 地址带到手机。
@@ -104,7 +104,7 @@ RxDB 的复制协议允许后端使用自有 HTTP/GraphQL 服务，包含基于 
 
 **备选为窄范围自有同步器**：客户端使用 IndexedDB/SQLite 存阅读缓存、outbox 与 cursor，服务端提供批量 changes/operations API；协议借鉴 RxDB 的检查点与基线冲突模型。适合数据类型少、写入边界窄的第一版，但所有重试、重复投递、跨端竞态与迁移仍须自己测试。
 
-二者共用 LogiNote 的领域命令，不能让同步库决定“答过即掌握”“完成一个任务就重排所有计划”等业务含义。采用任一路径前，需用同一组用例比较复杂度与正确性，不凭演示决定。
+二者共用 TraderNote 的领域命令，不能让同步库决定“答过即掌握”“完成一个任务就重排所有计划”等业务含义。采用任一路径前，需用同一组用例比较复杂度与正确性，不凭演示决定。
 
 ### 进入正式开发前的验证门槛
 
@@ -120,7 +120,7 @@ RxDB 的复制协议允许后端使用自有 HTTP/GraphQL 服务，包含基于 
 
 PowerSync 客户端 SDK 为 **Apache-2.0**；服务端与 CLI 使用 **FSL**，官方将其称为 source-available。自托管 Open Edition 与商业版本的范围不同，不应统一标成完全开源或默认永久免费。[官方许可总览](https://powersync.com/legal/licensing-terms)、[开源与源码可用包](https://powersync.com/open-source)
 
-其客户端有上传队列，但上行仍须由开发者后端实现；后端负责幂等和冲突裁决。最简接法可能形成最后写入胜出，不能直接用于 LogiNote 计划版本、学习证据与认知记录。[官方写入冲突说明](https://github.com/powersync-ja/powersync-docs/blob/main/handling-writes/handling-update-conflicts.mdx)
+其客户端有上传队列，但上行仍须由开发者后端实现；后端负责幂等和冲突裁决。最简接法可能形成最后写入胜出，不能直接用于 TraderNote 计划版本、学习证据与认知记录。[官方写入冲突说明](https://github.com/powersync-ja/powersync-docs/blob/main/handling-writes/handling-update-conflicts.mdx)
 
 当私有云数据已成为稳定的关系型数据源、需要按用户选择性下发大量结构化记录，并愿意承担额外服务、运维与许可边界时，可以再评估 PowerSync。当前桌面 Markdown 为主、领域写入尚需整理，不建议第一阶段直接引入整套数据库复制服务。
 
@@ -128,7 +128,7 @@ PowerSync 客户端 SDK 为 **Apache-2.0**；服务端与 CLI 使用 **FSL**，�
 
 Yjs 是 MIT 的 CRDT 框架，提供共享类型和编辑器集成，网络传输与持久化可以分别接入。[官方仓库](https://github.com/yjs/yjs)、[官方文档](https://docs.yjs.dev/)
 
-LogiNote 当前移动范围不要求多人同时改同一篇长文，主要写入是新增活动和明确的计划命令，因此暂不引入整库 CRDT。未来只有确认“多人同时编辑同一文档/白板”场景后，再针对该对象引入 Yjs，并另设权限、历史、附件与版本迁移边界。自动合并文本不等于自动合并计划语义、题目评价或个人认知。
+TraderNote 当前移动范围不要求多人同时改同一篇长文，主要写入是新增活动和明确的计划命令，因此暂不引入整库 CRDT。未来只有确认“多人同时编辑同一文档/白板”场景后，再针对该对象引入 Yjs，并另设权限、历史、附件与版本迁移边界。自动合并文本不等于自动合并计划语义、题目评价或个人认知。
 
 ## 本阶段落实边界
 

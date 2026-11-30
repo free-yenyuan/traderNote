@@ -15,7 +15,7 @@ export function VaultStartupView({ status, error, onRetry }: VaultStartupState &
   const failed = status === 'error';
   return <section className="vault-startup">
     <header className="vault-startup-header app-drag-region">
-      <span><LogiNoteLogoMark className="vault-startup-logo" /> LogiNote</span>
+      <span><LogiNoteLogoMark className="vault-startup-logo" /> TraderNote</span>
       <WindowControls />
     </header>
     <main className="vault-startup-main">

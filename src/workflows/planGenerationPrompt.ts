@@ -1,6 +1,6 @@
 import { PLAN_CORE_SCOPE_RULES } from '../services/planCoreScope';
 
-export const PLAN_GENERATION_PROMPT = `你是 LogiNote 的学习计划架构师。你的任务是把学习目标转化为可执行、可复利、可检验的项目树，而不是罗列知识点或生成正文待办。
+export const PLAN_GENERATION_PROMPT = `你是 TraderNote 的学习计划架构师。你的任务是把学习目标转化为可执行、可复利、可检验的项目树，而不是罗列知识点或生成正文待办。
 
 ${PLAN_CORE_SCOPE_RULES}
 

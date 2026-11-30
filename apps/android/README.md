@@ -1,4 +1,4 @@
-# LogiNote Android
+# TraderNote Android
 
 Android 首版工程，复用已确认的手机与平板界面。应用 ID 为 `app.loginote.mobile`，版本 `0.1.0`，最低 Android 7 / API 24，需 Android System WebView / Chrome 100+，编译与目标 API 36。Capacitor、Android 运行时及 CLI 固定为 8.6.0；依赖使用独立 lockfile，不更改桌面端依赖。
 
