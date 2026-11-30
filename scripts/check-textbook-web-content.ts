@@ -5,7 +5,7 @@ import { gzipSync, deflateSync, brotliCompressSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { jsPDF } from 'jspdf';
 import { fetchTextbookPublicBody, readTextbookBoundBody, decodeTextbookBody, extractTextbookHtml,
-  extractTextbookTranscript, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
+  extractTextbookTranscript, resolveTextbookPublicTarget, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
 import { extractPublicVideoData, extractYouTubeCaptionTracks } from '../src/electron/textbookWebContent';
 import { textbookPublicUrl } from '../src/services/textbook/boundUrls';
 import type { TextbookBoundUrl } from '../src/services/textbook/webTypes';
@@ -37,6 +37,13 @@ for (const [encoding, bytes] of [['gzip', gzipSync(Buffer.from(html))], ['deflat
   const transport = wire(bytes, encoding); const response = await fetchTextbookPublicBody(resource.url, undefined, transport.deps);
   assert.equal(response.bytes.toString('utf8'), html); assert.equal(transport.count(), 1);
 }
+const fakeVideoDns = async () => [{ address: '198.18.0.12', family: 4 }];
+const proxyResolved = await resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal, fakeVideoDns as any);
+assert.equal(proxyResolved.pinned.address, '198.18.0.12');
+await assert.rejects(resolveTextbookPublicTarget('https://example.org/video', new AbortController().signal, fakeVideoDns as any), /内网|保留/u);
+await assert.rejects(resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal,
+  (async () => [{ address: '10.0.0.1', family: 4 }]) as any), /内网|保留/u);
+pass('代理 fake-IP 仅对已知视频站点放行，其他域名和真实内网仍拒绝');
 pass('生产下载器真实流式解压 gzip/deflate/br，仍不传 Cookie/Authorization');
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from('corrupt'), 'gzip').deps), /压缩正文损坏/u);
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from(html), 'gzip, br').deps), /压缩格式/u);
@@ -139,8 +146,8 @@ await assert.rejects(readTextbookBoundBody({ ...resource, resourceType: 'video' 
 }), /内网/u);
 assert.equal(privateTrackRequests, 1); // Attempted guard, never a socket request to localhost.
 const youtubePage = `<script>var ytInitialPlayerResponse = ${JSON.stringify({ captions: { playerCaptionsTracklistRenderer: { captionTracks: [
-  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=en', languageCode: 'en' },
-  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=zh-Hans', languageCode: 'zh-Hans' },
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=en&signature=public-sig&key=yt8', languageCode: 'en' },
+  { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=zh-Hans&signature=public-sig&key=yt8', languageCode: 'zh-Hans' },
 ] } } })};</script>`;
 const youtubeTracks = extractYouTubeCaptionTracks(youtubePage, 'https://www.youtube.com/watch?v=abc');
 assert.equal(youtubeTracks.length, 2);
@@ -202,4 +209,7 @@ try {
   pass('真实技术文档、图书原文摘录、课程章节离线回放：主题导航类名和超长目录不会误拒绝正文');
 } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 assert.throws(() => textbookPublicUrl('https://example.org/a?auth_token=secret'));
+const signedCaption = 'https://www.youtube.com/api/timedtext?v=abc&signature=public-sig&key=yt8&expire=1796031282';
+assert.equal(textbookPublicUrl(signedCaption), signedCaption);
+assert.throws(() => textbookPublicUrl('https://www.youtube.com/watch?v=abc&signature=public-sig&key=yt8'));
 console.log(`textbook web content: ${checks} groups passed; injected transport/fixtures only, no live network or model`);

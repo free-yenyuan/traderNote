@@ -13,6 +13,7 @@ import type { TextbookBoundUrl, TextbookWebPointer } from '../services/textbook/
 import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookTranscript, extractPublicVideoData,
   extractYouTubeCaptionTracks, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
 import { extractTextbookImageLinks, extractTextbookMarkdownImages } from './textbookWebContent';
+import { fetchTranscript as fetchYouTubeTranscript } from 'youtube-transcript';
 export { extractTextbookHtml, extractTextbookTranscript, decodeTextbookBody } from './textbookWebContent';
 
 export interface PublicBody { bytes: Buffer; url: string; contentType: string }
@@ -40,6 +41,20 @@ export function isTextbookPublicIp(address: string): boolean {
   return first >= 0x2000 && first <= 0x3fff && first !== 0x2002
     && !(first === 0x2001 && (second === 0 || second === 2 || second === 0xdb8 || (second >= 0x10 && second <= 0x2f)));
 }
+/** Clash-style TUN/proxy DNS commonly maps public video hosts to this
+ * benchmarking range. It is not a real destination; the local proxy routes
+ * by the original Host header. Only known public video hosts may use it. */
+function isVideoProxyFakeIp(address: string): boolean {
+  if (isIP(address) === 6) {
+    // Some Clash fake-IP DNS configurations also return this placeholder
+    // alongside 198.18.0.0/15; it is never used as the pinned IPv4 target.
+    return address === '2001::1' || address === '2001:0::1';
+  }
+  if (isIP(address) !== 4) return false;
+  const [a, b] = address.split('.').map(Number);
+  return a === 198 && (b === 18 || b === 19);
+}
+const VIDEO_PROXY_HOST = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu;
 /** Shared by direct downloads and the browser's pinned network gateway. */
 export async function resolveTextbookPublicTarget(raw: string, signal: AbortSignal, resolve = lookup) {
   signal.throwIfAborted(); const url = new URL(textbookPublicUrl(raw));
@@ -47,7 +62,9 @@ export async function resolveTextbookPublicTarget(raw: string, signal: AbortSign
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.localhost')) throw new Error('不读取本机或内网资源');
   const addresses = await abortable(resolve(host, { all: true, verbatim: true }), signal);
   signal.throwIfAborted();
-  if (!addresses.length || addresses.some(item => !isTextbookPublicIp(item.address))) throw new Error('资源域名指向内网、保留或不安全地址');
+  const allowProxyFakeIp = VIDEO_PROXY_HOST.test(host);
+  if (!addresses.length || addresses.some(item => !isTextbookPublicIp(item.address)
+    && !(allowProxyFakeIp && isVideoProxyFakeIp(item.address)))) throw new Error('资源域名指向内网、保留或不安全地址');
   return { url, addresses, pinned: addresses[0] };
 }
 export async function fetchTextbookPublicBody(raw: string, signal?: AbortSignal, dependencies?: PublicFetchDependencies): Promise<PublicBody> {
@@ -162,6 +179,25 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
       return { text, transcriptUrl: body.url };
     } catch (error) { signal.throwIfAborted(); lastError = error; }
   }
+  // Some networks/proxies return an empty document from the signed timedtext
+  // URL. The public InnerTube caption adapter is a second, read-only path.
+  try {
+    const host = new URL(pageUrl).hostname;
+    if (/(?:^|\.)youtube\.com$/iu.test(host) || /(?:^|\.)youtu\.be$/iu.test(host)) {
+      const rows = await Promise.race([
+        fetchYouTubeTranscript(pageUrl),
+        new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+      ]);
+      const stamp = (ms: number) => {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        return `[${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}]`;
+      };
+      const text = rows.map(row => `${stamp(row.offset)} ${String(row.text || '').replace(/\s+/gu, ' ').trim()}`)
+        .filter(line => line.replace(/^\[\d{2}:\d{2}\]\s*/u, '').trim()).join('\n');
+      assertReadableText(text);
+      return { text, transcriptUrl: pageUrl };
+    }
+  } catch (error) { signal.throwIfAborted(); lastError = error; }
   if (lastError) throw lastError;
   throw new Error('视频未取得公开字幕/文字稿；标题、课程简介和目录不会作为视频内容证据');
 }
