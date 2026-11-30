@@ -13,7 +13,9 @@ function apply(payload: unknown) {
   if (!payload || typeof payload !== 'object') return;
   const value = payload as UpdaterState;
   if (!['idle', 'checking', 'available', 'downloading', 'downloaded', 'up-to-date', 'error'].includes(value.state)) return;
-  status = value;
+  // download-progress events do not repeat the version. Keep the one from
+  // update-available so the red dot and top notice stay visible while downloading.
+  status = value.state === 'downloading' && !value.version ? { ...value, version: status.version } : value;
   notify();
 }
 
