@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import type { SyncStatus, ViewMode } from '../types';
 import {
   BookOpen,
@@ -17,6 +17,7 @@ import {
 import { WindowControls } from './WindowControls';
 import { LogiNoteLogoMark } from './LogiNoteLogo';
 import { CommunityEntry } from './CommunityEntry';
+import { getUpdaterState, hasUpdateNotice, subscribeUpdaterState } from '../services/updaterStatus';
 
 interface WorkspaceNavigationProps {
   currentView: ViewMode;
@@ -59,6 +60,9 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
       return false;
     }
   });
+
+  const updaterState = useSyncExternalStore(subscribeUpdaterState, getUpdaterState, getUpdaterState);
+  const settingsHasUpdate = hasUpdateNotice(updaterState);
 
   const toggleExpanded = () => {
     setIsExpanded((expanded) => {
@@ -128,11 +132,11 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
         </button>
         <button
           type="button"
-          className={`workspace-nav-item${currentView === 'settings' ? ' is-active' : ''}`}
+          className={`workspace-nav-item${currentView === 'settings' ? ' is-active' : ''}${settingsHasUpdate ? ' has-update' : ''}`}
           onClick={() => onSelectView('settings')}
           aria-current={currentView === 'settings' ? 'page' : undefined}
-          aria-label="设置"
-          title="设置"
+          aria-label={settingsHasUpdate ? '设置（有新版本）' : '设置'}
+          title={settingsHasUpdate ? '设置：有新版本可更新' : '设置'}
         >
           <Settings className="workspace-nav-icon" />
           <span>设置</span>

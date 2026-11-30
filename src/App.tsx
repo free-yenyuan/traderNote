@@ -23,6 +23,7 @@ import {
   parseNoteMetadata, recalculateBacklinks
 } from "./services/storage";
 import { WorkspaceNavigation, WorkspaceTopbar } from "./components/Header";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { FocusShellHeader } from "./components/FocusShellHeader";
 import { Sidebar, type SidebarTreeSnapshot } from "./components/Sidebar";
 import { lazyFeature } from './components/lazyFeature';
@@ -3755,6 +3756,7 @@ export default function App() {
         : shellPolicy.shell === 'focus' && currentView !== 'flow' && currentView !== 'review'
           ? React.createElement(FocusShellHeader, { title: focusShellTitle, context: focusShellContext })
           : null,
+      React.createElement(UpdateNotice),
       React.createElement(NoteSaveRecovery, { state: noteSaveState, onRetry: retryNoteSave,
         error: noteSaveError, recovering: recoveringNoteDrafts, notice: noteRecoveryNotice, onDismissNotice: () => setNoteRecoveryNotice(''),
         onRecoverDrafts: currentView === 'editor' && !flowResult && /(其他位置|其他窗口|基线|已变化|已存在|重新载入|冲突)/u.test(noteSaveError) ? recoverNoteDrafts : undefined,

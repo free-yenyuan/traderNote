@@ -403,6 +403,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   updater: {
     getVersion: () => ipcRenderer.invoke('updater:get-version'),
+    getStatus: () => ipcRenderer.invoke('updater:get-status'),
     check: () => ipcRenderer.invoke('updater:check'),
     download: () => ipcRenderer.invoke('updater:download'),
     quitAndInstall: () => ipcRenderer.invoke('updater:quit-and-install'),

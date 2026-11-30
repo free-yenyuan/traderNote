@@ -9,7 +9,7 @@ import { AgentExecutionSettings } from './AgentExecutionSettings';
 import { LearningCapacitySettings } from './LearningCapacitySettings';
 import { RESOURCE_FORMAT_PREFERENCES, normalizeResourceFormatPreference } from '../services/resourceCuration';
 import {
-  Settings, Type, Database, Download, ShieldCheck, RefreshCw, Folder,
+  Settings, Type, Database, ShieldCheck, RefreshCw, Folder,
   HardDrive, AlertTriangle, Trash2, GlobeLock, ExternalLink, Bot, ListChecks, X, Gauge, ArrowLeft,
 } from "lucide-react";
 
@@ -53,6 +53,7 @@ type SettingsElectronApi = {
   };
   updater?: {
     getVersion(): Promise<string>;
+    getStatus?(): Promise<unknown>;
     check(): Promise<{ ok: boolean; message?: string }>;
     download(): Promise<{ ok: boolean; message?: string }>;
     quitAndInstall(): void | Promise<void>;
@@ -269,10 +270,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
   useEffect(() => {
     const updater = getSettingsApi()?.updater;
     if (!updater) return;
-    void updater.getVersion().then((version) => { if (mounted.current) setAppVersion(version); }).catch(() => {});
-    return updater.onStatus((payload) => {
+    const apply = (payload: unknown) => {
       if (mounted.current && payload && typeof payload === 'object' && 'state' in payload) setUpdaterStatus(payload as UpdaterStatusState);
-    });
+    };
+    void updater.getVersion().then((version) => { if (mounted.current) setAppVersion(version); }).catch(() => {});
+    void updater.getStatus?.().then(apply).catch(() => {});
+    return updater.onStatus(apply);
   }, []);
 
   const handleChooseStorageFolder = async (origin?: HTMLButtonElement) => {
@@ -409,7 +412,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
       installOperation.current = false;
       if (mounted.current) {
         setInstalling(false);
-        setInstallError(errorText(error, '重启安装失败，请重试'));
+        setInstallError(errorText(error, '重启更新失败，请重试'));
       }
     }
   };
@@ -417,10 +420,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
   const updaterStatusText = (() => {
     switch (updaterStatus.state) {
       case 'checking': return '正在检查更新…';
-      case 'available': return `发现新版本 ${updaterStatus.version || ''}`;
+      case 'available': return `发现新版本 ${updaterStatus.version || ''}，正在后台下载…`;
       case 'up-to-date': return '已是最新版本';
-      case 'downloading': return `正在下载 ${Math.round(updaterStatus.percent || 0)}%`;
-      case 'downloaded': return '更新已下载，重启安装后生效；请先保存正在编辑的内容。';
+      case 'downloading': return `正在后台下载 ${Math.round(updaterStatus.percent || 0)}%，无需操作`;
+      case 'downloaded': return `新版本 ${updaterStatus.version || ''} 已准备好，重启后自动生效，无需重新安装；请先保存正在编辑的内容。`;
       case 'error': return updaterStatus.message || '更新出错，请重试';
       default: return updaterStatus.message || (desktopUpdater ? (appVersion ? `当前版本 v${appVersion}` : '可检查是否有新版本') : '请在桌面版中检查软件更新');
     }
@@ -609,11 +612,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
         <section className={cardClass} aria-labelledby="settings-updater-title" aria-busy={updatePending}>
           <h2 id="settings-updater-title" className={headingClass}><RefreshCw className="w-4 h-4 text-[var(--ln-accent)]" />软件更新</h2>
           <p role={updaterStatus.state === 'error' ? 'alert' : 'status'} className={`text-xs leading-relaxed ${updaterStatus.state === 'error' ? 'text-[var(--ln-danger)]' : ''}`}>{updaterStatusText}</p>
+          <p className="text-xs leading-relaxed text-[var(--ln-text-muted)]">更新会在后台自动下载，并在下次正常退出或点击“重启并更新”后静默生效，不会打开安装程序。</p>
           {installError && <p role="alert" className="text-xs text-[var(--ln-danger)]">{installError}</p>}
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => handleUpdaterAction('check')} disabled={!desktopUpdater || updatePending} className={primaryClass}><RefreshCw className={`w-4 h-4 ${updaterStatus.state === 'checking' ? 'animate-spin motion-reduce:animate-none' : ''}`} />{updaterStatus.state === 'checking' ? '正在检查…' : '检查更新'}</button>
-            {updaterStatus.state === 'available' && <button type="button" onClick={() => handleUpdaterAction('download')} disabled={updatePending} className={primaryClass}><Download className="w-4 h-4" />下载更新</button>}
-            {updaterStatus.state === 'downloaded' && <button type="button" onClick={handleQuitAndInstall} disabled={updatePending} className={primaryClass}>{installing ? '正在重启…' : '重启安装'}</button>}
+            {updaterStatus.state === 'downloaded' && <button type="button" onClick={handleQuitAndInstall} disabled={updatePending} className={primaryClass}>{installing ? '正在重启…' : '重启并更新'}</button>}
           </div>
         </section>
       </div>

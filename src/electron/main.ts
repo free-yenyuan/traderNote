@@ -357,6 +357,9 @@ let sttProcess: ChildProcess | null = null;
 let applicationExiting = false;
 let sttPort: number = 0;
 let mainWindow: BrowserWindow | null = null;
+type UpdaterStatus = { state: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'error'; version?: string; percent?: number; message?: string };
+/** Retained so a renderer opened after the startup check can still see it. */
+let updaterStatus: UpdaterStatus = { state: 'idle' };
 let mermaidProcess: ReturnType<typeof createMermaidProcessHost> | undefined;
 let disposeInteractiveFigure: (() => void) | undefined;
 let argumentWindow: BrowserWindow | null = null;
@@ -3017,6 +3020,7 @@ function registerIpcHandlers(): void {
 
   // ===== 软件更新（electron-updater，GitHub Releases） =====
   ipcMain.handle('updater:get-version', () => app.getVersion());
+  ipcMain.handle('updater:get-status', () => updaterStatus);
 
   ipcMain.handle('updater:check', async (): Promise<{ ok: boolean; message: string }> => {
     try {
@@ -3037,7 +3041,8 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('updater:quit-and-install', () => {
-    autoUpdater.quitAndInstall(false, true);
+    // Silent update: no NSIS installer UI. apply immediately on restart.
+    autoUpdater.quitAndInstall(true, true);
   });
 }
 
@@ -3299,7 +3304,11 @@ function createWindow(): void {
 
 /** 注册 autoUpdater 事件 → 推送渲染进程（设置面板「软件更新」卡片订阅） */
 function registerUpdaterEvents(): void {
-  const send = (payload: unknown) => {
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+  const send = (payload: UpdaterStatus) => {
+    updaterStatus = payload;
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('updater:status', payload);
     }
@@ -3310,6 +3319,15 @@ function registerUpdaterEvents(): void {
   autoUpdater.on('download-progress', (p: any) => send({ state: 'downloading', percent: p?.percent ?? 0 }));
   autoUpdater.on('update-downloaded', (info: any) => send({ state: 'downloaded', version: info?.version }));
   autoUpdater.on('error', (err: any) => send({ state: 'error', message: err?.message }));
+  // Check once per app launch. autoDownload then prepares the silent update;
+  // autoInstallOnAppQuit applies it on the next normal restart.
+  if (app.isPackaged) {
+    setTimeout(() => {
+      void autoUpdater.checkForUpdates().catch(error => {
+        send({ state: 'error', message: error instanceof Error ? error.message : '检查更新失败' });
+      });
+    }, 2500);
+  }
 }
 
 app.whenReady().then(async () => {
