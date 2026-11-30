@@ -10,14 +10,14 @@ import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
 import { extractStructuredDocument } from './documentParsers';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import type { TextbookBoundUrl, TextbookWebPointer } from '../services/textbook/webTypes';
-import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookTranscript, extractPublicVideoData,
+import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookPageTitle, extractTextbookTranscript, extractPublicVideoData,
   extractYouTubeCaptionTracks, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
 import { extractTextbookImageLinks, extractTextbookMarkdownImages } from './textbookWebContent';
 import { fetchTranscript as fetchYouTubeTranscript } from 'youtube-transcript';
 export { extractTextbookHtml, extractTextbookTranscript, decodeTextbookBody } from './textbookWebContent';
 
 export interface PublicBody { bytes: Buffer; url: string; contentType: string }
-export interface ReadWebBody { text: string; finalUrl: string; contentType: string; format: TextbookWebPointer['format']; transcriptUrl?: string; contentKind?: HtmlContentKind; acquisition?: 'anonymous_browser' | 'provider_api'; images?: Array<{ url: string; alt: string }> }
+export interface ReadWebBody { text: string; title?: string; finalUrl: string; contentType: string; format: TextbookWebPointer['format']; transcriptUrl?: string; contentKind?: HtmlContentKind; acquisition?: 'anonymous_browser' | 'provider_api'; images?: Array<{ url: string; alt: string }> }
 export interface PublicFetchDependencies { resolve: typeof lookup; request: typeof http.request }
 const MAX_BYTES = 12_000_000;
 async function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -212,7 +212,7 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
   const pdfMagic = /^\s*%PDF-/u.test(prefix), htmlMagic = /^\s*(?:<!doctype html|<html\b)/iu.test(prefix);
   const declaredPdf = type === 'application/pdf' || extension === '.pdf';
   if (declaredPdf && !pdfMagic) throw new Error('资源未返回有效 PDF（可能是错误页或下载说明），未作为教材正文');
-  let text: string; let format: ReadWebBody['format']; let transcriptUrl: string | undefined; let contentKind: HtmlContentKind | undefined;
+  let text: string; let title: string | undefined; let format: ReadWebBody['format']; let transcriptUrl: string | undefined; let contentKind: HtmlContentKind | undefined;
   let images: ReadWebBody['images'];
   const fileType = pdfMagic ? 'pdf'
     : type.includes('presentationml') || extension === '.pptx' ? 'pptx'
@@ -231,6 +231,7 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
     text = extractTextbookTranscript(decode()); format = 'transcript';
   } else if (type.includes('html') || htmlMagic) {
     const raw = decode(), html = extractTextbookHtml(raw, false);
+    title = extractTextbookPageTitle(raw);
     const isVideo = isTextbookVideoPage(body.url, resource.resourceType)
       || (!html.hasArticle && (html.hasVideo || html.tracks.length > 0 || extractPublicVideoData(raw, body.url).hasVideo));
     if (isVideo) {
@@ -245,6 +246,6 @@ export async function readTextbookBoundBody(resource: TextbookBoundUrl, signal?:
     text = decode(); format = 'text'; images = extractTextbookMarkdownImages(text, body.url);
   } else throw new Error('该链接不是可读取的正文、PDF/PPTX/DOCX 或文字字幕，请下载为本地资料');
   abort.throwIfAborted(); assertReadableText(text);
-  return { text: text.trim(), format, finalUrl: body.url, contentType: body.contentType.slice(0, 200),
+  return { text: text.trim(), ...(title ? { title } : {}), format, finalUrl: body.url, contentType: body.contentType.slice(0, 200),
     ...(transcriptUrl ? { transcriptUrl } : {}), ...(contentKind ? { contentKind } : {}), ...(images?.length ? { images } : {}) };
 }

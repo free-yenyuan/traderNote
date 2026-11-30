@@ -164,6 +164,22 @@ export function extractTextbookHtml(html: string, requireBody = true): { text: s
   return { text, tracks, contentKind, hasVideo: nodes.some(node => tag(node) === 'video'), hasArticle: Boolean(article || named[0]), tables };
 }
 
+/** Human title from the public document head. Site-brand suffixes are removed;
+ * the body text and source URL remain the citation authority. */
+export function extractTextbookPageTitle(html: string): string | undefined {
+  const raw = /<title[^>]*>([\s\S]*?)<\/title>/iu.exec(html)?.[1];
+  if (!raw) return undefined;
+  try {
+    const title = extractTextbookHtml(`<article>${raw}</article>`, false).text
+      .replace(/\s+/gu, ' ').trim()
+      .replace(/\s*[-–|]\s*YouTube\s*$/iu, '')
+      .trim();
+    return title.length >= 2 ? title.slice(0, 200) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Only explicitly published VideoObject transcript/caption data, never arbitrary script execution. */
 export function extractPublicVideoData(html: string, pageUrl: string): { transcript?: string; captions: string[]; hasVideo: boolean } {
   const scripts = descendants(parse(html), true).filter(node => tag(node) === 'script' && attribute(node, 'type').toLowerCase() === 'application/ld+json');

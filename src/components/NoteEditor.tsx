@@ -656,9 +656,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     setPreparingVideoLink(true); setResourceError(null);
     try {
       const transcript = await readPublicTextbookUrl({ url: parsed.href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
-      const document = await uploadTranscriptDocument({ title: `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: parsed.href });
+      const document = await uploadTranscriptDocument({ title: transcript.title || `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: parsed.href });
       const item: ResourceItem = {
-        title: document.fileName, url: `loginote-document://${document.id}`, platform: '视频字幕',
+        title: transcript.title || document.fileName, url: `loginote-document://${document.id}`, platform: '视频字幕',
         kind: 'local', documentId: document.id, sourceUrl: parsed.href, fileType: 'text', collectionOrigin: 'user',
       };
       const next = [...resourcesRef.current, item];

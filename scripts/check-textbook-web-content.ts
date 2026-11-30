@@ -6,12 +6,14 @@ import { readFile } from 'node:fs/promises';
 import { jsPDF } from 'jspdf';
 import { fetchTextbookPublicBody, readTextbookBoundBody, decodeTextbookBody, extractTextbookHtml,
   extractTextbookTranscript, resolveTextbookPublicTarget, type PublicFetchDependencies } from '../src/electron/textbookWebReader';
-import { extractPublicVideoData, extractYouTubeCaptionTracks } from '../src/electron/textbookWebContent';
+import { extractPublicVideoData, extractTextbookPageTitle, extractYouTubeCaptionTracks } from '../src/electron/textbookWebContent';
 import { textbookPublicUrl } from '../src/services/textbook/boundUrls';
 import type { TextbookBoundUrl } from '../src/services/textbook/webTypes';
 
 let checks = 0;
 function pass(label: string) { checks++; console.log(`PASS ${label}`); }
+assert.equal(extractTextbookPageTitle('<title>威科夫量价：回调与失效 - YouTube</title>'), '威科夫量价：回调与失效');
+assert.equal(extractTextbookPageTitle('<html><body>no title</body></html>'), undefined);
 const text = '心理账户是对金钱进行分类、记账和评估的心理过程。不同来源的金钱可能被分配到不同的账户，而其客观价值并没有改变。需要核对情境条件，并区分描述性观点与已经证实的因果结论。'.repeat(3);
 const html = `<article><h1>心理账户</h1><p>${text}</p><pre>if ready:\n    use_example()</pre></article>`;
 const resource: TextbookBoundUrl = { id: 'U1', title: '公开教学资料', url: 'https://example.org/read' };
@@ -145,7 +147,7 @@ await assert.rejects(readTextbookBoundBody({ ...resource, resourceType: 'video' 
   privateTrackRequests++; return fetchTextbookPublicBody(url, signal, wire(Buffer.from(vtt), 'identity').deps);
 }), /内网/u);
 assert.equal(privateTrackRequests, 1); // Attempted guard, never a socket request to localhost.
-const youtubePage = `<script>var ytInitialPlayerResponse = ${JSON.stringify({ captions: { playerCaptionsTracklistRenderer: { captionTracks: [
+const youtubePage = `<title>测试视频 - YouTube</title><script>var ytInitialPlayerResponse = ${JSON.stringify({ captions: { playerCaptionsTracklistRenderer: { captionTracks: [
   { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=en&signature=public-sig&key=yt8', languageCode: 'en' },
   { baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=zh-Hans&signature=public-sig&key=yt8', languageCode: 'zh-Hans' },
 ] } } })};</script>`;
@@ -163,6 +165,7 @@ const youtubeRead = await readTextbookBoundBody(youtubeResource, undefined, asyn
 });
 assert.equal(youtubeRead.format, 'transcript');
 assert.equal(youtubeRead.text, text);
+assert.equal(youtubeRead.title, '测试视频');
 pass('YouTube 公开 captionTracks 只取本页公开字幕并统一 JSON3；非 YouTube 页面不解析播放器响应，真实读取路径产出文字稿');
 
 const bili = { ...resource, url: 'https://www.bilibili.com/video/BV1234567890/?p=2', resourceType: 'video' };

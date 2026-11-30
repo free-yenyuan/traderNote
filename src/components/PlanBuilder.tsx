@@ -480,10 +480,10 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     setPreparingLink(true); setMaterialError(null);
     try {
       const transcript = await readPublicTextbookUrl({ url: href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
-      const document = await uploadTranscriptDocument({ title: `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: href });
+      const document = await uploadTranscriptDocument({ title: transcript.title || `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: href });
       setGeneratedPlanMeta(previous => ({ ...previous,
         preparationDocuments: [...(previous.preparationDocuments || []).filter(item => item.id !== document.id),
-          { id: document.id, title: document.fileName, indexable: document.indexable,
+          { id: document.id, title: transcript.title || document.fileName, indexable: document.indexable,
             sourceUrl: href, ...(video ? { resourceType: 'video' as const } : {}) }] }));
       setPreparationLinkDraft('');
     } catch (error) {

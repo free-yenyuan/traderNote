@@ -2653,7 +2653,7 @@ function registerIpcHandlers(): void {
     const title = String(input?.title || url).slice(0, 300);
     const resourceType = typeof input?.resourceType === 'string' ? input.resourceType.slice(0, 40) : undefined;
     const body = await readTextbookBoundBodyWithBrowser({ id: 'public-url', url, title, ...(resourceType ? { resourceType } : {}) });
-    return { text: body.text.slice(0, 2_000_000), title, format: body.format, finalUrl: body.finalUrl,
+    return { text: body.text.slice(0, 2_000_000), title: body.title || title, format: body.format, finalUrl: body.finalUrl,
       ...(body.transcriptUrl ? { transcriptUrl: body.transcriptUrl } : {}) };
   });
   ipcMain.handle('textbook:read-bound-url', async (event, input: import('../services/textbook/webTypes').TextbookWebReadRequest) => textbookStore.readBoundUrl(input, event.sender.id, loadMergedNotes));
