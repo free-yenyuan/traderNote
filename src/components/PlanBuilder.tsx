@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useDialog, hasActiveDialog, isTextInput } from './useDialog';
-import { chooseDocumentFiles, uploadDocuments, uploadTranscriptDocument } from '../services/documentRagClient';
+import { chooseDocumentFiles, listDocuments, uploadDocuments, uploadTranscriptDocument } from '../services/documentRagClient';
 import { readPublicTextbookUrl } from '../services/textbook/jobClient';
 import './progressive/progressiveCourse.css';
 import { loadManualPlanDraft, loadConflictingManualPlanDraft, saveManualPlanDraft } from '../services/ui/manualPlanDraft';
@@ -17,13 +17,14 @@ import type {
   ChatMessage,
   PlanTaskBlueprint,
   PlanTaskKind,
+  UploadedDocument,
 } from '../types';
 import {
   Plus, Trash2, Calendar, GripVertical,
   Sparkles, Check, Loader2, Target, X,
   ChevronRight, ChevronLeft, Clock, BookOpen, Brain,
   AlertTriangle, CalendarRange, Gauge, Settings2, SlidersHorizontal, TimerReset,
-  FileCheck2, RotateCcw,
+  FileCheck2, RotateCcw, Search, FileText,
 } from 'lucide-react';
 import { callLLM } from '../services/llmService';
 import { runPlanGeneration, type PlanGenerationRetryState } from '../services/planGenerationRunner';
@@ -436,7 +437,49 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     } catch (error) { setMaterialError(error instanceof Error ? error.message : '资料未能入库，请重试'); }
     finally { setUploadingMaterials(false); }
   };
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryDocs, setLibraryDocs] = useState<UploadedDocument[]>([]);
+  const [libraryQuery, setLibraryQuery] = useState('');
+  const [librarySelected, setLibrarySelected] = useState<Set<string>>(() => new Set());
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState('');
+  const libraryDialogRef = useRef<HTMLElement>(null);
+  const openMaterialLibrary = async () => {
+    setLibraryOpen(true); setLibraryQuery(''); setLibrarySelected(new Set()); setLibraryError(''); setLibraryLoading(true);
+    try { setLibraryDocs(await listDocuments()); }
+    catch (error) { setLibraryError(error instanceof Error ? error.message : '资料库读取失败，请重试'); }
+    finally { setLibraryLoading(false); }
+  };
+  const toggleLibraryDocument = (id: string) => {
+    const bound = new Set((generatedPlanMeta.preparationDocuments || []).map(document => document.id));
+    if (bound.has(id)) return;
+    if (!librarySelected.has(id) && librarySelected.size >= Math.max(0, 8 - bound.size)) {
+      setLibraryError('每个计划最多绑定 8 份资料；请先取消已有资料或分批添加。');
+      return;
+    }
+    setLibraryError('');
+    setLibrarySelected(previous => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  const confirmMaterialLibrary = () => {
+    const selected = libraryDocs.filter(document => librarySelected.has(document.id));
+    if (!selected.length) return;
+    setGeneratedPlanMeta(previous => {
+      const merged = [...new Map([...(previous.preparationDocuments || []),
+        ...selected.map(document => ({ id: document.id, title: document.fileName, indexable: document.indexable }))]
+        .map(document => [document.id, document])).values()].slice(0, 8);
+      return { ...previous, preparationDocuments: merged };
+    });
+    setLibraryOpen(false); setLibrarySelected(new Set()); setLibraryQuery(''); setLibraryError('');
+  };
   const [conditionsOpen, setConditionsOpen] = useState(false);
+  const boundMaterialIds = new Set((generatedPlanMeta.preparationDocuments || []).map(document => document.id));
+  const libraryRemaining = Math.max(0, 8 - boundMaterialIds.size);
+  const libraryMatches = libraryDocs.filter(document => !libraryQuery.trim()
+    || `${document.fileName} ${document.fileType}`.toLocaleLowerCase().includes(libraryQuery.trim().toLocaleLowerCase()));
   const weeklyBudgetMinutes = personalWeeklyBudget(capacitySettings) || 0;
   const [dailyStudyMinutes, setDailyStudyMinutes] = useState(initialMeta?.dailyStudyMinutes || 120);
   const [activeWeekdays, setActiveWeekdays] = useState<number[]>(initialMeta?.activeWeekdays?.length ? initialMeta.activeWeekdays : [1, 2, 3, 4, 5, 6]);
@@ -523,6 +566,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   useDialog(aiStep > 0, aiDialogRef, aiLoading ? undefined : () => handleCloseStepper(), 55);
   useDialog(aiLoading, loadingDialogRef, undefined, 70);
   useDialog(conditionsOpen, conditionsDialogRef, () => setConditionsOpen(false), 50);
+  useDialog(libraryOpen, libraryDialogRef, () => setLibraryOpen(false), 65);
   const onDraftChangeRef = React.useRef(onDraftChange);
   useEffect(() => { onDraftChangeRef.current = onDraftChange; }, [onDraftChange]);
   useEffect(() => () => { planRun.current?.abort(); planRun.current = null; }, []);
@@ -1250,6 +1294,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         <section className="learning-preparation" aria-label="规划教材资料">
           <div className="learning-preparation-summary"><strong>{tradingPlan ? '已有交易资料（可选）' : '已有教材（可选）'}</strong><p>{tradingPlan ? '上传后随计划绑定到根项目，供各训练项目使用；其他公开资源会在保存计划后准备。' : '上传后随计划绑定到根项目，供各子项目使用；其他公开资源会在保存计划后准备。'}</p></div>
           <button type="button" disabled={uploadingMaterials || commitSaving} onClick={() => void addPlanningMaterials()}>{uploadingMaterials ? '正在入库…' : tradingPlan ? '上传交易资料' : '上传教材资料'}</button>
+          <button type="button" disabled={commitSaving} onClick={() => void openMaterialLibrary()}>从资料库选择</button>
           <div className="plan-preparation-link">
             <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
@@ -1606,6 +1651,26 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         onMilestonesChange={setDraftMilestones}
         onSettingsChange={handleTimelineSettingsChange}
       />
+
+      {libraryOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => setLibraryOpen(false)}>
+        <section ref={libraryDialogRef} tabIndex={-1} className="plan-commit-dialog plan-library-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-library-title" onMouseDown={(event) => event.stopPropagation()}>
+          <header><div><span>LOCAL MATERIALS</span><h2 id="plan-library-title">从资料库选择</h2><p>选择已入库的资料，随计划绑定到根项目；不会重复上传或移动原文件。</p></div><button type="button" aria-label="关闭资料库选择" onClick={() => setLibraryOpen(false)}><X /></button></header>
+          <div className="plan-library-toolbar"><Search aria-hidden="true" /><input type="search" value={libraryQuery} onChange={event => setLibraryQuery(event.target.value)} placeholder="搜索资料名称或格式…" aria-label="搜索资料库" /></div>
+          {libraryError && <p className="plan-library-error" role="alert">{libraryError}</p>}
+          <div className="plan-library-body">
+            {libraryLoading ? <p className="plan-library-empty" role="status"><Loader2 className="animate-spin" aria-hidden="true" />正在读取资料库…</p>
+              : libraryMatches.length === 0 ? <p className="plan-library-empty"><FileText aria-hidden="true" />{libraryDocs.length ? '没有匹配的资料' : '资料库还没有资料，请先上传文件。'}</p>
+                : <ul className="plan-library-list">{libraryMatches.map(document => {
+                  const bound = boundMaterialIds.has(document.id), selected = librarySelected.has(document.id);
+                  return <li key={document.id}><label className={`plan-library-item${bound ? ' is-bound' : ''}${selected ? ' is-selected' : ''}`}>
+                    <input type="checkbox" checked={bound || selected} disabled={bound || (!selected && libraryRemaining <= 0)} onChange={() => toggleLibraryDocument(document.id)} />
+                    <span><strong>{document.fileName}</strong><small>{document.fileType || document.extension || '资料'} · {document.totalChars.toLocaleString()} 字符 · {document.parseStatus === 'ready' ? '可读取' : document.parseStatus ? `解析状态：${document.parseStatus}` : '未解析'}{bound ? ' · 已绑定' : ''}</small></span>
+                  </label></li>;
+                })}</ul>}
+          </div>
+          <footer><p className="plan-library-footnote">{libraryRemaining} 个可选空位 · 最多 8 份</p><button type="button" onClick={() => setLibraryOpen(false)}>取消</button><button type="button" className="is-primary" disabled={!librarySelected.size} onClick={confirmMaterialLibrary}>添加所选（{librarySelected.size}）</button></footer>
+        </section>
+      </div>}
 
       {commitConfirmOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => { if (!commitSavingRef.current) setCommitConfirmOpen(false); }}>
         <section ref={commitDialogRef} tabIndex={-1} className="plan-commit-dialog" role="dialog" aria-modal="true" aria-busy={commitSaving} aria-labelledby="plan-commit-title" onMouseDown={(event) => event.stopPropagation()}>
