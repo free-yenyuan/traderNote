@@ -1,4 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { BookOpen, Check, ChevronDown, ChevronRight, FileText, Info, X } from 'lucide-react';
 import { progressiveProvenance, usableProgressiveSource } from '../../services/progressiveLearning/sourcePolicy';
 import { displaySourceExcerpt } from '../../services/textbook/sourceDisplay';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
@@ -13,6 +15,42 @@ import { ReadingWorkerProvider } from '../textbook/ReadingWorkerContext';
 import type { ProgressiveSupplementScope } from '../../services/progressiveLearning/types';
 import { hasTradingUiSignal } from '../../services/tradingDomain';
 import { TRADING_PAGE_ARTIFACTS } from '../../services/tradingTraining';
+
+type PopoverPosition = { top: number; left: number; width: number; maxHeight: number };
+
+/** Non-modal header dropdown: close on outside click, Escape, resize or reader scroll. */
+function useDropdownDismiss(open: boolean, panelRef: React.RefObject<HTMLElement | null>, anchorRef: React.RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('button, summary, [tabindex="0"]')?.focus({ preventScroll: true }));
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); event.stopPropagation(); close();
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && (panelRef.current?.contains(target) || anchorRef.current?.contains(target))) return;
+      close();
+    };
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && panelRef.current?.contains(target)) return;
+      close();
+    };
+    const onResize = () => close();
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open, panelRef, anchorRef, close]);
+}
 
 const LessonBlock = memo(function LessonBlock({ body, active, manifest }: { body: string; active: boolean; manifest?: TextbookManifest }) {
   return <TextbookMarkdown body={body} active={active} manifest={manifest} />;
@@ -53,6 +91,32 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const restored = useRef<string | null>(null);
   const [menu, setMenu] = useState<ProgressiveMenuState | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [outlinePosition, setOutlinePosition] = useState<PopoverPosition | null>(null);
+  const [sourcesPosition, setSourcesPosition] = useState<PopoverPosition | null>(null);
+  const outlineRef = useRef<HTMLElement>(null);
+  const sourcesRef = useRef<HTMLElement>(null);
+  const outlineAnchorRef = useRef<HTMLButtonElement>(null);
+  const sourcesAnchorRef = useRef<HTMLButtonElement>(null);
+  const closeOutline = useCallback(() => setOutlineOpen(false), []);
+  const closeSources = useCallback(() => setSourcesOpen(false), []);
+  useDropdownDismiss(outlineOpen, outlineRef, outlineAnchorRef, closeOutline);
+  useDropdownDismiss(sourcesOpen, sourcesRef, sourcesAnchorRef, closeSources);
+  const openOutline = () => {
+    if (outlineOpen) { closeOutline(); return; }
+    const rect = outlineAnchorRef.current?.getBoundingClientRect(); if (!rect) return;
+    const width = Math.min(28 * 16, window.innerWidth - 16);
+    setOutlinePosition({ top: rect.bottom + 6, left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), width, maxHeight: Math.max(180, window.innerHeight - rect.bottom - 14) });
+    setSourcesOpen(false); setOutlineOpen(true);
+  };
+  const openSources = () => {
+    if (sourcesOpen) { closeSources(); return; }
+    const rect = sourcesAnchorRef.current?.getBoundingClientRect(); if (!rect) return;
+    const width = Math.min(30 * 16, window.innerWidth - 16);
+    setSourcesPosition({ top: rect.bottom + 6, left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)), width, maxHeight: Math.max(180, window.innerHeight - rect.bottom - 14) });
+    setOutlineOpen(false); setSourcesOpen(true);
+  };
   const course = snapshot.course;
   const pageId = snapshot.page?.id || course?.progress.currentPageId || course?.generation.pageId;
   const ready = snapshot.phase === 'ready';
@@ -71,7 +135,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   // Automatic next-page routing still uses the backend's bounded availability.
   const canManualExpand = Boolean(ready && controller && active && !readOnly && descriptor);
   const canAutoExpand = Boolean(course?.currentFeedback?.fresh && course.currentFeedback.expansionAvailable);
-  useEffect(closeMenu, [pageId, course?.id, descriptor?.contentHash, active, closeMenu]);
+  useEffect(() => { closeMenu(); setOutlineOpen(false); setSourcesOpen(false); }, [pageId, course?.id, descriptor?.contentHash, active, closeMenu]);
   const pending = ready ? '' : snapshot.pendingText;
   const error = snapshot.saveError || snapshot.error;
   const loading = ['loading', 'idle'].includes(snapshot.phase) && !body;
@@ -121,6 +185,16 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
     if (!readOnly && viewport.current && restored.current) onReadingPosition(viewport.current.scrollTop);
   }, [onReadingPosition, readOnly]);
 
+  const isExpansion = descriptor?.kind === 'expansion' || (course?.generation.kind === 'expansion' && !ready);
+  const planPages = snapshot.plan?.pages || [];
+  const generatedPages = new Set((course?.pages || []).map(page => page.id));
+  const generatedMainline = planPages.filter(page => generatedPages.has(page.id)).length;
+  const headingLabel = snapshot.plan
+    ? `${isExpansion ? '补充讲解 · ' : ''}主线 ${mainlineIndex + 1} / ${snapshot.plan.pages.length}`
+    : `正在准备${tradingCourse ? '训练' : '学习'}主线`;
+  const saveLabel = snapshot.saveError ? '尚未保存'
+    : snapshot.isDirty || snapshot.phase === 'saving' ? '正在保存'
+      : ready ? '已保存' : generating ? '正在生成' : snapshot.phase === 'interrupted' ? '生成已暂停' : tradingCourse ? '训练内容' : '学习内容';
   return <ReadingWorkerProvider><ReadingPresentationContext.Provider value={presentation}><div ref={viewport} className="textbook-reader progressive-course-reader"
     data-progressive-course="true" data-course-id={course?.id || ''} data-page-id={pageId || ''}
     data-status={snapshot.phase} aria-busy={generating || loading}
@@ -135,36 +209,21 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       setMenu({ x: event.clientX, y: event.clientY, pageId: pageId!, courseId: course!.id, scope, canMainline: remaining.length > 0, canExpand: canManualExpand });
     }}
     onScroll={event => { if (restored.current && controller) onReadingPosition(event.currentTarget.scrollTop); }}>
-    <div className="progressive-reading-toolbar">
-    <header className="progressive-course-heading">
-      <span>{snapshot.plan ? `${descriptor?.kind === 'expansion' || course?.generation.kind === 'expansion' && !ready ? '补充讲解 · ' : ''}主线 ${mainlineIndex + 1} / ${snapshot.plan.pages.length}` : `正在准备${tradingCourse ? '训练' : '学习'}主线`}</span>
-      <span className="progressive-save-state" role="status">{snapshot.saveError ? '尚未保存'
-        : snapshot.isDirty || snapshot.phase === 'saving' ? '正在保存'
-          : ready ? '已保存' : generating ? '正在生成' : snapshot.phase === 'interrupted' ? '生成已暂停' : tradingCourse ? '训练内容' : '学习内容'}</span>
-    </header>
-    {course && <details className={`progressive-course-provenance${provenance.excluded || provenance.invalidMarkers ? ' is-warning' : ''}`} data-teaching-provenance={hasBoundSources?'bound-excerpts':provenance.excluded?'unusable-excerpts':'model-knowledge'}>
-      <summary>{hasBoundSources ? `查看参考片段（${provenance.sources.length} 段）` : provenance.excluded ? '参考片段不可用' : '未提供资料片段'}{provenance.invalidMarkers > 0 ? ` · ${provenance.invalidMarkers} 处待核对` : ''}</summary>
-      <div className="progressive-provenance-details">
-      <p>{hasBoundSources?`已提供参考片段：${provenance.sources.length} 段 · ${provenance.characters} 字符${assetManifest?.assets?.length?` · 原图 ${assetManifest.assets.length} 张`:''} · 正文来源标记 ${provenance.markers} 处`
-        :provenance.excluded?'该页保存的参考片段缺少可用正文，不能用于核实教材内容。':'讲解依据：模型已有知识，未提供可用的资料正文片段'}</p>
-      {provenance.invalidMarkers>0&&<p>有 {provenance.invalidMarkers} 处来源标记没有可用片段可核对。</p>}
-      {hasBoundSources&&<>
-        <p>以下为生成时提供的局部材料，来源标记不代表逐条论述已核实。</p>
-        {provenance.sources.map(source=>{const described=source.assets?.filter(asset=>asset.description).length||0;return <details key={source.id}><summary>{source.id} · {source.title} · {source.text.length} 字符{source.assets?.length?` · 原图 ${source.assets.length} 张${described?`（已读图 ${described} 张）`:''}`:''}{source.locator?.includes(' / ')?` · ${source.locator.split(' / ').slice(1).join(' / ')}`:''}</summary><pre style={{whiteSpace:'pre-wrap'}}>{displaySourceExcerpt(source.text)}</pre></details>;})}
-      </>}
+    <header className="progressive-reading-header" data-teaching-provenance={hasBoundSources?'bound-excerpts':provenance.excluded?'unusable-excerpts':'model-knowledge'}>
+      <button ref={outlineAnchorRef} type="button" className="progressive-header-main" onClick={openOutline} aria-haspopup="dialog" aria-expanded={outlineOpen} aria-label={`打开${tradingCourse ? '训练' : '学习'}主线`}>
+        <BookOpen className="progressive-header-icon" aria-hidden="true" />
+        <span className="progressive-header-kicker">{headingLabel}</span>
+        {title && <span className="progressive-header-title"><QuickCheckText text={title} /></span>}
+        <ChevronDown className="progressive-header-chevron" aria-hidden="true" />
+      </button>
+      <div className="progressive-header-actions">
+        <button ref={sourcesAnchorRef} type="button" className="progressive-source-trigger" onClick={openSources} aria-haspopup="dialog" aria-expanded={sourcesOpen} aria-label={`查看讲解资料说明，参考片段 ${provenance.sources.length} 段`}>
+          <Info className="progressive-header-icon" aria-hidden="true" />
+          <span>参考片段 {provenance.sources.length}</span>
+        </button>
+        <span className="progressive-save-state" role="status">{saveLabel}</span>
       </div>
-    </details>}
-    {snapshot.plan && <details className="textbook-toc progressive-course-toc">
-      <summary>{tradingCourse ? '训练主线' : '学习主线'}（{snapshot.plan.pages.length} 页）</summary>
-      <ol>{snapshot.plan.pages.map(page => <li key={page.id} aria-current={pageId === page.id ? 'page' : undefined}>
-        <button type="button" disabled={!ready || !course?.pages?.some(saved => saved.id === page.id)} onClick={() => onNavigate?.(page.id)}><QuickCheckText text={page.title} /></button>
-        <small>{course?.pages?.some(saved => saved.id === page.id) ? '已生成' : pageId === page.id ? '生成中' : '未生成'}</small>
-        {course?.pages?.filter(saved => saved.parentPageId === page.id).map(extra => <div key={extra.id} className="progressive-expansion-entry">
-          <button type="button" disabled={!ready} onClick={() => onNavigate?.(extra.id)} aria-current={pageId === extra.id ? 'page' : undefined}><QuickCheckText text={extra.title} /></button>
-        </div>)}
-      </li>)}</ol>
-    </details>}
-    </div>
+    </header>
     {error && <div className="progressive-course-error" role="alert">
       <p>{error}</p>
       {!readOnly && <button type="button" onClick={snapshot.saveError ? onRetrySave : onRetry}
@@ -208,6 +267,43 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
       {(remaining.length > 0 || canAutoExpand) && onNext && <button type="button" className="progressive-next-page" onClick={onNext}>下一页</button>}
     </footer>}
     {ready && course?.lastDecision && course.lastDecision.requestId === course.generation.requestId && <p className="progressive-course-footnote">{course.lastDecision.reason}</p>}
+    {outlineOpen && outlinePosition && createPortal(<section ref={outlineRef} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="progressive-outline-title" className="progressive-popover progressive-outline-popover" style={{ top: outlinePosition.top, left: outlinePosition.left, width: outlinePosition.width, maxHeight: outlinePosition.maxHeight }}>
+        <header className="progressive-popover-header"><div><h2 id="progressive-outline-title">{tradingCourse ? '训练主线' : '学习主线'}</h2><p>已生成 {generatedMainline} / {planPages.length} 页</p></div><button type="button" aria-label="关闭主线" onClick={closeOutline}><X aria-hidden="true" /></button></header>
+        <div className="progressive-popover-body"><ol className="progressive-outline-list">{planPages.map((page, index) => {
+          const generated = generatedPages.has(page.id), current = pageId === page.id;
+          const expansions = (course?.pages || []).filter(saved => saved.parentPageId === page.id);
+          return <li key={page.id}>
+            <button type="button" className={`progressive-outline-row${current ? ' is-current' : ''}`} aria-current={current ? 'page' : undefined} disabled={!generated || !ready} onClick={() => { closeOutline(); onNavigate?.(page.id); }}>
+              <span className="progressive-outline-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="progressive-outline-copy"><strong><QuickCheckText text={page.title} /></strong></span>
+              <span className={`progressive-outline-status${generated ? ' is-generated' : ''}`}>{generated ? <><Check aria-hidden="true" />已生成</> : current ? '正在阅读' : '未生成'}</span>
+            </button>
+            {expansions.map(extra => <button type="button" key={extra.id} className={`progressive-outline-row is-expansion${pageId === extra.id ? ' is-current' : ''}`} aria-current={pageId === extra.id ? 'page' : undefined} disabled={!ready} onClick={() => { closeOutline(); onNavigate?.(extra.id); }}>
+              <ChevronRight className="progressive-outline-expansion-icon" aria-hidden="true" />
+              <span className="progressive-outline-copy"><small>补充讲解</small><strong><QuickCheckText text={extra.title} /></strong></span>
+              <span className="progressive-outline-status">{pageId === extra.id ? '正在阅读' : '已生成'}</span>
+            </button>)}
+          </li>;
+        })}</ol></div>
+      </section>, document.body)}
+    {sourcesOpen && sourcesPosition && createPortal(<section ref={sourcesRef} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="progressive-sources-title" className="progressive-popover progressive-sources-popover" style={{ top: sourcesPosition.top, left: sourcesPosition.left, width: sourcesPosition.width, maxHeight: sourcesPosition.maxHeight }}>
+        <header className="progressive-popover-header"><div><h2 id="progressive-sources-title">讲解资料说明</h2></div><button type="button" aria-label="关闭讲解资料说明" onClick={closeSources}><X aria-hidden="true" /></button></header>
+        <div className="progressive-popover-body">
+          <p className="progressive-sources-summary">{hasBoundSources
+            ? `已提供参考片段：${provenance.sources.length} 段 · ${provenance.characters} 字符 · 正文来源标记 ${provenance.markers} 处${assetManifest?.assets?.length ? ` · 原图 ${assetManifest.assets.length} 张` : ''}`
+            : provenance.excluded ? '该页保存的参考片段缺少可用正文，不能用于核实教材内容。' : '讲解依据：模型已有知识，未提供可用的资料正文片段。'}</p>
+          {hasBoundSources && <p className="progressive-sources-note">以下为生成时提供的局部材料，来源标记不代表逐条论述已核实。</p>}
+          {provenance.invalidMarkers > 0 && <p className="progressive-sources-warning">有 {provenance.invalidMarkers} 处来源标记没有可用片段可核对。</p>}
+          {hasBoundSources && <div className="progressive-source-list">{provenance.sources.map(source => {
+            const described = source.assets?.filter(asset => asset.description).length || 0;
+            const locator = source.locator?.includes(' / ') ? source.locator.split(' / ').slice(1).join(' / ') : source.locator;
+            return <details className="progressive-source-card" key={source.id}>
+              <summary><FileText className="progressive-source-icon" aria-hidden="true" /><span className="progressive-source-copy"><strong>{source.id} · {source.title}</strong><small>{source.text.length} 字符{source.assets?.length ? ` · 原图 ${source.assets.length} 张${described ? `（已读图 ${described} 张）` : ''}` : ''}{locator ? ` · ${locator}` : ''}</small></span><ChevronDown className="progressive-source-chevron" aria-hidden="true" /></summary>
+              <pre>{displaySourceExcerpt(source.text)}</pre>
+            </details>;
+          })}</div>}
+        </div>
+      </section>, document.body)}
     {menu && controller && active && <ProgressiveContextMenu menu={menu} onClose={closeMenu} onFigure={onFigure && (scope => {
       const current = controller.getSnapshot();
       if (menu.courseId === current.course?.id && menu.pageId === current.page?.id
