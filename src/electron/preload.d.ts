@@ -244,6 +244,7 @@ interface ElectronConceptResearchApi {
 /** Electron 主进程暴露的软件更新能力 */
 interface ElectronUpdaterApi {
   getVersion(): Promise<string>;
+  getStatus(): Promise<unknown>;
   check(): Promise<{ ok: boolean; message: string }>;
   download(): Promise<{ ok: boolean; message: string }>;
   quitAndInstall(): void;

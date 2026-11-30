@@ -205,6 +205,19 @@ body,
   background: var(--ln-accent);
 }
 
+.workspace-nav-item.has-update::after {
+  content: '';
+  position: absolute;
+  top: 0.48rem;
+  right: 0.52rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--ln-danger, #c2413b);
+  box-shadow: 0 0 0 2px var(--ln-bg-app);
+}
+.workspace-navigation.is-collapsed .workspace-nav-item.has-update::after { top: 0.38rem; right: 0.38rem; }
+
 .workspace-nav-icon { width: 1.15rem; height: 1.15rem; flex: 0 0 1.15rem; stroke-width: 1.8; }
 .workspace-nav-item > span { display: inline; }
 .workspace-nav-footer { margin-top: auto; display: flex; flex-direction: column; gap: var(--ln-space-1); }
