@@ -2,7 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
 import type { lookup } from 'node:dns/promises';
-import { resolveTextbookPublicTarget } from './textbookWebReader';
+import { MAX_PUBLIC_HEADER_BYTES, resolveTextbookPublicTarget } from './textbookWebReader';
 
 /** Per-read loopback gateway, not a system proxy. Chromium retains native TLS,
  * but every upstream socket is pinned to a positively checked public IP. */
@@ -27,7 +27,7 @@ export async function startTextbookBrowserProxy(signal: AbortSignal, dependencie
       const port = Number(url.port || 80);
       const headers = { ...request.headers, host: url.host };
       for (const key of ['proxy-authorization', 'proxy-connection', 'authorization', 'connection']) delete headers[key];
-      const upstream = http.request({ hostname: pinned.address, family: pinned.family, port,
+      const upstream = http.request({ hostname: pinned.address, family: pinned.family, port, maxHeaderSize: MAX_PUBLIC_HEADER_BYTES,
         path: url.pathname + url.search, method: request.method, headers, signal, agent: dependencies.connect ? undefined : false,
         createConnection: dependencies.connect ? () => dependencies.connect!({ host: pinned.address, family: pinned.family, port }) : undefined }, remote => {
         response.writeHead(remote.statusCode || 502, remote.headers); remote.pipe(response);

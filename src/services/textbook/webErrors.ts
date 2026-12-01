@@ -24,7 +24,11 @@ export function safeTextbookWebError(error: unknown): string {
   const raw = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
   // Electron wraps rejected IPC messages. Show the actual public diagnostic,
   // rather than spending the display limit on the transport prefix.
-  const message = raw.replace(/^(?:Error:\s*)?Error invoking remote method ['"]textbook:read-bound-url['"]:\s*(?:Error:\s*)?/u, '');
+  const message = raw.replace(/^(?:Error:\s*)?Error invoking remote method ['"]textbook:[^'"]+['"]:\s*(?:Error:\s*)?/u, '');
+  // Node's HTTP parser and Chromium both report oversized response headers with
+  // English codes; translate them before the generic fallback below.
+  if (code === 'HPE_HEADER_OVERFLOW' || /(?:HPE_HEADER_OVERFLOW|Header overflow|ERR_RESPONSE_HEADERS_TOO_BIG)/iu.test(message))
+    return '公开资源返回的响应头过大，无法读取；请改用本地资料或换用其它公开链接';
   if (!message || /(?:[a-z]:[\\/]|\\\\|private-user-state|textbook-jobs|web-snapshots|(?:^|\s)(?:EPERM|EACCES|ENOENT|ENOSPC)\b|\/(?:Users|home|tmp|var|private|Volumes|mnt|opt|root|workspace)\/|\n\s*at\s)/iu.test(message)
     || !/[\u4e00-\u9fff]/u.test(message)) return '公开资源或本机快照读取失败，未取得可用正文；请检查资源与存储';
   return message.replace(/[\r\n\u0000-\u001f]/gu, ' ').slice(0, 200);

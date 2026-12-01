@@ -24,6 +24,13 @@ pass('直接 403 后仅渲染原批准 URL；真实正文通过原解析器，�
 renders = 0;
 const directOk = await readTextbookBoundBodyWithBrowser(resource, undefined, { direct: async () => ({ text, format: 'html', finalUrl: resource.url, contentType: 'text/html' }), render });
 assert.equal(renders, 0); assert.equal(directOk.acquisition, undefined);
+const headerOverflow = Object.assign(new Error('Parse Error: Header overflow'), { code: 'HPE_HEADER_OVERFLOW' });
+assert.equal(shouldRenderTextbookPage(resource, headerOverflow), true);
+renders = 0;
+const overflowResult = await readTextbookBoundBodyWithBrowser(resource, undefined, { direct: async () => { throw headerOverflow; }, render });
+assert.equal(renders, 1); assert.equal(overflowResult.acquisition, 'anonymous_browser');
+pass('响应头超限的直连失败改用匿名浏览器，真实正文仍通过原解析器');
+renders = 0;
 for (const message of ['资源 URL 含访问凭据', '资源域名指向内网、保留或不安全地址', '公开资源返回 HTTP 429',
   '公开资源返回 HTTP 404', '网页快照版本校验失败', '网页读取许可已失效', '该链接仅是课程/书籍介绍或目录页']) {
   await assert.rejects(readTextbookBoundBodyWithBrowser(resource, undefined, { direct: async () => { throw new Error(message); }, render }));

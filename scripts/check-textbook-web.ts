@@ -80,7 +80,8 @@ try {
   let requests = 0; let redirectTarget = ''; let pin: unknown;
   const transport: PublicFetchDependencies = { resolve: (async (host) => [{ address: host === 'private.test' ? '127.0.0.1' : '8.8.8.8', family: 4 }]) as any,
     request: ((_url, options, callback) => {
-      requests++; assert.ok(!options.headers.Cookie && !options.headers.Authorization && !options.headers.Referer);
+      requests++; assert.equal(options.maxHeaderSize, 256 * 1024);
+      assert.ok(!options.headers.Cookie && !options.headers.Authorization && !options.headers.Referer);
       options.lookup('public.test', { all: true }, (_err, values) => { pin = values; });
       const request = new EventEmitter() as any;
       request.end = () => queueMicrotask(() => {
@@ -153,6 +154,10 @@ try {
   pass('URL 部分失败仍保留成功来源，全部失败返回空选材并记录原因，由完整流水线决定是否还有可用本地/知识点正文');
   const wrapped403 = "Error invoking remote method 'textbook:read-bound-url': Error: 公开资源返回 HTTP 403";
   assert.equal(safeTextbookWebError(new Error(wrapped403)), '公开资源返回 HTTP 403');
+  const wrappedOverflow = "Error invoking remote method 'textbook:read-public-url': Error: Parse Error: Header overflow";
+  assert.equal(safeTextbookWebError(new Error(wrappedOverflow)), '公开资源返回的响应头过大，无法读取；请改用本地资料或换用其它公开链接');
+  assert.equal(safeTextbookWebError(Object.assign(new Error('Parse Error: Header overflow'), { code: 'HPE_HEADER_OVERFLOW' })),
+    '公开资源返回的响应头过大，无法读取；请改用本地资料或换用其它公开链接');
   for (const ordinary of [wrapped403, '网页正文内容不足', '视频未取得公开字幕', '正文存在明显编码乱码', '公开资源连接失败']) assert.equal(isBlockingTextbookWebError(new Error(ordinary)), false);
   for (const critical of ['网页读取许可已失效', '该 URL 不在批准读取范围', '项目或绑定 URL 已变化', '网页快照与批准来源不一致',
     '网页快照版本校验失败', '已保存的网页快照丢失', '网页快照已损坏，不能复用']) assert.equal(isBlockingTextbookWebError(new Error(critical)), true);

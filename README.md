@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.4-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.4" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.5-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.5" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -36,7 +36,7 @@
 
 交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
-当前桌面版本：**1.1.4**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
+当前桌面版本：**1.1.5**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
 
 ## 快速开始
 
@@ -144,6 +144,12 @@
 - 自报分数、完成状态不直接写成掌握度或个人认知；包结构校验也不等于脚本安全审计。
 
 `h5p-standalone` 播放器按 MIT 许可分发，第三方场景、内容库和媒体仍须分别遵守作者许可。
+
+## 1.1.5 近期更新
+
+- 修复 1.1.4 绑定公开网页或视频时出现的 `textbook:read-public-url` / `Parse Error: Header overflow` 错误。
+- 公开网页读取的响应头上限提高到 256 KB，与浏览器一致；超限时自动改用匿名浏览器读取。
+- 无法读取时显示中文原因和建议，不再把底层解析错误直接展示给用户。
 
 ## 1.1.4 近期更新
 

@@ -17,7 +17,7 @@ export function shouldRenderTextbookPage(resource: TextbookBoundUrl, error: unkn
       || ['pdf', 'document', 'presentation', 'image', 'audio', 'video'].includes(resource.resourceType || '')) return false;
   } catch { return false; }
   const message = error instanceof Error ? error.message : String(error || '');
-  return /公开资源返回 HTTP (?:403|406|408|500|502|503|504)\b|未取得足够的公开正文|正文内容不足|编码|乱码|压缩正文损坏|压缩格式不受支持/u.test(message)
+  return /公开资源返回 HTTP (?:403|406|408|500|502|503|504)\b|未取得足够的公开正文|正文内容不足|编码|乱码|压缩正文损坏|压缩格式不受支持|Header overflow|响应头过大|ERR_RESPONSE_HEADERS_TOO_BIG/iu.test(message)
     || (error instanceof Error && error.name === 'TimeoutError');
 }
 
