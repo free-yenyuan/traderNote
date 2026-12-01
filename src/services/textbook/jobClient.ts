@@ -2,6 +2,7 @@ import type { TextbookJobCommand, TextbookJobReply, TextbookJobSummary } from '.
 import type { MaterialScope } from './materialTypes';
 import type { TextbookWebEvidenceRequest, TextbookWebReadRequest, TextbookWebSnapshot } from './webTypes';
 import type { TextbookStopRequest, TextbookStopReply } from './stop';
+import { safeTextbookWebError } from './webErrors';
 type TextbookApi = { command(input: TextbookJobCommand): Promise<TextbookJobReply>; sourceHash(scope: MaterialScope, docId: string): Promise<string>; list(projectNoteId: string): Promise<TextbookJobSummary[]>;
   requestStop?(jobId: string): Promise<TextbookStopReply>;
   onStopRequested?(listener: (request: TextbookStopRequest) => void): () => void;
@@ -55,7 +56,8 @@ export async function readPublicTextbookUrl(input: { url: string; title?: string
 }> {
   const bridge = api();
   if (!bridge?.readPublicUrl) throw new Error('公开字幕下载接口不可用，请重启更新后的桌面应用');
-  return bridge.readPublicUrl(input);
+  try { return await bridge.readPublicUrl(input); }
+  catch (error) { throw new Error(safeTextbookWebError(error)); }
 }
 export async function readTextbookWebEvidence(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> {
   const bridge = api(); if (!bridge?.readWebEvidence) throw new Error('网页快照阅读接口不可用，请重启更新后的桌面应用');

@@ -20,6 +20,9 @@ export interface PublicBody { bytes: Buffer; url: string; contentType: string }
 export interface ReadWebBody { text: string; title?: string; finalUrl: string; contentType: string; format: TextbookWebPointer['format']; transcriptUrl?: string; contentKind?: HtmlContentKind; acquisition?: 'anonymous_browser' | 'provider_api'; images?: Array<{ url: string; alt: string }> }
 export interface PublicFetchDependencies { resolve: typeof lookup; request: typeof http.request }
 const MAX_BYTES = 12_000_000;
+/** Match Chromium's response-header ceiling. Node's 16 KB default rejects
+ * ordinary sites that send many Set-Cookie/link headers before the body. */
+export const MAX_PUBLIC_HEADER_BYTES = 256 * 1024;
 async function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   signal.throwIfAborted(); let listener: () => void;
   try { return await Promise.race([work, new Promise<never>((_, reject) => {
@@ -78,7 +81,7 @@ export async function fetchTextbookPublicBody(raw: string, signal?: AbortSignal,
     const result = await new Promise<PublicBody | { redirect: string }>((resolve, reject) => {
       let responseFailure: ((error: unknown) => void) | undefined;
       const request = (dependencies?.request || (url.protocol === 'https:' ? https : http).request)(url, {
-        method: 'GET', signal: abort,
+        method: 'GET', signal: abort, maxHeaderSize: MAX_PUBLIC_HEADER_BYTES,
         headers: { 'User-Agent': 'TraderNote-Textbook/1.0', Accept: 'text/html,application/pdf,text/plain,*/*;q=0.5', 'Accept-Encoding': 'gzip, deflate, br' },
         lookup: (_name, options, callback) => {
           // Node's autoSelectFamily requests an array; still return only the pinned address.
