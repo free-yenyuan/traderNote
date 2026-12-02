@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.6-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.6" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.2.0-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.2.0" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -36,7 +36,7 @@
 
 交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
-当前桌面版本：**1.1.6**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
+当前桌面版本：**1.2.0**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
 
 ## 快速开始
 
@@ -144,6 +144,15 @@
 - 自报分数、完成状态不直接写成掌握度或个人认知；包结构校验也不等于脚本安全审计。
 
 `h5p-standalone` 播放器按 MIT 许可分发，第三方场景、内容库和媒体仍须分别遵守作者许可。
+
+## 1.2.0 近期更新
+
+- 支持绑定 YouTube 播放列表：自动展开其中的公开视频，逐个下载字幕并保存为本地资料；已绑定视频跳过，单个视频无字幕不影响其余导入。
+- 计划资料面板同样支持播放列表，单计划最多保留 200 份资料；绑定过程显示进度。
+- 计划拆分改为按本次目标、资料章节与真实先修关系组织，不再固定套用「核心 20% + 扩展」两轨；学习视频/教材内容时不再自动变成交易判读训练。
+- 高清视频截图在直连分片被拒绝时改用公开播放器画面；修复同一张截图在一页内重复插入，以及旧 4K 缓存导致「视频画面格式无效」的问题。
+- 更新改为手动确认：发现新版本后不再自动下载或自动安装，由用户选择下载、安装或稍后处理。
+- 1.1.6 及更早版本仍包含旧的自动更新逻辑，因此升级到 1.2.0 时可能后台下载一次；从 1.2.0 开始的新版本将保持手动确认。
 
 ## 1.1.6 近期更新
 
