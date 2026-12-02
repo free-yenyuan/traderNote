@@ -165,7 +165,7 @@ for (const mode of ['flow', 'scene', 'review', 'none'] as const) {
 }
 
 // Evaluate the production card, not a test reimplementation of its action labels/click callback.
-const icons = Object.fromEntries(['ArrowRight', 'BookOpenText', 'CalendarClock', 'CheckCircle2', 'CircleGauge', 'Network'].map(name => [name, () => null]));
+const icons = Object.fromEntries(['ArrowRight', 'BookOpenText', 'CalendarClock', 'CheckCircle2', 'CircleGauge', 'Network', 'Plus', 'X'].map(name => [name, () => null]));
 const ProjectFocusCard = evaluate<(props: any) => Tree>(extract('src/components/HomeView.tsx', 'ProjectFocusCard'), {
   React, ...icons, formatDueDate: (date: string) => date,
 });
@@ -218,9 +218,15 @@ function homeHarness() {
         slots[index] = deps; effects.push({ index, effect });
       }
     },
+    useRef(initial: any) {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = { current: initial };
+      return slots[index];
+    },
   };
   const HomeView = evaluate<(props: any) => Tree>(extract('src/components/HomeView.tsx', 'HomeView'), {
     ...hooks, React, ...icons, ProjectFocusCard, LogicFigure: () => null, HomeReviewEchoCard: () => null,
+    useDialog: () => ({ restoreFocus: () => {} }), createPortal: (node: any) => node,
     isTradingProjectLike: (note: any) => note.title === '趋势回调训练',
     cachedCapacitySettings: () => ({}), weekStartDate: () => TODAY,
     buildLearningCapacity: () => ({ scheduledMinutes: 0, budgetMinutes: null, percent: null }), homeAbilitySummary,
@@ -232,7 +238,7 @@ function homeHarness() {
   let notes = executionNotes('scene');
   const render = () => {
     cursor = 0; effects = [];
-    tree = HomeView({ notes, onContinueProject: () => {}, onOpenPlan: () => {}, onOpenReview: () => {}, onOpenProfile: () => {} });
+    tree = HomeView({ notes, onContinueProject: () => {}, onOpenPlan: () => {}, onCreatePlan: () => {}, onOpenReview: () => {}, onOpenProfile: () => {} });
     for (const effect of effects) { cleanups.get(effect.index)?.(); const cleanup = effect.effect(); if (cleanup) cleanups.set(effect.index, cleanup); }
     return tree;
   };

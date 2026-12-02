@@ -3777,6 +3777,13 @@ export default function App() {
           notes,
           onContinueProject: handleContinueHomeProject,
           onOpenPlan: () => setCurrentView('timeline'),
+          onCreatePlan: () => {
+            setAgentNewPlanDraft(null);
+            setAgentPlanEditorQueue([]);
+            setAgentPlanEditorBaseRevisions({});
+            setEditingPlanRootId(null);
+            setCurrentView('plan');
+          },
           onOpenReview: () => handleEnterBubbleMode(),
           onOpenProfile: () => setCurrentView('profile'),
         }),
