@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { createPortal } from 'react-dom';
 import { BookOpen, Check, ChevronDown, ChevronRight, FileText, Info, X } from 'lucide-react';
 import { progressiveProvenance, usableProgressiveSource } from '../../services/progressiveLearning/sourcePolicy';
-import { withVideoFrames } from '../../services/progressiveLearning/videoFrames';
+import { videoFrameAssetIds, withVideoFrames } from '../../services/progressiveLearning/videoFrames';
 import { displaySourceExcerpt } from '../../services/textbook/sourceDisplay';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
 import { TextbookMarkdown } from '../textbook/TextbookReader';
@@ -140,8 +140,15 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const generating = snapshot.phase === 'generating';
   const sourcePackets=course?.page?.sourcePackets||course?.firstPage?.sourcePackets||course?.sourcePackets;
   // Repair old 00:00:00 stills and place missing frames at read time. New pages
-  // already store the selected timestamp, so this is idempotent.
-  const displayBlocks = useMemo(() => blocks.map(block => withVideoFrames(block, sourcePackets || [])), [blocks, sourcePackets]);
+  // already store the selected timestamp, so this is idempotent. Block-level
+  // rendering shares one placed-ID set so a still cannot repeat after every
+  // block that happens to match the same source.
+  const displayBlocks = useMemo(() => {
+    const packets = sourcePackets || [];
+    const placed = new Set<string>();
+    for (const block of blocks) for (const id of videoFrameAssetIds(block)) placed.add(id);
+    return blocks.map(block => withVideoFrames(block, packets, placed));
+  }, [blocks, sourcePackets]);
   const visibleBlocks = displayBlocks.filter((block, index) => index !== 0
     || !/^#{1,6}\s+/u.test(block.trim())
     || block.trim().replace(/^#{1,6}\s+/u, '').trim() !== title);

@@ -13,7 +13,8 @@ import { progressiveProvenance, isMaterialFrontMatter, tradingMaterialQuery } fr
 import { progressiveGenerationRequest } from '../src/services/progressiveLearning/generation';
 import { validateProgressiveSources } from '../src/services/progressiveLearning/validation';
 import { withSourceImages } from '../src/services/progressiveLearning/sourceImages';
-import { withVideoFrames } from '../src/services/progressiveLearning/videoFrames';
+import { stableMarkdownBlocks } from '../src/services/progressiveLearning/stream';
+import { videoFrameAssetIds, withVideoFrames } from '../src/services/progressiveLearning/videoFrames';
 import type { NoteItem, UploadedDocument } from '../src/types';
 import type { ProgressiveCourse } from '../src/services/progressiveLearning/types';
 
@@ -158,6 +159,12 @@ assert.ok(videoInput.sourceExcerpts.every((source:any)=>!source.assets?.some((as
 const videoBody=withVideoFrames(`# 心理账户\n\n伦敦盘早盘跌破低点后触发止损单，价格随后反弹。[${videoPacket!.id}]\n\n边界条件仍需核对。`,videoPackets);
 assert.match(videoBody,new RegExp(`\\[${videoPacket!.id}\\][\\s\\S]*${videoFrame.id}`),'video still follows the cited paragraph');
 assert.ok(videoBody.includes('视频画面 00:10:00'));
+const placedBody=`# 心理账户\n\n伦敦盘早盘跌破低点后触发止损单，价格随后反弹。[${videoPacket!.id}]\n\n\`\`\`textbook-image\n${JSON.stringify({assetId:videoFrame.id,caption:'视频画面 00:10:00',timeSeconds:600,timeLabel:'00:10:00'})}\n\`\`\`\n\n边界条件仍需核对。`;
+const placedBlocks=stableMarkdownBlocks(placedBody,true).blocks;
+const placedFrameIds=new Set<string>();
+for(const block of placedBlocks)for(const id of videoFrameAssetIds(block))placedFrameIds.add(id);
+const renderedBlocks=placedBlocks.map(block=>withVideoFrames(block,videoPackets,placedFrameIds));
+assert.equal(renderedBlocks.flatMap(block=>[...block.matchAll(/```textbook-image\s*\n/gu)]).length,1,'one video still never repeats across markdown blocks');
 const proof:any={root,status:'passed',synthetic:{sections:searched.document.blockCount,hits:searched.hits.length,packets:packets.length,characters:packets.reduce((n,p)=>n+p.text.length,0),yieldTicks:ticks},network:'blocked'};
 if(process.argv.includes('--real-book')){
   // Only the user-referenced uploaded book is copied. Never copy the vault,

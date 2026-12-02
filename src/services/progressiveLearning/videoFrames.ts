@@ -67,10 +67,17 @@ function existingFrameIds(body: string): Set<string> {
   return ids;
 }
 
+/** Assets already placed anywhere in the rendered page. The reader renders
+ * stable Markdown blocks one by one, so it must share this set across blocks;
+ * otherwise the same still can be inserted after every matching block. */
+export function videoFrameAssetIds(body: string): Set<string> {
+  return existingFrameIds(body);
+}
+
 /** Deterministically attach one screenshot after the paragraph that cites its
  * source. This runs after source-image placement so video stills never compete
  * with, or suppress, the original material figures. */
-export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]): string {
+export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[], placedFrameIds?: Set<string>): string {
   if (body.length > 49_000) return body;
   const frames: FrameAsset[] = packets.flatMap(packet => (packet.assets || []).flatMap(asset => {
     if (asset.kind !== 'video_frame' || !asset.id || !Number.isFinite(asset.timeSeconds)) return [];
@@ -78,6 +85,7 @@ export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]
   })).filter(frame => Boolean(frame.sourceUrl));
   if (!frames.length) return body;
   const existing = existingFrameIds(body);
+  for (const id of placedFrameIds || []) existing.add(id);
   const blocks = sourceImageBlocks(body).filter(block => !/^\s*#{1,6}\s/u.test(block.text));
   if (!blocks.length) return body;
   const usedBlocks = new Set<number>();
@@ -125,6 +133,7 @@ export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]
     const label = frameTime?.label ?? frame.timeLabel;
     insertions.push({ at: blocks[bestIndex].end, fence: '```textbook-image\n'
       + JSON.stringify({ assetId: frame.id, caption: frameCaption(frame, seconds, label), timeSeconds: seconds, timeLabel: label }) + '\n```' });
+    placedFrameIds?.add(frame.id);
   }
   if (!insertions.length && !repairs.length) return body;
   const changes = [
