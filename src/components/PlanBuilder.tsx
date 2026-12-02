@@ -501,15 +501,17 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const aiDailyHours = dailyStudyMinutes / 60;
   const setAiDailyHours = (hours: number) => setDailyStudyMinutes(Math.round(hours * 60));
   // P0 presentation gate only. Existing plans keep their exact structure and
-  // scheduling; trader wording appears only when the draft clearly belongs to
-  // trading/technical-analysis practice.
-  const tradingPlan = useMemo(() => {
+  // scheduling; trader wording appears only when the draft clearly asks for
+  // trading practice, not merely because the material is about trading.
+  const planIntent = useMemo(() => {
     const values = [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
-    if (hasTradingUiSignal(...values)) return true;
-    // A blank project composer defaults to the product's primary trader frame.
-    // Typing a recognizable non-trading subject switches it back to learning.
-    return !values.some(value => typeof value === 'string' && value.trim());
+    const text = values.filter((value): value is string => typeof value === 'string' && Boolean(value.trim())).join(' ');
+    const trading = hasTradingUiSignal(...values);
+    const learning = /(?:学习|理解|阅读|读懂|看懂|整理|总结|笔记|课程|教材|视频|字幕|内容|讲解|知识点|入门|了解|掌握)/u.test(text);
+    const training = /(?:训练|实操|实战|盘前|盘后|复盘|交易计划|标注|判读|做单|回测|模拟交易|练习|应用)/u.test(text);
+    return { trading, learning, training, tradingPlan: trading && (!learning || training) };
   }, [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
+  const tradingPlan = planIntent.tradingPlan;
   const addPreparationLink = async () => {
     if (preparingLink) return;
     const raw = preparationLinkDraft.trim();
@@ -885,10 +887,17 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     }) : '';
     const goalHeading = tradingPlan ? '训练目标' : '学习目标';
     const outcomeHeading = tradingPlan ? '期望的训练成果' : '期望效果';
+    const boundMaterialText = [
+      ...(generatedPlanMeta.preparationDocuments || []).map(document => `- 资料：${document.title.slice(0, 200)}`),
+      ...(generatedPlanMeta.preparationLinks || []).map(link => `- 链接：${link.title.slice(0, 200)}`),
+    ].join('\n');
     const tradingPlanPrompt = tradingPlan
-      ? '\n这是交易训练计划。叶子项目验收写成可观察的判读、计划和复盘动作；任务优先写标注条件、写出触发与失效、比较案例、验证反例、复盘过程。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
+      ? '\n这是交易训练计划。计划和叶子项目必须围绕本次具体训练目标、已绑定材料、市场/工具/计算对象来设计，不要套用“案例标注模板、基线判读、趋势与区间案例对照”等通用训练模板。叶子项目验收写成可观察的产出；任务动作由主题决定（计算、统计、回测、规则编写、风险预算、数据核对、案例判读、复盘等），只有主题确实要求时才使用案例标注或对照。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
       : '';
-    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n${tradingPlan ? '训练日' : '学习日'}：${activeDayText}\n${tradingPlan ? '单次训练' : '单次学习'}：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
+    const learningContentPrompt = planIntent.trading && planIntent.learning && !planIntent.training
+      ? '\n计划性质：本次是学习或理解视频、教材、课程内容，不是交易实操训练。按内容结构、主题、笔记、理解、练习和复习安排；不要生成“交易判读、条件计划、复盘训练、案例标注”等训练阶段，除非目标明确要求这些动作。'
+      : '';
+    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}${learningContentPrompt}\n已绑定材料：\n${boundMaterialText || '无'}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n${tradingPlan ? '训练日' : '学习日'}：${activeDayText}\n${tradingPlan ? '单次训练' : '单次学习'}：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
     try {
       const subject = onlineResearch ? planResearchSubject(publicResearchSubject ?? (aiSubject.trim() || rootTitle.trim())) : '';
       const session = JSON.stringify([baseUserInput, dailyStudyMinutes, onlineResearch, subject]);
