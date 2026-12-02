@@ -55,6 +55,7 @@ interface PlanBuilderProps {
   onBatchCreate: (tree: PlanNode[], planMeta?: Partial<PlanMeta>) => void | Promise<void>;
   initialValue?: PublishedPlanEditorValue | null;
   draftValue?: PlanBuilderDraftValue | null;
+  initialGoal?: string;
   onBatchUpdate?: (rootId: string, tree: PlanNode[], planMeta?: Partial<PlanMeta>, baseValue?: PublishedPlanEditorValue) => void | Promise<void>;
   /** Mirrors the live editor state for crash-safe Agent draft recovery; it never commits notes. */
   onDraftChange?: (value: PlanBuilderDraftValue) => void;
@@ -410,7 +411,7 @@ const StickyNote: React.FC<{
 };
 
 // ===== Main PlanBuilder Workbench =====
-export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [] }) => {
+export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, initialGoal, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [] }) => {
   const editorBaseRef = useRef(initialValue || undefined);
   const initialDate = homeLocalDate();
   const draftBase = useRef(initialValue ? JSON.stringify({ tree: initialValue.tree, meta: initialValue.planMeta }) : 'new');
@@ -500,7 +501,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [goalEvidence, setGoalEvidence] = useState(initialConditions?.goalEvidence || '');
   const [constraintNotes, setConstraintNotes] = useState(initialConditions?.constraintNotes || '');
   const [aiStep, setAiStep] = useState<PlanStepperStep>(0);
-  const [aiSubject, setAiSubject] = useState('');
+  const [aiSubject, setAiSubject] = useState(initialGoal || '');
   // The wizard and advanced conditions edit the same draft field. Keeping two
   // states lets an older completion criterion mask the wizard's new goal.
   const aiExpectation = goalEvidence;

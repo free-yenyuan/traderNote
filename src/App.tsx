@@ -593,6 +593,7 @@ export default function App() {
     setCurrentView('settings');
   };
   const [agentNewPlanDraft, setAgentNewPlanDraft] = useState<{ id: string; value: PlanBuilderDraftValue } | null>(null);
+  const [homePlanGoal, setHomePlanGoal] = useState('');
   const [agentPlanEditorQueue, setAgentPlanEditorQueue] = useState<PublishedPlanEditorValue[]>([]);
   const [agentPlanEditorBaseRevisions, setAgentPlanEditorBaseRevisions] = useState<Record<string, string>>({});
   const agentPlanEditorQueueRef = useRef(agentPlanEditorQueue);
@@ -3777,7 +3778,8 @@ export default function App() {
           notes,
           onContinueProject: handleContinueHomeProject,
           onOpenPlan: () => setCurrentView('timeline'),
-          onCreatePlan: () => {
+          onCreatePlan: (goal) => {
+            setHomePlanGoal(goal?.trim() || '');
             setAgentNewPlanDraft(null);
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});
@@ -3865,6 +3867,7 @@ export default function App() {
           onAddStructureItem: handleAddPlanWorkspaceStructureItem,
           onOpenPlanBuilder: () => {
             setAgentNewPlanDraft(null);
+            setHomePlanGoal('');
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});
             setEditingPlanRootId(null);
@@ -3872,6 +3875,7 @@ export default function App() {
           },
           onOpenPlanEditor: (rootId: string) => {
             setAgentNewPlanDraft(null);
+            setHomePlanGoal('');
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});
             setPlanWorkspaceFocusId(rootId);
@@ -3930,6 +3934,7 @@ export default function App() {
             if (!originatedFromAgent) clearManualPlanDraft(planDraftKey(`${isPlanPreviewDemo ? 'demo:' : ''}new`));
             setAgentNewPlanDraft(null);
             setAgentPlanEditorBaseRevisions({});
+            setHomePlanGoal('');
             if (originatedFromAgent && persisted && !isPlanPreviewDemo) {
                 updateWorkflowHandoff(buildPersistedPlanHandoff({
                   scopeProjectId: persisted.rootId,
@@ -3949,6 +3954,7 @@ export default function App() {
             }
           },
           initialValue: editingPlanInitialValue,
+          initialGoal: editingPlanRootId || agentNewPlanDraft || agentPlanEditorQueue.length ? undefined : homePlanGoal,
           draftValue: agentNewPlanDraft?.value || (agentPlanEditorQueue[0] ? {
             tree: agentPlanEditorQueue[0].tree,
             planMeta: agentPlanEditorQueue[0].planMeta,
@@ -3968,6 +3974,7 @@ export default function App() {
           onCancel: () => {
             if (!agentNewPlanDraft && !agentPlanEditorQueue.length) clearManualPlanDraft(planDraftKey(`${isPlanPreviewDemo ? 'demo:' : ''}${editingPlanRootId || 'new'}`));
             if (editingPlanRootId) setPlanWorkspaceFocusId(editingPlanRootId);
+            setHomePlanGoal('');
             setAgentNewPlanDraft(null);
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});

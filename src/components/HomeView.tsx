@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookOpenText,
@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   CircleGauge,
   Network,
-  Plus,
-  X,
 } from 'lucide-react';
 import type { NoteItem } from '../types';
 import { getUserProfile } from '../services/profile/profileStore';
@@ -17,15 +15,13 @@ import { buildHomeViewModel, homeAbilitySummary, type HomeFocusProject, type Hom
 import { buildLearningCapacity, cachedCapacitySettings, weekStartDate } from '../services/learningCapacity';
 import { isTradingProjectLike } from '../services/tradingDomain';
 import { HomeReviewEchoCard } from './HomeReviewEchoCard';
-import { useDialog } from './useDialog';
-import { createPortal } from 'react-dom';
 
 interface HomeViewProps {
   capacitySettings?: Partial<import('../types').VaultSettings>;
   notes: NoteItem[];
   onContinueProject: (project: HomeFocusProject) => void;
   onOpenPlan: () => void;
-  onCreatePlan: () => void;
+  onCreatePlan: (goal?: string) => void;
   onOpenReview: () => void;
   onOpenProfile: () => void;
 }
@@ -136,10 +132,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const capacity = buildLearningCapacity(notes, weekStartDate(), capacitySettings);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [readAttempt, setReadAttempt] = useState(0);
-  const [createPlanOpen, setCreatePlanOpen] = useState(false);
-  const createPlanDialogRef = useRef<HTMLElement>(null);
-  const closeCreatePlan = () => setCreatePlanOpen(false);
-  useDialog(createPlanOpen, createPlanDialogRef, closeCreatePlan, 60);
+  const [planGoal, setPlanGoal] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -178,12 +171,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <span className="quiet-home-kicker">TODAY / WORKSPACE</span>
         <h1>{homeTraining ? '今天，只练一个判读。' : '今天，只推进一个理解。'}</h1>
         <p>{homeTraining ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{homeTraining ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
-        <div className="quiet-home-hero-actions">
-          <button type="button" className="quiet-home-create-plan" onClick={() => setCreatePlanOpen(true)}>
-            <Plus aria-hidden="true" />创建一个新计划
-          </button>
-        </div>
       </header>
+
+      <section className="home-plan-composer" aria-labelledby="home-plan-composer-title">
+        <label id="home-plan-composer-title" htmlFor="home-plan-goal">创建一个新计划</label>
+        <textarea id="home-plan-goal" value={planGoal} rows={3}
+          placeholder={homeTraining ? '描述你想训练的市场情境、目标和约束…' : '描述你想学习的内容、目标和约束…'}
+          onChange={event => setPlanGoal(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              onCreatePlan(planGoal.trim());
+            }
+          }} />
+        <footer>
+          <span>计划编辑器会继续确认目标、资料、投入与排期</span>
+          <button type="button" className="home-plan-composer-submit" onClick={() => onCreatePlan(planGoal.trim())}
+            aria-label="进入新计划创建">
+            <ArrowRight aria-hidden="true" />
+          </button>
+        </footer>
+      </section>
 
       <div className="quiet-home-focus-row">
         <ProjectFocusCard vm={vm} trading={homeTraining} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
@@ -223,33 +231,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <span className="quiet-home-profile-status"><CheckCircle2 aria-hidden="true" />展开画像</span>
         <ArrowRight aria-hidden="true" />
       </button>
-
-      {createPlanOpen && createPortal(
-        <div className="terminal-dialog-backdrop" onMouseDown={closeCreatePlan}>
-          <section ref={createPlanDialogRef} tabIndex={-1} role="dialog" aria-modal="true"
-            aria-labelledby="create-plan-dialog-title" className="terminal-dialog"
-            onMouseDown={event => event.stopPropagation()}>
-            <header>
-              <div>
-                <span>NEW PLAN</span>
-                <h2 id="create-plan-dialog-title">创建一个新计划</h2>
-              </div>
-              <button type="button" aria-label="关闭" onClick={closeCreatePlan}><X aria-hidden="true" /></button>
-            </header>
-            <div className="terminal-dialog-body">
-              <p>进入计划编辑器，设置本次目标、已绑定资料、每日投入与排期。生成结果只会导入编辑器，确认后才会写入。</p>
-              <div className="terminal-dialog-meta">
-                <span>目标与验收</span><span>资料与视频</span><span>每日投入</span><span>时间线</span>
-              </div>
-            </div>
-            <footer>
-              <button type="button" onClick={closeCreatePlan}>取消</button>
-              <button type="button" className="is-primary" onClick={() => { closeCreatePlan(); onCreatePlan(); }}>
-                进入计划编辑器<ArrowRight aria-hidden="true" />
-              </button>
-            </footer>
-          </section>
-        </div>, document.body)}
     </main>
   );
 };
