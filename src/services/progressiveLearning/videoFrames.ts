@@ -10,13 +10,20 @@ export function formatVideoTime(seconds: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
 }
 
+export function transcriptTimestamps(text: string): Array<{ seconds: number; label: string; index: number }> {
+  const result: Array<{ seconds: number; label: string; index: number }> = [];
+  for (const match of text.matchAll(/\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/gu)) {
+    const seconds = (match[1] ? Number(match[1]) * 3600 : 0) + Number(match[2]) * 60 + Number(match[3]);
+    if (Number.isFinite(seconds)) result.push({ seconds, label: formatVideoTime(seconds), index: match.index || 0 });
+  }
+  return result;
+}
+
 /** Timestamps are stored as `[HH:MM:SS]` in the transcript text. `[MM:SS]`
  * is accepted too so older YouTube fallback documents can still be mapped. */
 export function firstTranscriptTimestamp(text: string): { seconds: number; label: string } | undefined {
-  const match = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/u.exec(text);
-  if (!match) return undefined;
-  const seconds = (match[1] ? Number(match[1]) * 3600 : 0) + Number(match[2]) * 60 + Number(match[3]);
-  return Number.isFinite(seconds) ? { seconds, label: formatVideoTime(seconds) } : undefined;
+  const first = transcriptTimestamps(text)[0];
+  return first ? { seconds: first.seconds, label: first.label } : undefined;
 }
 
 export function isYoutubeVideoUrl(raw: string): boolean {
@@ -28,8 +35,25 @@ export function isYoutubeVideoUrl(raw: string): boolean {
 
 type FrameAsset = ProgressiveSourceAsset & { kind: 'video_frame'; sourceUrl: string; timeSeconds: number };
 
-function frameCaption(asset: FrameAsset): string {
-  return `视频画面 ${asset.timeLabel || formatVideoTime(asset.timeSeconds)}（仅供对照，未做识图）`;
+function frameCaption(asset: FrameAsset, seconds = asset.timeSeconds, label = asset.timeLabel): string {
+  return `视频画面 ${label || formatVideoTime(seconds)}（仅供对照，未做识图）`;
+}
+
+/** Pick the timestamped transcript segment that best matches the paragraph the
+ * screenshot is being attached to. This avoids pinning the first frame of a
+ * long video when the cited paragraph occurs much later. */
+function segmentForBlock(packetText: string, blockText: string): { seconds: number; label: string } | undefined {
+  const markers = transcriptTimestamps(packetText);
+  if (!markers.length) return undefined;
+  const blockTerms = new Set(progressiveMaterialTerms(blockText));
+  let best: { seconds: number; label: string; score: number } | undefined;
+  for (const [index, marker] of markers.entries()) {
+    const text = packetText.slice(marker.index, markers[index + 1]?.index ?? packetText.length);
+    let score = 0;
+    for (const term of progressiveMaterialTerms(text)) if (blockTerms.has(term)) score += Math.min(4, term.length);
+    if (!best || score > best.score) best = { seconds: marker.seconds, label: marker.label, score };
+  }
+  return best && best.score >= 6 ? { seconds: best.seconds, label: best.label } : undefined;
 }
 
 function existingFrameIds(body: string): Set<string> {
@@ -76,8 +100,11 @@ export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]
     // the model's [Sx] citation or a reasonably strong textual match.
     if (bestIndex < 0 || (bestScore < 100 && bestScore < 8)) continue;
     usedBlocks.add(bestIndex);
+    const frameTime = packet ? segmentForBlock(packet.text, blocks[bestIndex].text) : undefined;
+    const seconds = frameTime?.seconds ?? frame.timeSeconds;
+    const label = frameTime?.label ?? frame.timeLabel;
     insertions.push({ at: blocks[bestIndex].end, fence: '```textbook-image\n'
-      + JSON.stringify({ assetId: frame.id, caption: frameCaption(frame) }) + '\n```' });
+      + JSON.stringify({ assetId: frame.id, caption: frameCaption(frame, seconds, label), timeSeconds: seconds, timeLabel: label }) + '\n```' });
   }
   if (!insertions.length) return body;
   let result = body;

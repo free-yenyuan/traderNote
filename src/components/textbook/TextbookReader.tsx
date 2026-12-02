@@ -84,6 +84,8 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
   const image = parseTextbookImage(code, { assetIds: manifest?.assets?.map((item) => item.id) });
   const asset = manifest?.assets?.find((item) => item.id === image.assetId);
   const videoFrame = asset?.kind === 'video_frame';
+  const frameSeconds = Number.isFinite(image.timeSeconds) ? image.timeSeconds : asset?.timeSeconds;
+  const frameLabel = image.timeLabel || asset?.timeLabel;
   const source = manifest?.sources?.find((item) => item.sourceId === asset?.sourceId);
   const [state, setState] = useState<{ dataUrl?: string; preview?: string; error?: string }>({});
   const [expanded, setExpanded] = useState(false);
@@ -97,10 +99,10 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
     const controller = new AbortController();
     if (videoFrame) {
       const api = (window as unknown as { electronAPI?: { videoFrame?: { read(input: { sourceUrl: string; timeSeconds: number; quality?: '1080p' | 'highest' }): Promise<{ ok: boolean; dataUrl?: string; error?: string }> } } }).electronAPI?.videoFrame;
-      if (!api?.read || !asset?.sourceUrl || !Number.isFinite(asset.timeSeconds)) {
+      if (!api?.read || !asset?.sourceUrl || !Number.isFinite(frameSeconds)) {
         setState({ error: '视频画面信息无效' }); return;
       }
-      void api.read({ sourceUrl: asset.sourceUrl, timeSeconds: asset.timeSeconds, quality: '1080p' })
+      void api.read({ sourceUrl: asset.sourceUrl, timeSeconds: frameSeconds, quality: '1080p' })
         .then(result => {
           if (cancelled) return;
           if (!result?.ok || !result.dataUrl) throw new Error(result?.error || '视频画面暂不可用');
@@ -129,13 +131,13 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
         }
       }, controller.signal).catch((error) => { if (!cancelled) setState({ error: error instanceof Error ? error.message : '本地图片不可用' }); });
     return () => { cancelled = true; controller.abort(); cancelPublish(); };
-  }, [asset, source, active, presentation, videoFrame]);
+  }, [asset, source, active, presentation, videoFrame, image.timeSeconds]);
   if (state.error && !videoFrame) return <TextbookFormatFallback language="textbook-image" code={code} message={`图片无法显示：${state.error}`} />;
   const openVideo = async () => {
-    if (!asset?.sourceUrl || !Number.isFinite(asset.timeSeconds)) return;
+    if (!asset?.sourceUrl || !Number.isFinite(frameSeconds)) return;
     try {
       const url = new URL(asset.sourceUrl);
-      url.searchParams.set('t', `${Math.floor(asset.timeSeconds)}s`);
+      url.searchParams.set('t', `${Math.floor(frameSeconds)}s`);
       const bridge = (window as unknown as { electronAPI?: { openExternal?: (value: string) => Promise<void> } }).electronAPI;
       await bridge?.openExternal?.(url.href);
     } catch { /* ignore an unavailable browser */ }
@@ -144,11 +146,11 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
     {state.dataUrl ? <>
       <button type="button" className="textbook-image-toggle" aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? '收起为紧凑预览' : videoFrame ? '查看完整截图' : '查看完整原图'}</button>
       <div className={expanded ? 'textbook-image-viewport is-expanded' : 'textbook-image-viewport'}>
-        <img src={expanded ? state.dataUrl : state.preview || state.dataUrl} alt={asset?.alt || image.caption || '本地教材图片'} loading="lazy" onError={() => setState({ error: '本地图片字节无法解码；原始来源保持不变' })} />
+        <img src={expanded ? state.dataUrl : state.preview || state.dataUrl} alt={videoFrame ? (frameLabel ? `视频画面 ${frameLabel}` : '视频截图') : (asset?.alt || image.caption || '本地教材图片')} loading="lazy" onError={() => setState({ error: '本地图片字节无法解码；原始来源保持不变' })} />
       </div>
     </> : <p role="status">{videoFrame ? '正在截取视频画面…' : '正在读取本地图片…'}</p>}
     {videoFrame && state.error && <p role="alert" className="textbook-video-frame-error">{state.error}</p>}
-    <figcaption>{image.caption || asset?.alt}{videoFrame && asset?.sourceUrl
+    <figcaption>{image.caption || (videoFrame && frameLabel ? `视频画面 ${frameLabel}` : asset?.alt)}{videoFrame && asset?.sourceUrl
       ? <button type="button" className="textbook-video-frame-open" onClick={() => void openVideo()}>打开原视频</button>
       : asset && <SourceReference sourceId={asset.sourceId} manifest={manifest} {...props} />}</figcaption>
     {asset && !videoFrame && !asset.attachmentHash && <small className="textbook-image-source-only">此图依赖原资料，尚未保存为独立教材附件。</small>}

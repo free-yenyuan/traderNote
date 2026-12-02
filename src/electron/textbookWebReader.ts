@@ -246,7 +246,7 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
       ]);
       const stamp = (ms: number) => formatTranscriptTimestamp(ms / 1000);
       const text = rows.map(row => `${stamp(row.offset)} ${String(row.text || '').replace(/\s+/gu, ' ').trim()}`)
-        .filter(line => line.replace(/^\[\d{2}:\d{2}\]\s*/u, '').trim()).join('\n');
+        .filter(line => line.replace(/^\[\d{2}:\d{2}:\d{2}\]\s*/u, '').trim()).join('\n\n');
       assertReadableText(text);
       return { text, transcriptUrl: pageUrl };
     }

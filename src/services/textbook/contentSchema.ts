@@ -10,7 +10,7 @@ export interface TextbookChart {
 }
 export interface TextbookTip { title: string; text: string; kind: 'tip' | 'warning' | 'definition' }
 export interface TextbookAnswer { title: string; text: string }
-export interface TextbookImage { assetId: string; caption?: string }
+export interface TextbookImage { assetId: string; caption?: string; timeSeconds?: number; timeLabel?: string }
 export interface TextbookReferences { entries: Array<{ sourceId: string; title: string; detail: string }> }
 const ID = /^[a-zA-Z0-9_-]{1,80}$/u;
 function requireFormat(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
@@ -106,9 +106,12 @@ export function parseTextbookAnswer(code: string): TextbookAnswer {
   return value as unknown as TextbookAnswer;
 }
 export function parseTextbookImage(code: string, scope: TextbookFormatScope = {}): TextbookImage {
-  const value = json(code, 1_000); record(value, ['assetId', 'caption']);
+  const value = json(code, 1_000); record(value, ['assetId', 'caption', 'timeSeconds', 'timeLabel']);
   requireFormat(typeof value.assetId === 'string' && ID.test(value.assetId) && (scope.assetIds || []).includes(value.assetId), '图片必须使用教材清单中已授权的 assetId');
   if (value.caption !== undefined) text(value.caption, 400);
+  if (value.timeSeconds !== undefined) requireFormat(typeof value.timeSeconds === 'number' && Number.isFinite(value.timeSeconds)
+    && value.timeSeconds >= 0 && value.timeSeconds <= 24 * 3600, '视频截图时间无效');
+  if (value.timeLabel !== undefined) text(value.timeLabel, 20);
   return value as unknown as TextbookImage;
 }
 /** Bibliography metadata renders as React text, never Markdown/HTML, URLs or
