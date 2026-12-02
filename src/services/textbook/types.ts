@@ -29,6 +29,11 @@ export interface TextbookImageAsset {
   blockId: string;
   imageIndex: number;
   alt: string;
+  /** A deterministic still from a bound public video. */
+  kind?: 'video_frame';
+  sourceUrl?: string;
+  timeSeconds?: number;
+  timeLabel?: string;
 }
 
 export type LearningReviewStatus = 'pending_analysis' | 'text_only' | 'analysis_failed' | 'analyzed' | 'completed';

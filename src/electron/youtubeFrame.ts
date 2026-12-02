@@ -1,0 +1,288 @@
+import { app, BrowserWindow, nativeImage } from 'electron';
+import { createHash } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+
+/** High-resolution YouTube stills without cookies or a bundled downloader.
+ * The public InnerTube response exposes direct adaptive streams with init and
+ * sidx ranges; only the target segment is fetched, then Chromium paints and
+ * captures one frame. This is intentionally a small, bounded implementation:
+ * no playlist, live stream, cipher-only format, or arbitrary URL is accepted. */
+
+export type YoutubeFrameQuality = '1080p' | 'highest';
+export interface YoutubeFrameInput { sourceUrl: string; timeSeconds: number; quality?: YoutubeFrameQuality }
+export interface YoutubeFrameResult { dataUrl: string; width: number; height: number; quality: string; timeSeconds: number }
+
+const CACHE_DIR = () => path.join(app.getPath('userData'), 'video-frames');
+const CACHE_MAX_BYTES = 200 * 1024 * 1024;
+const MAX_PAGE_BYTES = 8 * 1024 * 1024;
+const MAX_SEGMENT_BYTES = 16 * 1024 * 1024;
+const ANDROID_VERSION = '20.10.38';
+const ANDROID_UA = `com.google.android.youtube/${ANDROID_VERSION} (Linux; U; Android 14)`;
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+type PlayerFormat = {
+  itag?: number; mimeType?: string; width?: number; height?: number; fps?: number; bitrate?: number;
+  contentLength?: string; url?: string; signatureCipher?: string; cipher?: string;
+  initRange?: { start?: string; end?: string }; indexRange?: { start?: string; end?: string };
+};
+type PlayerData = {
+  playabilityStatus?: { status?: string; reason?: string };
+  videoDetails?: { title?: string; lengthSeconds?: string };
+  streamingData?: { adaptiveFormats?: PlayerFormat[] };
+};
+
+export function youtubeVideoId(raw: string): string | undefined {
+  let url: URL; try { url = new URL(raw); } catch { return undefined; }
+  const host = url.hostname.toLowerCase().replace(/^www\.|^m\./u, '');
+  if (!['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) return undefined;
+  const candidate = host === 'youtu.be' ? url.pathname.split('/').filter(Boolean)[0]
+    : url.searchParams.get('v') || /^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/u.exec(url.pathname)?.[1];
+  return candidate && /^[A-Za-z0-9_-]{11}$/u.test(candidate) ? candidate : undefined;
+}
+
+async function fetchPlayer(videoId: string): Promise<PlayerData> {
+  const response = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': ANDROID_UA, Accept: 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'ANDROID', clientVersion: ANDROID_VERSION } }, videoId }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`高清画面接口返回 HTTP ${response.status}`);
+  const data = await response.json() as PlayerData;
+  if (data.playabilityStatus?.status !== 'OK') throw new Error(`该视频暂不可播放：${data.playabilityStatus?.reason || data.playabilityStatus?.status || '未知原因'}`);
+  return data;
+}
+
+function isMp4(format: PlayerFormat): boolean { return /^video\/mp4/iu.test(format.mimeType || ''); }
+function isAvc(format: PlayerFormat): boolean { return /avc1/iu.test(format.mimeType || ''); }
+function validFormat(format: PlayerFormat): boolean {
+  return Boolean(format.url && format.initRange && format.indexRange && format.width && format.height
+    && Number(format.initRange.start) >= 0 && Number(format.initRange.end) > Number(format.initRange.start)
+    && Number(format.indexRange.start) >= 0 && Number(format.indexRange.end) > Number(format.indexRange.start));
+}
+
+function chooseFormat(data: PlayerData, quality: YoutubeFrameQuality): PlayerFormat | undefined {
+  const formats = (data.streamingData?.adaptiveFormats || []).filter(validFormat);
+  if (!formats.length) return undefined;
+  if (quality === '1080p') {
+    const exact = formats.find(format => isAvc(format) && format.height === 1080)
+      || formats.find(format => isMp4(format) && format.height === 1080);
+    if (exact) return exact;
+    // Native uploads below 1080p keep their highest available resolution.
+    return formats.sort((left, right) => (right.height || 0) - (left.height || 0)
+      || Number(isMp4(right)) - Number(isMp4(left)) || (right.bitrate || 0) - (left.bitrate || 0))[0];
+  }
+  return formats.sort((left, right) => (right.height || 0) - (left.height || 0)
+    || Number(isMp4(right)) - Number(isMp4(left)) || (right.bitrate || 0) - (left.bitrate || 0))[0];
+}
+
+type Sidx = { timescale: number; earliest: number; firstOffset: number; refs: Array<{ size: number; duration: number }> };
+
+function parseSidx(buffer: Buffer): Sidx {
+  let offset = 0;
+  while (offset + 8 <= buffer.length) {
+    let size = buffer.readUInt32BE(offset);
+    const type = buffer.toString('latin1', offset + 4, offset + 8);
+    if (size === 1) size = Number(buffer.readBigUInt64BE(offset + 8));
+    if (size === 0) size = buffer.length - offset;
+    if (type === 'sidx') {
+      if (size < 20 || offset + size > buffer.length) throw new Error('高清画面索引无效');
+      let cursor = offset + 8;
+      const version = buffer[cursor]; cursor += 4;
+      cursor += 4; // reference_ID
+      const timescale = buffer.readUInt32BE(cursor); cursor += 4;
+      const earliest = version === 0 ? buffer.readUInt32BE(cursor) : Number(buffer.readBigUInt64BE(cursor)); cursor += version === 0 ? 4 : 8;
+      const firstOffset = version === 0 ? buffer.readUInt32BE(cursor) : Number(buffer.readBigUInt64BE(cursor)); cursor += version === 0 ? 4 : 8;
+      cursor += 2;
+      const count = buffer.readUInt16BE(cursor); cursor += 2;
+      if (!timescale || count < 1 || count > 2000 || cursor + count * 12 > offset + size) throw new Error('高清画面索引超出上限');
+      const refs: Sidx['refs'] = [];
+      for (let i = 0; i < count; i++) {
+        const word = buffer.readUInt32BE(cursor); cursor += 4;
+        const refSize = word & 0x7fffffff;
+        const duration = buffer.readUInt32BE(cursor); cursor += 4;
+        cursor += 4;
+        if (!refSize || !duration || refSize > MAX_SEGMENT_BYTES) throw new Error('高清画面分片超出上限');
+        refs.push({ size: refSize, duration });
+      }
+      return { timescale, earliest, firstOffset, refs };
+    }
+    offset += size;
+  }
+  throw new Error('高清画面缺少分片索引');
+}
+
+async function fetchRange(url: string, start: number, end: number, expected: number): Promise<Buffer> {
+  if (end < start || end - start + 1 > expected) throw new Error('高清画面请求范围无效');
+  const response = await fetch(url, {
+    headers: { 'User-Agent': ANDROID_UA, Range: `bytes=${start}-${end}` },
+    redirect: 'follow', signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status !== 206 && response.status !== 200) throw new Error(`高清画面分片返回 HTTP ${response.status}`);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (!buffer.length || buffer.length > expected) throw new Error('高清画面分片大小异常');
+  return buffer;
+}
+
+function localVideoServer(media: Buffer): Promise<{ server: http.Server; url: string; close: () => Promise<void> }> {
+  const server = http.createServer((request, response) => {
+    const range = /^bytes=(\d*)-(\d*)$/u.exec(request.headers.range || '');
+    if (range) {
+      const start = range[1] ? Number(range[1]) : 0;
+      const end = range[2] ? Math.min(Number(range[2]), media.length - 1) : media.length - 1;
+      if (start >= media.length || end < start) { response.writeHead(416); response.end(); return; }
+      response.writeHead(206, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${start}-${end}/${media.length}`, 'Content-Length': end - start + 1 });
+      response.end(media.subarray(start, end + 1)); return;
+    }
+    response.writeHead(200, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': media.length });
+    response.end(media);
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', reject);
+      const address = server.address();
+      if (!address || typeof address === 'string') { server.close(); reject(new Error('高清画面本地服务启动失败')); return; }
+      resolve({ server, url: `http://127.0.0.1:${address.port}/frame.mp4`, close: async () => {
+        server.closeAllConnections();
+        await new Promise<void>(done => { server.close(() => done()); setTimeout(done, 500); });
+      } });
+    });
+  });
+}
+
+async function captureFrame(media: Buffer, targetSeconds: number, width: number, height: number): Promise<{ imageBytes: Buffer; width: number; height: number }> {
+  const server = await localVideoServer(media);
+  let window: BrowserWindow | undefined;
+  try {
+    window = new BrowserWindow({
+      width, height, useContentSize: true, show: false, focusable: false, skipTaskbar: true, backgroundColor: '#000000',
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false,
+        backgroundThrottling: false, webSecurity: true, images: true },
+    });
+    window.setContentSize(width, height);
+    await window.loadURL('about:blank');
+    const result = await window.webContents.executeJavaScript(`(async () => {
+      try {
+      const video = document.createElement('video');
+      video.muted = true; video.playsInline = true; video.preload = 'auto';
+      video.style.cssText = 'display:block;width:100vw;height:100vh;object-fit:contain;background:#000';
+      document.body.style.cssText = 'margin:0;background:#000;overflow:hidden';
+      document.body.appendChild(video);
+      const wait = (event, timeout = 15_000) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('timeout ' + event)), timeout);
+        video.addEventListener(event, () => { clearTimeout(timer); resolve(); }, { once: true });
+      });
+      video.src = ${JSON.stringify(server.url)};
+      await wait('loadedmetadata');
+      const duration = Number.isFinite(video.duration) ? video.duration : ${targetSeconds};
+      video.currentTime = Math.max(0, Math.min(${targetSeconds}, Math.max(0, duration - 0.05)));
+      await wait('seeked');
+      await Promise.race([
+        new Promise(resolve => { if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => resolve()); else setTimeout(resolve, 300); }),
+        new Promise(resolve => setTimeout(resolve, 1500)),
+      ]);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return { ok: true, duration: video.duration, videoWidth: video.videoWidth, videoHeight: video.videoHeight,
+        error: video.error ? { code: video.error.code, message: video.error.message } : null };
+      } catch (error) { return { ok: false, error: String(error && error.message || error) }; }
+    })()`) as { ok?: boolean; error?: string | { code?: number; message?: string }; duration?: number; videoWidth?: number; videoHeight?: number };
+    if (!result.ok || result.error || !result.videoWidth || !result.videoHeight) {
+      const message = typeof result.error === 'string' ? result.error : result.error?.message;
+      throw new Error(message || '视频画面读取失败');
+    }
+    const image = await window.webContents.capturePage({ x: 0, y: 0, width, height });
+    const size = image.getSize();
+    if (!size.width || !size.height || image.isEmpty()) throw new Error('视频截图为空');
+    // NativeImage may reference GPU resources owned by the hidden window. Encode
+    // before the finally block destroys it; encoding afterwards can crash.
+    const jpeg = image.toJPEG(95);
+    if (!jpeg.length || jpeg.length > 12 * 1024 * 1024) throw new Error('视频截图大小异常');
+    return { imageBytes: jpeg, width: size.width, height: size.height };
+  } finally {
+    if (window && !window.isDestroyed()) window.destroy();
+    await server.close();
+  }
+}
+
+function cacheKey(videoId: string, seconds: number, quality: string): string {
+  return createHash('sha256').update(`${videoId}|${seconds.toFixed(3)}|${quality}`).digest('hex');
+}
+
+async function readCached(file: string): Promise<{ dataUrl: string; width: number; height: number } | undefined> {
+  try {
+    const stat = await fs.stat(file);
+    if (!stat.isFile() || !stat.size || stat.size > 12 * 1024 * 1024) return undefined;
+    const image = nativeImage.createFromPath(file);
+    const size = image.getSize();
+    if (!size.width || !size.height || image.isEmpty()) return undefined;
+    return { dataUrl: `data:image/jpeg;base64,${(await fs.readFile(file)).toString('base64')}`, width: size.width, height: size.height };
+  } catch { return undefined; }
+}
+
+async function pruneCache(directory: string): Promise<void> {
+  try {
+    const entries = await Promise.all((await fs.readdir(directory)).filter(name => name.endsWith('.jpg'))
+      .map(async name => ({ name, stat: await fs.stat(path.join(directory, name)) })));
+    let total = entries.reduce((sum, entry) => sum + entry.stat.size, 0);
+    for (const entry of entries.sort((left, right) => left.stat.mtimeMs - right.stat.mtimeMs)) {
+      if (total <= CACHE_MAX_BYTES) break;
+      await fs.rm(path.join(directory, entry.name), { force: true });
+      total -= entry.stat.size;
+    }
+  } catch { /* cache cleanup is best effort */ }
+}
+
+export async function readYoutubeFrame(input: YoutubeFrameInput): Promise<YoutubeFrameResult> {
+  const videoId = youtubeVideoId(input?.sourceUrl || '');
+  if (!videoId) throw new Error('只支持公开 YouTube 视频截图');
+  const requested = Number(input.timeSeconds);
+  if (!Number.isFinite(requested) || requested < 0 || requested > 24 * 3600) throw new Error('视频截图时间无效');
+  const quality: YoutubeFrameQuality = input.quality === 'highest' ? 'highest' : '1080p';
+  const seconds = Math.round(requested * 1000) / 1000;
+  const directory = CACHE_DIR();
+  const key = cacheKey(videoId, seconds, quality);
+  const file = path.join(directory, `${key}.jpg`);
+  await fs.mkdir(directory, { recursive: true }).catch(() => {});
+  const cached = await readCached(file);
+  if (cached) return { ...cached, quality: `${cached.height}p`, timeSeconds: seconds };
+  const data = await fetchPlayer(videoId);
+  const format = chooseFormat(data, quality);
+  if (!format?.url || !format.initRange || !format.indexRange) throw new Error('该视频暂不提供高清画面');
+  const initStart = Number(format.initRange.start), initEnd = Number(format.initRange.end);
+  const indexStart = Number(format.indexRange.start), indexEnd = Number(format.indexRange.end);
+  const [init, index] = await Promise.all([
+    fetchRange(format.url, initStart, initEnd, MAX_PAGE_BYTES),
+    fetchRange(format.url, indexStart, indexEnd, MAX_PAGE_BYTES),
+  ]);
+  const sidx = parseSidx(index);
+  let segmentStart = sidx.earliest / sidx.timescale;
+  let offset = indexEnd + 1 + sidx.firstOffset;
+  let chosen: { start: number; end: number; offset: number; size: number } | undefined;
+  for (const ref of sidx.refs) {
+    const duration = ref.duration / sidx.timescale;
+    const end = segmentStart + duration;
+    if (seconds >= segmentStart && seconds < end) { chosen = { start: segmentStart, end, offset, size: ref.size }; break; }
+    segmentStart = end; offset += ref.size;
+  }
+  if (!chosen) {
+    const last = sidx.refs.at(-1)!;
+    segmentStart -= last.duration / sidx.timescale;
+    offset -= last.size;
+    chosen = { start: segmentStart, end: segmentStart + last.duration / sidx.timescale, offset, size: last.size };
+  }
+  const segment = await fetchRange(format.url, chosen.offset, chosen.offset + chosen.size - 1, MAX_SEGMENT_BYTES);
+  const media = Buffer.concat([init, segment]);
+  const width = Math.max(2, Math.min(3840, format.width || 1920));
+  const height = Math.max(2, Math.min(2160, format.height || 1080));
+  const captured = await captureFrame(media, seconds, width, height);
+  const imageBytes = captured.imageBytes;
+  if (!imageBytes.length || imageBytes.length > 12 * 1024 * 1024) throw new Error('视频截图大小异常');
+  await fs.writeFile(file, imageBytes).catch(() => {});
+  await pruneCache(directory);
+  return { dataUrl: `data:image/jpeg;base64,${imageBytes.toString('base64')}`, width: captured.width, height: captured.height,
+    quality: `${captured.height}p`, timeSeconds: seconds };
+}

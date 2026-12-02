@@ -59,7 +59,7 @@ export async function describeProgressiveSourceImages(packets: ProgressiveSource
   const cache = readCache();
   const enriched = packets.map(packet => ({ ...packet,
     assets: packet.assets?.map(asset => ({ ...asset, ...(!asset.description && cache[assetKey(asset)] ? { description: cache[assetKey(asset)] } : {}) })) }));
-  const missing = enriched.flatMap(packet => (packet.assets || []).filter(asset => !asset.description).map(asset => ({ packet, asset })));
+  const missing = enriched.flatMap(packet => (packet.assets || []).filter(asset => asset.kind !== 'video_frame' && !asset.description).map(asset => ({ packet, asset })));
   if (!missing.length) return enriched;
   signal?.throwIfAborted();
   const batch = missing.slice(0, MAX_BATCH);

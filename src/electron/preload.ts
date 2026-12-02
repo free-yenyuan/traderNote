@@ -96,6 +96,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     sourceHash: (scope: import('../services/textbook/materialTypes').MaterialScope, docId: string) => ipcRenderer.invoke('textbook:source-hash', scope, docId),
   },
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+  videoFrame: {
+    read: (input: { sourceUrl: string; timeSeconds: number; quality?: '1080p' | 'highest' }) => ipcRenderer.invoke('videoFrame:read', input),
+  },
   openDataFolder: () => ipcRenderer.invoke('data:open-folder'),
   analysis: {
     exportReport: (content: string, fileName: string) => ipcRenderer.invoke('analysis:export', content, fileName),

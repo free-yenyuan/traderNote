@@ -119,6 +119,7 @@ export function withSourceImages(body: string, packets: ProgressiveSourcePacket[
   if (body.length > 49_000) return body;
   const seen = new Set<string>();
   const assets: ProgressiveSourceAsset[] = packets.flatMap(packet => (packet.assets || []).map(asset => ({ ...asset, sourceId: packet.id })))
+    .filter(asset => asset.kind !== 'video_frame')
     .filter(asset => !seen.has(asset.id) && Boolean(seen.add(asset.id)));
   if (!assets.length) return body;
   const authorized = new Set(assets.map(asset => asset.id));

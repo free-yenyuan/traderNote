@@ -135,6 +135,11 @@ export interface ProgressiveSourceAsset {
   alt: string;
   /** One-time vision description written when the course is planned. */
   description?: string;
+  /** A deterministic still from the bound public video, not a material image. */
+  kind?: 'video_frame';
+  sourceUrl?: string;
+  timeSeconds?: number;
+  timeLabel?: string;
 }
 export interface ProgressiveProgress {
   /** Private progress concurrency version, independent of the teaching revision. */

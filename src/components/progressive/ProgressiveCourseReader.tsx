@@ -148,7 +148,7 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   // A stable content signature keeps scroll/progress snapshots from reparsing
   // the whole lesson just because the course object identity changed.
   const assetSignature=useMemo(()=>JSON.stringify((sourcePackets||[]).map(packet=>[packet.id,packet.title,
-    (packet.assets||[]).map(asset=>[asset.id,asset.docId,asset.version,asset.blockId,asset.imageIndex,asset.alt,asset.description])])),[sourcePackets]);
+    (packet.assets||[]).map(asset=>[asset.id,asset.docId,asset.version,asset.blockId,asset.imageIndex,asset.alt,asset.description,asset.kind,asset.sourceUrl,asset.timeSeconds,asset.timeLabel])])),[sourcePackets]);
   const sourceSignature=useMemo(()=>JSON.stringify((sourcePackets||[]).map(packet=>[packet.id,packet.title,packet.locator,packet.text])),[sourcePackets]);
   const assetManifest=useMemo<TextbookManifest|undefined>(()=>{
     const packets=(sourcePackets||[]).filter(usableProgressiveSource);

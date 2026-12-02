@@ -7,7 +7,7 @@ import { readLocalMaterialImage } from '../documentRagClient';
  * actual figures before choosing one for a paragraph. No OCR or new stage. */
 export async function collectProgressiveSourceImages(course: ProgressiveCourse, signal?: AbortSignal): Promise<LlmImageInput[]> {
   const seenAssets = new Set<string>();
-  const sources = course.sourcePackets.flatMap(packet => (packet.assets || []).map(asset => ({
+  const sources = course.sourcePackets.flatMap(packet => (packet.assets || []).filter(asset => asset.kind !== 'video_frame').map(asset => ({
     id: asset.docId,
     sourceId: packet.id,
     kind: 'document' as const,

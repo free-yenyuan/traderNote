@@ -110,6 +110,15 @@ export function validateProgressiveSources(value: unknown): asserts value is Pro
         progressiveText(asset.alt, 300, '原图说明', true);
         if (asset.description !== undefined) progressiveText(asset.description, 600, '原图描述', true);
         if (!Number.isSafeInteger(asset.imageIndex) || (asset.imageIndex as number) < 0 || (asset.imageIndex as number) > 1100) throw new Error('来源原图编号无效');
+        if (asset.kind !== undefined) {
+          if (asset.kind !== 'video_frame') throw new Error('来源画面类型无效');
+          let source: URL; try { source = new URL(String(asset.sourceUrl || '')); } catch { throw new Error('视频来源地址无效'); }
+          if (!['http:', 'https:'].includes(source.protocol) || !(/(?:^|\.)youtube\.com$/iu.test(source.hostname) || /(?:^|\.)youtu\.be$/iu.test(source.hostname)))
+            throw new Error('视频来源必须是公开 YouTube 链接');
+          if (!Number.isFinite(asset.timeSeconds) || (asset.timeSeconds as number) < 0 || (asset.timeSeconds as number) > 24 * 3600)
+            throw new Error('视频截图时间无效');
+          if (asset.timeLabel !== undefined) progressiveText(asset.timeLabel, 20, '视频截图时间');
+        }
       }
     }
   });

@@ -265,17 +265,27 @@ export function extractYouTubeCaptionTracks(html: string, pageUrl: string): Arra
   }
 }
 
-export function extractTextbookTranscript(value: string): string {
+export function formatTranscriptTimestamp(seconds: number): string {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60), rest = total % 60;
+  return `[${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}]`;
+}
+
+export function extractTextbookTranscript(value: string, options: { timestamps?: boolean } = {}): string {
+  const timed = options.timestamps === true;
+  const prefix = (seconds: number, text: string) => timed ? `${formatTranscriptTimestamp(seconds)} ${text}` : text;
   const text = value.replace(/^\uFEFF/u, '').trim();
   if (text.startsWith('{')) {
     let json: { body?: { from: number; to: number; content: string }[]; events?: { tStartMs: number; dDurationMs: number; segs?: { utf8: string }[] }[] };
     try { json = JSON.parse(text); } catch { throw new Error('字幕 JSON 格式无效'); }
     if (Array.isArray(json.body) && json.body.length <= 50_000 && json.body.every(cue => Number.isFinite(cue.from) && Number.isFinite(cue.to) && cue.from >= 0 && cue.to > cue.from && typeof cue.content === 'string')) {
-      return json.body.map(cue => cue.content.trim()).filter(Boolean).join('\n');
+      return json.body.map(cue => prefix(cue.from, cue.content.trim())).filter(Boolean).join('\n');
     }
     if (Array.isArray(json.events) && json.events.length <= 50_000) {
       const cues = json.events.filter(cue => cue.segs?.length);
-      if (cues.length && cues.every(cue => Number.isFinite(cue.tStartMs) && cue.tStartMs >= 0 && cue.segs!.every(seg => typeof seg.utf8 === 'string'))) return cues.map(cue => cue.segs!.map(seg => seg.utf8).join('').trim()).filter(Boolean).join('\n');
+      if (cues.length && cues.every(cue => Number.isFinite(cue.tStartMs) && cue.tStartMs >= 0 && cue.segs!.every(seg => typeof seg.utf8 === 'string'))) {
+        return cues.map(cue => prefix(cue.tStartMs / 1000, cue.segs!.map(seg => seg.utf8).join('').trim())).filter(Boolean).join('\n');
+      }
     }
     throw new Error('字幕 JSON 未提供有效带时间信息的文字稿');
   }
@@ -300,7 +310,8 @@ export function extractTextbookTranscript(value: string): string {
     if (index < 0) continue;
     const timing = /^\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{3})(?:[\t ].*)?$/u.exec(lines[index]);
     if (!timing || !(seconds(timing[2]) > seconds(timing[1]))) continue;
-    cleaned.push(...lines.slice(index + 1).map(line => line.replace(/<[^>]*>/gu, '').trim()).filter(Boolean));
+    const cue = lines.slice(index + 1).map(line => line.replace(/<[^>]*>/gu, '').trim()).filter(Boolean).join('\n');
+    if (cue) cleaned.push(prefix(seconds(timing[1]), cue));
   }
   if (!cleaned.length) throw new Error('字幕未提供有效时间轴；不以页面简介充当文字稿');
   return cleaned.filter((line, index) => line !== cleaned[index - 1]).join('\n');

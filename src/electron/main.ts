@@ -6,6 +6,7 @@ import { InteractiveFigureStore } from './interactiveFigureStore';
 import { interactiveFigureApproval } from './interactiveFigureApproval';
 import { LearningPreparationQueue } from './learningPreparation';
 import { readTextbookBoundBodyWithBrowser } from './textbookWebFallback';
+import { readYoutubeFrame } from './youtubeFrame';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import { createLearningPreparationResearch, preparationResourceIssue, type PreparationResearchContext } from './learningPreparationResearch';
 import { emptyResourceState, normalizeResourceState } from '../services/resourceState';
@@ -1228,6 +1229,19 @@ function registerIpcHandlers(): void {
   ipcMain.handle('resource-download:cancel', (event, id: unknown) => { resourceDownloadBatches.cancel(resourceDownloadOwner(event), String(id || '')); });
   ipcMain.handle('resource-download:release', (event, id: unknown) => { resourceDownloadBatches.release(resourceDownloadOwner(event), String(id || '')); });
   ipcMain.handle('open-external', (_e, url: string) => shell.openExternal(url));
+  ipcMain.handle('videoFrame:read', async (event, input: { sourceUrl?: unknown; timeSeconds?: unknown; quality?: unknown }) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('当前窗口不能读取视频画面');
+    try {
+      const frame = await readYoutubeFrame({
+        sourceUrl: String(input?.sourceUrl || ''),
+        timeSeconds: Number(input?.timeSeconds),
+        quality: input?.quality === 'highest' ? 'highest' : '1080p',
+      });
+      return { ok: true, ...frame };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : '视频画面读取失败' };
+    }
+  });
 
   // ===== LLM / AI 服务（迁移自 server.ts，渲染进程通过 IPC 调用） =====
   ipcMain.handle('llm:request', async (event, req: LlmIpcRequest) => {

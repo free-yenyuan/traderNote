@@ -54,10 +54,11 @@ export const PROGRESSIVE_ADAPTATION_PROMPT = `
 export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: ProgressiveGoalContext, viewable?: ReadonlySet<string>): LlmCallRequest {
   const sources = course.sourcePackets.filter(usableProgressiveSource)
     .map(source => {
-      const assets = viewable ? (source.assets || []).filter(asset => viewable.has(asset.id)) : source.assets;
+      const assets = (source.assets || []).filter(asset => asset.kind !== 'video_frame');
+      const visible = viewable ? assets.filter(asset => viewable.has(asset.id)) : assets;
       return { id: source.id, title: source.title, text: source.text,
         ...(source.locator?.includes(' / ')?{section:source.locator.split(' / ').slice(1).join(' / ')}:{}),
-        ...(assets?.length?{assets:assets.map(asset=>({assetId:asset.id,alt:asset.alt,...(asset.description?{description:asset.description.slice(0,300)}:{})}))}:{}) };
+        ...(visible.length?{assets:visible.map(asset=>({assetId:asset.id,alt:asset.alt,...(asset.description?{description:asset.description.slice(0,300)}:{})}))}:{}) };
     });
   const sourceAssetCount = sources.reduce((count, source) => count + (source.assets?.length || 0), 0);
   const sourcePage = course.pages?.find(page => page.id === course.generation.fromPageId);
@@ -138,7 +139,7 @@ export const streamProgressiveFirstPage: ProgressiveStreamFactory = async (cours
   // Plan-time vision descriptions are the preferred single source of visual
   // understanding. Generation then stays text-only and does not pay for the
   // same pixels twice. Any missing description falls back to generation-time vision.
-  const usableAssets = course.sourcePackets.filter(usableProgressiveSource).flatMap(packet => packet.assets || []);
+  const usableAssets = course.sourcePackets.filter(usableProgressiveSource).flatMap(packet => (packet.assets || []).filter(asset => asset.kind !== 'video_frame'));
   const described = new Set(usableAssets.filter(asset => Boolean(asset.description)).map(asset => asset.id));
   if (usableAssets.length && described.size === usableAssets.length) {
     const describedRequest = progressiveGenerationRequest(course, goal, described);
