@@ -82,6 +82,26 @@ export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]
   if (!blocks.length) return body;
   const usedBlocks = new Set<number>();
   const insertions: Array<{ at: number; fence: string }> = [];
+  const repairs: Array<{ start: number; end: number; value: string }> = [];
+  // Repair stills produced before per-paragraph time selection: use the block
+  // immediately before the existing fence to pick the matching timestamp.
+  for (const match of body.matchAll(VIDEO_FRAME_FENCE)) {
+    let value: Record<string, unknown>;
+    try { value = JSON.parse(match[3]); } catch { continue; }
+    if (typeof value?.assetId !== 'string') continue;
+    const frame = frames.find(item => item.id === value.assetId);
+    if (!frame) continue;
+    const currentSeconds = Number(value.timeSeconds);
+    if (Number.isFinite(currentSeconds) && currentSeconds > 0) continue;
+    const fenceStart = match.index || 0;
+    const preceding = blocks.filter(block => block.end <= fenceStart).sort((left, right) => right.end - left.end)[0];
+    const packet = packets.find(item => item.id === frame.sourceId);
+    const chosen = preceding && packet ? segmentForBlock(packet.text, preceding.text) : undefined;
+    if (!chosen) continue;
+    repairs.push({ start: fenceStart, end: fenceStart + match[0].length, value: '```textbook-image\n'
+      + JSON.stringify({ ...value, assetId: frame.id, caption: frameCaption(frame, chosen.seconds, chosen.label),
+        timeSeconds: chosen.seconds, timeLabel: chosen.label }) + '\n```' });
+  }
   for (const frame of frames.slice(0, 2)) {
     if (existing.has(frame.id)) continue;
     const packet = packets.find(item => item.id === frame.sourceId);
@@ -106,10 +126,12 @@ export function withVideoFrames(body: string, packets: ProgressiveSourcePacket[]
     insertions.push({ at: blocks[bestIndex].end, fence: '```textbook-image\n'
       + JSON.stringify({ assetId: frame.id, caption: frameCaption(frame, seconds, label), timeSeconds: seconds, timeLabel: label }) + '\n```' });
   }
-  if (!insertions.length) return body;
+  if (!insertions.length && !repairs.length) return body;
+  const changes = [
+    ...repairs.map(repair => ({ start: repair.start, end: repair.end, value: repair.value })),
+    ...insertions.map(insertion => ({ start: insertion.at, end: insertion.at, value: `\n\n${insertion.fence}\n` })),
+  ].sort((left, right) => right.start - left.start);
   let result = body;
-  for (const insertion of insertions.sort((left, right) => right.at - left.at)) {
-    result = result.slice(0, insertion.at) + `\n\n${insertion.fence}\n` + result.slice(insertion.at);
-  }
+  for (const change of changes) result = result.slice(0, change.start) + change.value + result.slice(change.end);
   return result;
 }

@@ -92,7 +92,7 @@ function TextbookImageBlock({ code, manifest, ...props }: Omit<TextbookBlockProp
   const completed = useRef(false);
   useEffect(() => {
     completed.current = false; setState({}); setExpanded(false);
-  }, [asset, source]);
+  }, [asset, source, image.timeSeconds]);
   useEffect(() => {
     if (!active || completed.current) return;
     let cancelled = false, cancelPublish = () => {};

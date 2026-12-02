@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { createPortal } from 'react-dom';
 import { BookOpen, Check, ChevronDown, ChevronRight, FileText, Info, X } from 'lucide-react';
 import { progressiveProvenance, usableProgressiveSource } from '../../services/progressiveLearning/sourcePolicy';
+import { withVideoFrames } from '../../services/progressiveLearning/videoFrames';
 import { displaySourceExcerpt } from '../../services/textbook/sourceDisplay';
 import type { ProgressiveController, ProgressiveRuntimeSnapshot } from '../../services/progressiveLearning/runtime';
 import { TextbookMarkdown } from '../textbook/TextbookReader';
@@ -123,9 +124,6 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const body = snapshot.page?.body || course?.firstPage?.body || course?.generation.bodyDraft || '';
   const blocks = snapshot.blocks.length ? snapshot.blocks : ready && body ? [body] : [];
   const title = snapshot.page?.title || course?.firstPage?.title || '';
-  const visibleBlocks = blocks.filter((block, index) => index !== 0
-    || !/^#{1,6}\s+/u.test(block.trim())
-    || block.trim().replace(/^#{1,6}\s+/u, '').trim() !== title);
   const descriptor = course?.pages?.find(page => page.id === pageId);
   const mainlineIndex = descriptor?.mainlineIndex ?? course?.generation.mainlineIndex ?? 0;
   const objectives = snapshot.plan?.pages[mainlineIndex]?.objectives || [];
@@ -141,6 +139,12 @@ export function ProgressiveCourseReader({ snapshot, active = true, onRetry, onRe
   const loading = ['loading', 'idle'].includes(snapshot.phase) && !body;
   const generating = snapshot.phase === 'generating';
   const sourcePackets=course?.page?.sourcePackets||course?.firstPage?.sourcePackets||course?.sourcePackets;
+  // Repair old 00:00:00 stills and place missing frames at read time. New pages
+  // already store the selected timestamp, so this is idempotent.
+  const displayBlocks = useMemo(() => blocks.map(block => withVideoFrames(block, sourcePackets || [])), [blocks, sourcePackets]);
+  const visibleBlocks = displayBlocks.filter((block, index) => index !== 0
+    || !/^#{1,6}\s+/u.test(block.trim())
+    || block.trim().replace(/^#{1,6}\s+/u, '').trim() !== title);
   const provenance=useMemo(()=>progressiveProvenance(sourcePackets||[],body),[sourcePackets,body]);
   const hasBoundSources=provenance.sources.length>0;
   const tradingCourse=Boolean(course&&(course.generation.writingPolicy?.domain==='trading'||hasTradingUiSignal(course.title)));
