@@ -30,7 +30,7 @@ import { callLLM } from '../services/llmService';
 import { runPlanGeneration, type PlanGenerationRetryState } from '../services/planGenerationRunner';
 import { preparePlanResearch, planResearchSubject, checkPlanDraftResearchCitations, type PlanResearchPreparation } from '../services/planResearch';
 import { buildPlanResearchPrompt } from '../services/planResearchPrompt';
-import { assertGeneratedPlanCoreScope, PLAN_CORE_SCOPE_RULES } from '../services/planCoreScope';
+import { PLAN_STRUCTURE_RULES } from '../services/planStructure';
 import { assessPlanConditions } from '../services/planConditionService';
 import { Send } from 'lucide-react';
 import { PlanDualTrackComposer } from './PlanDualTrackComposer';
@@ -923,7 +923,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       const generation = await runPlanGeneration({ request: {
         providerId: '', model: '',
         workflow: 'plan-generation',
-        userInput: `${reply || baseUserInput}\n本计划每日${tradingPlan ? '训练' : '学习'}投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_CORE_SCOPE_RULES}\n${researchPrompt.text}`,
+        userInput: `${reply || baseUserInput}\n本计划每日${tradingPlan ? '训练' : '学习'}投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_STRUCTURE_RULES}\n${researchPrompt.text}`,
         context: {
           planGoal: aiSubject.trim() || rootTitle.trim(),
           expectedOutcome: goalEvidence.trim() || aiExpectation.trim() || '未指定',
@@ -983,7 +983,6 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       if (generated.length > 0) {
         const reconciled = initialValue ? reconcileGeneratedProjectKeys(generated, planNodes) : generated;
         assertPlanStructureGranularity(reconciled);
-        assertGeneratedPlanCoreScope(reconciled);
         const citationNotice = checkPlanDraftResearchCitations(JSON.stringify({ planTree: reconciled, summary: parsed?.planMeta?.summary }), research, researchPrompt.sourceIds);
         const separated = extractExecutionTasks(reconciled);
         const meta = parsed?.planMeta || {};

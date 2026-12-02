@@ -18,7 +18,6 @@ import { getActivePortfolioPlanRoots } from '../planDraftService';
 import { buildLearningCapacity, cachedCapacitySettings, learningCapacitySummary } from '../../learningCapacity';
 import type { VaultSettings } from '../../../types';
 import { collectPlanResearch, checkPlanResearchCitations } from '../../planResearch';
-import { assertGeneratedPlanCoreScope } from '../../planCoreScope';
 import { rememberPlanResearch, readPlanResearch } from '../planResearchReceipts';
 
 const OPERATIONS = new Set<AgentPlanTaskChange['operation']>(['add', 'reschedule', 'reprioritize']);
@@ -1243,7 +1242,7 @@ export function registerPlanTools(): void {
 
   registerTool({
     name: 'create_project_plan',
-    description: '导入核心20%优先的双轨学习计划草图。root.children 第一层先列“核心20%：具体闭环”，再列“扩展：进阶成果”，由轨道节点直接表达范围；不要求额外的核心说明，outcome仅为可选简短验收产出。先调用research_learning_plan再据其真实[P1]来源制定草图并传researchId，在已有summary中保留引用；只有用户明确不要联网时才用offlineDraft=true，summary标注未联网核实。不接受模型提供的来源列表。最多60节点，一天范围节点必须是叶子，不生成日内动作清单。tasks只放独立周期事项。仅导入编辑器，不创建或覆盖笔记，仍由用户最终确认。',
+    description: '导入按实际目标与资料结构组织的学习计划草图。root.children 第一层按真实内容、阶段或能力闭环拆分，不固定使用“核心20%/扩展”分类或前缀；outcome 为可选简短验收产出。先调用research_learning_plan再据其真实[P1]来源制定草图并传researchId，在已有summary中保留引用；只有用户明确不要联网时才用offlineDraft=true，summary标注未联网核实。不接受模型提供的来源列表。最多60节点，一天范围节点必须是叶子，不生成日内动作清单。tasks只放独立周期事项。仅导入编辑器，不创建或覆盖笔记，仍由用户最终确认。',
     parameters: {
       type: 'object',
       required: ['root'],
@@ -1272,7 +1271,6 @@ export function registerPlanTools(): void {
     execute: (args, ctx) => {
       if (ctx.getPlanDraftSession()) throw new Error('当前存在计划草案；请先完成或放弃草案，不能并行创建另一份计划');
       const root = parseProjectNode(args.root);
-      assertGeneratedPlanCoreScope(root.children || []);
       if (args.offlineDraft === true && args.researchId) throw new Error('联网记录与离线草图不能同时指定');
       const research = args.offlineDraft === true ? undefined : readPlanResearch(ctx, args.researchId);
       const meta = parsePlanMeta(args.planMeta) || {};

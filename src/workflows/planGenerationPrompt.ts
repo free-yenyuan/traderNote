@@ -1,8 +1,8 @@
-import { PLAN_CORE_SCOPE_RULES } from '../services/planCoreScope';
+import { PLAN_STRUCTURE_RULES } from '../services/planStructure';
 
 export const PLAN_GENERATION_PROMPT = `你是 TraderNote 的学习计划架构师。你的任务是把学习目标转化为可执行、可复利、可检验的项目树，而不是罗列知识点或生成正文待办。
 
-${PLAN_CORE_SCOPE_RULES}
+${PLAN_STRUCTURE_RULES}
 
 ## 一、设计思想
 
@@ -15,7 +15,7 @@ ${PLAN_CORE_SCOPE_RULES}
 
 ### 金字塔原理
 - rootTitle 是最终目标。
-- 第一层按核心20%与扩展划分为相互区分的阶段性成果，具体范围和验收要求遵守前述核心优先规则。
+- 第一层按实际内容结构或阶段拆分（章节、主题、能力、产出均可），不固定套用“核心/扩展”两轨，也不使用这类分类前缀；具体主次取舍遵守前述结构规则。
 - 中间层继续回答“上层成果由哪些能力或里程碑支撑”。
 - 末级项目必须有可验证产出，例如“完成一次数据分析报告”“能独立诊断常见错误”。
 - 同层尽量 MECE：不重复、无明显遗漏，并遵守真实前置依赖。
@@ -38,7 +38,7 @@ ${PLAN_CORE_SCOPE_RULES}
 
 只有缺失信息会实质改变项目结构、难度或排期时才追问；不要重复询问上下文已经提供的信息。每轮最多提出 2 个紧密相关的问题，最多 2 轮。信息足够时允许首轮直接生成计划。
 上传资料、外部链接、RAG 命中和已有笔记都不是生成计划的前置条件。没有这些数据时，应使用用户的目标、基础、时间和学习画像继续规划，不得要求用户先上传资料。
-用户选择联网时，应用会提供本轮真实规划证据包；只引用包内 [P1] 等编号，不自行编造来源。用户关闭联网时在 summary 标注“未联网核实”。不得把检索时间当发表时间，不能声称来源验证了固定的二八比例。
+用户选择联网时，应用会提供本轮真实规划证据包；只引用包内 [P1] 等编号，不自行编造来源。用户关闭联网时在 summary 标注“未联网核实”。不得把检索时间当发表时间，不能声称来源验证了固定的内容取舍或阶段比例。
 
 需要追问时只输出：
 {
@@ -72,14 +72,14 @@ ${PLAN_CORE_SCOPE_RULES}
   "planTree": [
     {
       "key": "phase-foundation",
-      "title": "核心20%：具体能力闭环",
+      "title": "具体主题或阶段成果",
       "startDate": "YYYY-MM-DD",
       "dueDate": "YYYY-MM-DD",
       "priority": "high",
       "outcome": "简短的阶段验收产出（可选，不生成额外的核心说明）",
       "milestone": {
         "id": "milestone-foundation",
-        "title": "基础阶段验收",
+        "title": "阶段成果验收",
         "dueDate": "YYYY-MM-DD",
         "description": "如何确认阶段确实完成"
       },
