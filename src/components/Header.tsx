@@ -43,7 +43,7 @@ interface NavigationItem {
   action: () => void;
 }
 
-const WORKSPACE_NAV_EXPANDED_KEY = 'loginote_workspace_nav_expanded_v1';
+const WORKSPACE_NAV_EXPANDED_KEY = 'loginote_workspace_nav_expanded_v3';
 
 export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   currentView,
@@ -55,9 +55,10 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(() => {
     try {
-      return window.localStorage.getItem(WORKSPACE_NAV_EXPANDED_KEY) === 'true';
+      const stored = window.localStorage.getItem(WORKSPACE_NAV_EXPANDED_KEY);
+      return stored === null ? true : stored === 'true';
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -141,10 +142,10 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
           <Settings className="workspace-nav-icon" />
           <span>设置</span>
         </button>
-        <div className="workspace-growth-signature" aria-hidden="true">
-          <span className="workspace-growth-logic"><i /><i /><i /></span>
-          <strong>静默生长</strong>
-          <small>让知识在时间里形成结构</small>
+        <div className="workspace-terminal-signature" aria-label="本地优先">
+          <span className="workspace-terminal-dot" aria-hidden="true" />
+          <strong>LOCAL FIRST</strong>
+          <small>数据留在本机</small>
         </div>
       </div>
     </aside>
@@ -185,7 +186,7 @@ export const WorkspaceTopbar: React.FC<WorkspaceTopbarProps> = ({
           title={syncStatus.statusText || '打开本地数据目录'}
         >
           <ShieldCheck aria-hidden="true" />
-          <span>{syncStatus.isSyncing ? '正在整理本地数据' : `${training ? '训练' : '学习'}数据仅在本地存储`}</span>
+          <span>{syncStatus.isSyncing ? '正在整理本地数据' : `本地优先 · ${training ? '训练数据' : '学习数据'}`}</span>
         </button>
         <WindowControls />
       </div>

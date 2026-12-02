@@ -165,7 +165,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="quiet-home-decoration quiet-home-decoration-right" aria-hidden="true" />
 
       <header className="quiet-home-hero">
-        <span className="quiet-home-kicker">QUIET PROGRESS</span>
+        <span className="quiet-home-kicker">TODAY / WORKSPACE</span>
         <h1>{homeTraining ? '今天，只练一个判读。' : '今天，只推进一个理解。'}</h1>
         <p>{homeTraining ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{homeTraining ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
       </header>
