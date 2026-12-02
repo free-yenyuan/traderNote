@@ -12,7 +12,7 @@ export function normalizeWindowTheme(value: unknown): WindowTheme | null {
 }
 
 export function resolvePreferredWindowTheme(preference: unknown, systemDark: boolean): WindowTheme {
-  return preference === 'system' ? (systemDark ? 'dark' : 'light') : normalizeWindowTheme(preference) || 'light';
+  return preference === 'system' ? (systemDark ? 'dark' : 'light') : normalizeWindowTheme(preference) || 'dark';
 }
 
 /** OS changes affect appearance, not the user's persisted 'system' preference. */
@@ -25,7 +25,7 @@ export function connectPreferredWindowTheme(preference: unknown, media: Pick<Med
 }
 
 export function windowThemeBackground(theme: WindowTheme): string {
-  return theme === 'dark' ? '#171c18' : '#fbf8f1';
+  return theme === 'dark' ? '#070a0d' : '#fbf8f1';
 }
 
 export function applyWindowTheme(theme: WindowTheme, root: Pick<HTMLElement, 'classList' | 'style'>): void {

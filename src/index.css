@@ -1,43 +1,43 @@
 @import "tailwindcss";
 @import "./styles/design-tokens.css";
 
-/* ===== 品牌色收敛：indigo/purple/violet 全部重映射为偏黛绿，一处覆盖全站 TSX 硬编码的蓝紫外壳/图标 ===== */
+/* ===== Terminal Graphite：旧 indigo/purple/violet 工具类统一收口为冰青/石墨灰 ===== */
 @theme {
-  --color-indigo-50:  #f1f5f1;
-  --color-indigo-100: #e4ece6;
-  --color-indigo-200: #cbdacf;
-  --color-indigo-300: #a2b9a8;
-  --color-indigo-400: #799981;
-  --color-indigo-500: #557a62;
-  --color-indigo-600: #3e624c;
-  --color-indigo-700: #2f5743;
-  --color-indigo-800: #274838;
-  --color-indigo-900: #203c30;
-  --color-indigo-950: #15291f;
+  --color-indigo-50:  #ecfeff;
+  --color-indigo-100: #cffafe;
+  --color-indigo-200: #a5f3fc;
+  --color-indigo-300: #67e8f9;
+  --color-indigo-400: #4fd8ff;
+  --color-indigo-500: #22d3ee;
+  --color-indigo-600: #0891b2;
+  --color-indigo-700: #0e7490;
+  --color-indigo-800: #155e75;
+  --color-indigo-900: #164e63;
+  --color-indigo-950: #083344;
 
-  --color-purple-50:  #f1f5f1;
-  --color-purple-100: #e4ece6;
-  --color-purple-200: #cbdacf;
-  --color-purple-300: #a2b9a8;
-  --color-purple-400: #799981;
-  --color-purple-500: #557a62;
-  --color-purple-600: #3e624c;
-  --color-purple-700: #2f5743;
-  --color-purple-800: #274838;
-  --color-purple-900: #203c30;
-  --color-purple-950: #15291f;
+  --color-purple-50:  #f8fafc;
+  --color-purple-100: #f1f5f9;
+  --color-purple-200: #e2e8f0;
+  --color-purple-300: #cbd5e1;
+  --color-purple-400: #94a3b8;
+  --color-purple-500: #64748b;
+  --color-purple-600: #475569;
+  --color-purple-700: #334155;
+  --color-purple-800: #1e293b;
+  --color-purple-900: #0f172a;
+  --color-purple-950: #020617;
 
-  --color-violet-50:  #f1f5f1;
-  --color-violet-100: #e4ece6;
-  --color-violet-200: #cbdacf;
-  --color-violet-300: #a2b9a8;
-  --color-violet-400: #799981;
-  --color-violet-500: #557a62;
-  --color-violet-600: #3e624c;
-  --color-violet-700: #2f5743;
-  --color-violet-800: #274838;
-  --color-violet-900: #203c30;
-  --color-violet-950: #15291f;
+  --color-violet-50:  #f8fafc;
+  --color-violet-100: #f1f5f9;
+  --color-violet-200: #e2e8f0;
+  --color-violet-300: #cbd5e1;
+  --color-violet-400: #94a3b8;
+  --color-violet-500: #64748b;
+  --color-violet-600: #475569;
+  --color-violet-700: #334155;
+  --color-violet-800: #1e293b;
+  --color-violet-900: #0f172a;
+  --color-violet-950: #020617;
 }
 
 /* ===== Warm minimal 去 AI 化：字体对比（替代「Inter 全家桶」，改用系统字体栈） ===== */
@@ -1085,15 +1085,20 @@ body,
 }
 
 .dark * {
-  scrollbar-color: #475569 transparent;
+  scrollbar-color: #2a3a48 transparent;
 }
 
 .dark *::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #2a3a48;
 }
 
 .dark *::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #3a5064;
+}
+
+::selection {
+  background: rgba(79, 216, 255, 0.24);
+  color: var(--ln-text-primary);
 }
 
 /* ---- Media Block Styles ---- */
@@ -1198,16 +1203,16 @@ body,
 }
 
 /* ==============================================
-   Accent Color System（固定淡绿，移除 data-accent 切换）
+   Terminal Graphite accent aliases
    ============================================== */
 :root {
-  --accent-primary: #5C9E6D;
-  --accent-secondary: #3F7A50;
-  --accent-light: rgba(92, 158, 109, 0.08);
-  --accent-surface: rgba(92, 158, 109, 0.04);
-  --accent-border: rgba(92, 158, 109, 0.2);
-  --accent-gradient-from: rgba(92, 158, 109, 0.08);
-  --accent-gradient-to: rgba(47, 87, 67, 0.02);
+  --accent-primary: #4FD8FF;
+  --accent-secondary: #7BE4FF;
+  --accent-light: rgba(79, 216, 255, 0.08);
+  --accent-surface: rgba(79, 216, 255, 0.04);
+  --accent-border: rgba(79, 216, 255, 0.2);
+  --accent-gradient-from: rgba(79, 216, 255, 0.08);
+  --accent-gradient-to: rgba(79, 216, 255, 0.02);
 }
 
 /* ---- CodeMirror 6 Editor Styles ---- */
@@ -1230,11 +1235,11 @@ body,
 
 .cm-editor-container .cm-content {
   padding: 0.5rem 0;
-  caret-color: #3F7A50;
+  caret-color: #4FD8FF;
 }
 
 .dark .cm-editor-container .cm-content {
-  caret-color: #82bc8c;
+  caret-color: #4FD8FF;
 }
 
 /* Override One Dark theme background */
@@ -1246,16 +1251,16 @@ body,
 .cm-editor-container .cm-content ::selection,
 .cm-editor-container .cm-content .cm-selectionBackground,
 .cm-editor-container .cm-selectionBackground {
-  background: rgba(92, 158, 109, 0.25) !important;
+  background: rgba(79, 216, 255, 0.22) !important;
 }
 
 /* Active line highlight */
 .cm-editor-container .cm-activeLine {
-  background: rgba(92, 158, 109, 0.05);
+  background: rgba(79, 216, 255, 0.04);
 }
 
 .dark .cm-editor-container .cm-activeLine {
-  background: rgba(129, 140, 248, 0.08);
+  background: rgba(79, 216, 255, 0.06);
 }
 
 /* Hide default CM6 panels we don't use */
@@ -4231,9 +4236,14 @@ html.electron-app.electron-maximized .resize-handle {
 
 .dark .quiet-home-page {
   background:
-    radial-gradient(ellipse 58% 48% at 46% 22%, rgba(87, 139, 101, 0.44) 0%, rgba(53, 94, 65, 0.26) 42%, transparent 78%),
-    radial-gradient(ellipse 45% 55% at 14% 56%, rgba(53, 94, 65, 0.18), transparent 80%),
+    radial-gradient(ellipse 62% 50% at 52% 24%, rgba(79, 216, 255, 0.10) 0%, rgba(79, 216, 255, 0.035) 44%, transparent 78%),
+    radial-gradient(ellipse 44% 54% at 10% 58%, rgba(79, 216, 255, 0.045), transparent 80%),
     var(--ln-bg-app);
+}
+
+.dark .quiet-home-page::before {
+  opacity: 0.2;
+  background-image: radial-gradient(rgba(79, 216, 255, 0.12) 0.7px, transparent 0.7px);
 }
 
 .quiet-home-decoration {
@@ -4244,6 +4254,14 @@ html.electron-app.electron-maximized .resize-handle {
   border: 1px solid rgba(78, 112, 91, 0.13);
   border-radius: 50%;
   pointer-events: none;
+}
+
+.dark .quiet-home-decoration {
+  border-color: rgba(79, 216, 255, 0.12);
+}
+
+.dark .quiet-home-decoration::after {
+  border-color: rgba(79, 216, 255, 0.16);
 }
 
 .quiet-home-decoration::after {
