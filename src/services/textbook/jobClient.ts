@@ -10,6 +10,7 @@ type TextbookApi = { command(input: TextbookJobCommand): Promise<TextbookJobRepl
   readPublicUrl?(input: { url: string; title?: string; resourceType?: string }): Promise<{
     text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
   }>;
+  readYoutubePlaylist?(input: { url: string }): Promise<import('../youtubeUrls').YoutubePlaylistResult>;
   supplement?(input: import('./supplement').TextbookSupplementRequest): Promise<import('./supplement').TextbookSupplementResult>;
   cancelWebRead?(jobId: string, token: string): Promise<void>;
   readWebEvidence?(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> };
@@ -57,6 +58,13 @@ export async function readPublicTextbookUrl(input: { url: string; title?: string
   const bridge = api();
   if (!bridge?.readPublicUrl) throw new Error('公开字幕下载接口不可用，请重启更新后的桌面应用');
   try { return await bridge.readPublicUrl(input); }
+  catch (error) { throw new Error(safeTextbookWebError(error)); }
+}
+/** Enumerate a public YouTube playlist without importing any caption yet. */
+export async function readYoutubePlaylist(input: { url: string }): Promise<import('../youtubeUrls').YoutubePlaylistResult> {
+  const bridge = api();
+  if (!bridge?.readYoutubePlaylist) throw new Error('播放列表读取接口不可用，请重启更新后的桌面应用');
+  try { return await bridge.readYoutubePlaylist(input); }
   catch (error) { throw new Error(safeTextbookWebError(error)); }
 }
 export async function readTextbookWebEvidence(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> {

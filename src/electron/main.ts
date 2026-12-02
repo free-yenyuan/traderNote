@@ -7,6 +7,7 @@ import { interactiveFigureApproval } from './interactiveFigureApproval';
 import { LearningPreparationQueue } from './learningPreparation';
 import { readTextbookBoundBodyWithBrowser } from './textbookWebFallback';
 import { readYoutubeFrame } from './youtubeFrame';
+import { readYouTubePlaylist } from './youtubePlaylist';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import { createLearningPreparationResearch, preparationResourceIssue, type PreparationResearchContext } from './learningPreparationResearch';
 import { emptyResourceState, normalizeResourceState } from '../services/resourceState';
@@ -2673,6 +2674,11 @@ function registerIpcHandlers(): void {
     const body = await readTextbookBoundBodyWithBrowser({ id: 'public-url', url, title, ...(resourceType ? { resourceType } : {}) });
     return { text: body.text.slice(0, 2_000_000), title: body.title || title, format: body.format, finalUrl: body.finalUrl,
       ...(body.transcriptUrl ? { transcriptUrl: body.transcriptUrl } : {}) };
+  });
+  ipcMain.handle('textbook:read-youtube-playlist', async (event, input: { url?: unknown }) => {
+    if (!referenceCallerAllowed(event)) throw new Error('当前窗口不能读取 YouTube 播放列表');
+    const url = textbookPublicUrl(String(input?.url || ''));
+    return readYouTubePlaylist(url);
   });
   ipcMain.handle('textbook:read-bound-url', async (event, input: import('../services/textbook/webTypes').TextbookWebReadRequest) => textbookStore.readBoundUrl(input, event.sender.id, loadMergedNotes));
   ipcMain.handle('textbook:supplement', async (event, input: import('../services/textbook/supplement').TextbookSupplementRequest) => textbookStore.supplement(input, event.sender.id, loadMergedNotes));

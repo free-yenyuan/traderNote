@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { isLocalRasterDataUrl } from '../services/textbook/localImages';
+import { youtubeVideoId } from '../services/youtubeUrls';
 
 /** High-resolution YouTube stills without cookies or a bundled downloader.
  * The public InnerTube response exposes direct adaptive streams with init and
@@ -40,15 +41,6 @@ type PlayerData = {
   videoDetails?: { title?: string; lengthSeconds?: string };
   streamingData?: { adaptiveFormats?: PlayerFormat[] };
 };
-
-export function youtubeVideoId(raw: string): string | undefined {
-  let url: URL; try { url = new URL(raw); } catch { return undefined; }
-  const host = url.hostname.toLowerCase().replace(/^www\.|^m\./u, '');
-  if (!['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) return undefined;
-  const candidate = host === 'youtu.be' ? url.pathname.split('/').filter(Boolean)[0]
-    : url.searchParams.get('v') || /^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/u.exec(url.pathname)?.[1];
-  return candidate && /^[A-Za-z0-9_-]{11}$/u.test(candidate) ? candidate : undefined;
-}
 
 async function fetchPlayer(videoId: string, client: 'ANDROID' | 'IOS' = 'ANDROID'): Promise<PlayerData> {
   const clientVersion = client === 'IOS' ? '20.10.4' : ANDROID_VERSION;
