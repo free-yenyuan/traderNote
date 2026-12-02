@@ -8,7 +8,7 @@ import { collectPlanResearch, preparePlanResearch, planResearchSubject, validate
 import { readPlanGenerationResponse } from '../src/services/planGenerationResponse';
 import { runPlanGeneration } from '../src/services/planGenerationRunner';
 import { buildPlanResearchPrompt } from '../src/services/planResearchPrompt';
-import { assertGeneratedPlanCoreScope, PLAN_CORE_SCOPE_RULES } from '../src/services/planCoreScope';
+import { PLAN_STRUCTURE_RULES } from '../src/services/planStructure';
 import { registerPlanTools } from '../src/services/agent/tools/planTools';
 import { getTool, executeTool } from '../src/services/agent/toolRegistry';
 import { getAgentSkill } from '../src/services/agent/skillRegistry';
@@ -24,27 +24,23 @@ const subject = '合成统计学', now = new Date('2026-10-31T03:00:00Z');
 const body = `${subject}课程大纲，必要先修、学习目标和能力验收的合成材料。`.repeat(40);
 const bundle: PlanResearchBundle = { subject, retrievedAt: now.toISOString(), queries: ['synthetic syllabus'], warnings: [],
   sources: [{ id: 'P1', title: '合成大纲', url: 'https://curriculum.example.org/syllabus', excerpt: body.slice(0, 1500), coverage: 'page-excerpt' }] };
-const core = { key: 'core', title: '核心20%：统计推断闭环', startDate: '2026-11-02', dueDate: '2026-11-04',
+const core = { key: 'core', title: '统计推断闭环', startDate: '2026-11-02', dueDate: '2026-11-04',
   outcome: '独立解释一份置信区间 [P1]', children: [
     { key: 'leaf', title: '解释置信区间', startDate: '2026-11-02', dueDate: '2026-11-02', outcome: '独立解释一个置信区间', children: [] },
   ] };
-const expansion = { key: 'more', title: '扩展：高级模型', startDate: '2026-11-05', dueDate: '2026-11-06', outcome: '核心验收通过后解释一个高级模型', children: [] };
+const expansion = { key: 'more', title: '高级模型', startDate: '2026-11-05', dueDate: '2026-11-06', outcome: '核心验收通过后解释一个高级模型', children: [] };
 const root = { key: 'root', title: '合成计划', startDate: '2026-11-02', dueDate: '2026-11-06', children: [core, expansion] };
 let groups = 0;
 const pass = (message: string) => { groups++; console.log(`PASS ${message}`); };
 
 {
-  assertGeneratedPlanCoreScope(root.children);
-  assertGeneratedPlanCoreScope([core]); // A tiny topic must not invent 80% expansion.
-  assert.throws(() => assertGeneratedPlanCoreScope([{ ...core, title: '普通阶段' }]), /核心20%/);
-  assert.doesNotThrow(() => assertGeneratedPlanCoreScope([{ ...core, outcome: undefined }]));
-  assert.doesNotThrow(() => assertGeneratedPlanCoreScope([{ ...core, outcome: '独立解释置信区间' }]));
-  assert.throws(() => assertGeneratedPlanCoreScope([{ ...core, title: '核心20%：' }]), /具体项目名称/);
-  assert.throws(() => assertGeneratedPlanCoreScope([expansion, core]), /之前/);
-  assert.throws(() => assertGeneratedPlanCoreScope([core, { ...expansion, startDate: '2026-11-02' }]), /结束之前/);
-  assert.match(PLAN_CORE_SCOPE_RULES, /必要先修.*硬性必修/);
-  assert.match(PLAN_CORE_SCOPE_RULES, /不承诺/);
-  pass('新AI草图由节点表达核心/扩展与先后顺序，无额外核心说明或四段必填；不机械凑比例，不改旧计划契约');
+  assert.match(PLAN_STRUCTURE_RULES, /按实际内容拆分/u);
+  assert.match(PLAN_STRUCTURE_RULES, /不要固定套用“核心20% \/ 扩展”两轨/u);
+  assert.match(PLAN_STRUCTURE_RULES, /必要先修.*硬性必修/u);
+  assert.match(PLAN_STRUCTURE_RULES, /不是固定比例/u);
+  assert.doesNotMatch(PLAN_STRUCTURE_RULES, /第一层必须先列/u);
+  assert.doesNotMatch(PLAN_STRUCTURE_RULES, /核心20%：具体/u);
+  pass('计划结构按实际内容拆分，不强制核心/扩展前缀或固定比例；不改旧计划契约');
 }
 {
   let count = 0;
@@ -221,7 +217,7 @@ try {
   assert.equal(built.notes.find(note => note.id === rootId)!.planMeta!.research!.subject, subject, 'no pre-save mutation');
   built.notes.forEach(note => assertOptionalBackupNoteData(note));
   assert.throws(() => assertOptionalBackupNoteData({ ...built.notes[0], planMeta: { ...built.notes[0].planMeta, research: { sources: null } } }));
-  pass('真实构建→序列化→重开→编辑保存→重开，核心与叶子验收不丢失；来源可替换/移除，旧快照不被污染');
+  pass('真实构建→序列化→重开→编辑保存→重开，阶段与叶子验收不丢失；来源可替换/移除，旧快照不被污染');
 }
 
 // Exercise the actual PlanBuilder async handler with a synthetic closure (no real vault/React DOM).
@@ -237,14 +233,15 @@ try {
   let release!: (value: unknown) => void;
   const environment: Record<string, any> = {
     AbortController, isActive: true, homeLocalDate: () => '2026-11-02', WEEKDAYS: [], activeWeekdays: [1, 2, 3, 4, 5], initialValue: undefined,
-    rootTitle: '合成目标', planNodes: [], executionTasks: [], draftMilestones: [], aiSubject: subject, goalEvidence: '合成验收', aiExpectation: '合成验收',
+    rootTitle: '合成目标', planNodes: [], executionTasks: [], draftMilestones: [], aiSubject: subject, goalEvidence: '合成验收', aiExpectation: '合成验收', tradingPlan: false,
+    planIntent: { trading: false, learning: false, training: false },
     STARTING_LEVEL_LABEL: { new: '新手' }, startingLevel: 'new', PACE_LABEL: { balanced: '均衡' }, pace: 'balanced', rootStartDate: '2026-11-02', rootDueDate: '2026-11-06', deadlineMode: 'flexible',
     weeklyBudgetMinutes: 600, preferredSessionMinutes: 60, preferredTimeOfDay: 'flexible', reviewCadence: 'standard', autoAdjustPolicy: 'ask', constraintNotes: '',
     planRun, planSession: { current: null }, planRecovery: { current: null }, lastAttemptReply: { current: undefined }, onlineResearch: true, publicResearchSubject: subject, researchCache,
     planResearchSubject: (value: string) => value, preparePlanResearch: async () => { searches++; return { research: bundle }; },
-    callLLM: async (request: any) => { modelCalls++; assert.ok(request.userInput.includes(buildPlanResearchPrompt(bundle).text)); assert.ok(!request.userInput.includes(bundle.sources[0].excerpt), 'the model receives short excerpts, not the full saved source'); assert.match(request.userInput, /核心优先/); return { parsedJson: { rootTitle: '合成计划', planTree: root.children, planMeta: { summary: '核心 [P1]' } } }; },
+    callLLM: async (request: any) => { modelCalls++; assert.ok(request.userInput.includes(buildPlanResearchPrompt(bundle).text)); assert.ok(!request.userInput.includes(bundle.sources[0].excerpt), 'the model receives short excerpts, not the full saved source'); assert.match(request.userInput, /按实际内容拆分/); return { parsedJson: { rootTitle: '合成计划', planTree: root.children, planMeta: { summary: '核心 [P1]' } } }; },
     dailyStudyMinutes: 60, aiDailyHours: 1, previewDraftCapacity: () => [], allPlanNotes: [], capacitySettings: {}, chatMessages: [], generatedPlanMeta: {}, initialMeta: {}, rootPriority: 'medium', currentConditions: {},
-    planResearchContext, buildPlanResearchPrompt, PLAN_CORE_SCOPE_RULES, assertGeneratedPlanCoreScope, checkPlanResearchCitations, checkPlanDraftResearchCitations, readPlanGenerationResponse, runPlanGeneration,
+    planResearchContext, buildPlanResearchPrompt, PLAN_STRUCTURE_RULES, checkPlanResearchCitations, checkPlanDraftResearchCitations, readPlanGenerationResponse, runPlanGeneration,
     parsePlanNodes: (value: any) => value, assertPlanStructureGranularity: () => {}, extractExecutionTasks: (nodes: any) => ({ nodes, executionTasks: [] }), collectMilestones: () => [],
     asDate: (value: any) => value, withoutNodeMilestones: (nodes: any) => nodes,
     setImportedDraft: () => { imports++; }, setAiError: (error: any) => { if (error) throw new Error(error); },

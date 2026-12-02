@@ -152,6 +152,10 @@
 .textbook-image-toggle { min-height: 44px; margin-bottom: .6rem; padding: .4rem .65rem; border: 1px solid var(--ln-border); border-radius: var(--ln-radius-sm); background: var(--ln-bg-subtle); color: var(--ln-accent); font: inherit; cursor: pointer; }
 .textbook-image-toggle:focus-visible { outline: 2px solid var(--ln-accent); outline-offset: 3px; }
 .textbook-image-source-only { display: block; color: var(--ln-text-muted); font-size: .73rem; }
+.textbook-image.is-video-frame { border-color: color-mix(in srgb, var(--ln-accent) 24%, var(--ln-border)); }
+.textbook-video-frame-open { margin-left: .5rem; padding: .15rem .45rem; border: 1px solid var(--ln-border); border-radius: var(--ln-radius-sm); background: var(--ln-bg-subtle); color: var(--ln-accent); font: inherit; font-size: .72rem; cursor: pointer; }
+.textbook-video-frame-open:focus-visible { outline: 2px solid var(--ln-accent); outline-offset: 2px; }
+.textbook-video-frame-error { margin: .4rem 0; color: var(--ln-danger); font-size: .73rem; }
 .textbook-science { margin: 1rem 0; padding: .9rem; border: 1px solid var(--ln-border); border-radius: var(--ln-radius-sm); background: var(--ln-bg-surface); }
 .textbook-science figcaption strong { display: block; font: 600 .92rem/1.6 var(--ln-font-body); color: var(--ln-text-primary); }
 .textbook-science-scroll { overflow-x: auto; margin-top: .5rem; }

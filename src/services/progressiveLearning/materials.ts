@@ -5,6 +5,7 @@ import type { MaterialSearch, MaterialSearchRequest, MaterialReadRequest, Materi
 import { PDF_PAGE_IMAGE_INDEX } from '../textbook/localImages';
 import type { ProgressiveSourceAsset, ProgressiveSourcePacket } from './types';
 import { isMaterialFrontMatter, progressiveMaterialTerms, tradingMaterialQuery, usableProgressiveSource } from './sourcePolicy';
+import { isYoutubeVideoUrl, transcriptTimestamps } from './videoFrames';
 import { isTradingProjectLike } from '../tradingDomain';
 import type { ProgressiveExistingConcept } from './conceptPolicy';
 
@@ -63,7 +64,7 @@ function excerptFigureCaption(excerpts:MaterialExcerpt[]):string|undefined{
 /** Only pointers for the exact read version. Inline images stay anchored to
  * their block; every PDF page in the read range becomes its own page pointer
  * with a local marker, so the model can place it next to the right paragraph. */
-function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:string,version:string,fallbackCaption?:string):{text:string;assets:ProgressiveSourceAsset[]}{
+function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:string,version:string,fallbackCaption?:string,sourceUrl?:string,preferredOffset?:number):{text:string;assets:ProgressiveSourceAsset[]}{
   const caption=excerptFigureCaption(excerpts)||fallbackCaption;
   const assets:ProgressiveSourceAsset[]=[],parts:string[]=[],pages=new Set<number>(),seenImages=new Set<string>();
   for(const excerpt of excerpts){
@@ -87,6 +88,20 @@ function projectProgressiveSource(id:string,excerpts:MaterialExcerpt[],docId:str
     }
     parts.push(text);
     if(assets.length>=8)break;
+  }
+  if (sourceUrl && isYoutubeVideoUrl(sourceUrl)) {
+    let closest: { seconds: number; label: string; distance: number } | undefined;
+    for (const excerpt of excerpts) {
+      for (const marker of transcriptTimestamps(excerpt.text)) {
+        const absolute = excerpt.textStart + marker.index;
+        const distance = preferredOffset === undefined ? absolute : Math.abs(absolute - preferredOffset);
+        if (!closest || distance < closest.distance) closest = { ...marker, distance };
+      }
+    }
+    if (closest) assets.push({ id: `${id}-video-frame`, sourceId: id, docId, version,
+      blockId: `${docId}:video-frame:${Math.floor(closest.seconds)}`, imageIndex: 0,
+      alt: `视频画面 ${closest.label}（仅供对照，未做识图）`, kind: 'video_frame',
+      sourceUrl, timeSeconds: closest.seconds, timeLabel: closest.label });
   }
   return {text:parts.join('\n\n'),assets};
 }
@@ -137,12 +152,14 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
   const rawQuery=(pageFocus||note.title).slice(0,2000);
   const query=isTradingProjectLike(note,notes)?tradingMaterialQuery(rawQuery):rawQuery;
   const terms=progressiveMaterialTerms(query+' '+note.title),owners=new Map(notes.map(item=>[item.id,item]));
+  const sourceUrls=new Map<string,string>();
+  for(const owner of notes)for(const resource of owner.resources||[])if(resource.documentId&&resource.sourceUrl)sourceUrls.set(resource.documentId,resource.sourceUrl);
   const score=(text:string)=>terms.reduce((n,t)=>n+(text.toLowerCase().includes(t)?Math.min(4,t.length):0),0);
   const bindings=projectDocumentBindings(note,notes).map(binding=>({...binding,
     score:score(owners.get(binding.projectNoteId)?.resources?.find(r=>r.documentId===binding.documentId)?.title||'')}))
     .sort((a,b)=>b.score-a.score||Number(a.inherited)-Number(b.inherited));
   const allowedDocIds=bindings.map(b=>b.documentId);
-  const hits:Array<{request:MaterialReadRequest;score:number;section:string;textStart:number}>=[];
+  const hits:Array<{request:MaterialReadRequest;score:number;section:string;textStart:number;matchStart?:number}>=[];
   for(const binding of bindings){
     signal?.throwIfAborted();
     try{
@@ -152,7 +169,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
       for(const hit of result.hits){
         if(isMaterialFrontMatter(hit.sectionPath)||!hit.blockId.startsWith(binding.documentId+':block:')||!Number.isFinite(hit.score)||hit.score<=0)continue;
         hits.push({request:{allowedDocIds,docId:binding.documentId,version:result.document.version,target:{kind:'block',blockId:hit.blockId,neighbors:10},
-          ...(Number.isSafeInteger(hit.matchStart)?{cursor:Math.max(hit.textStart,hit.matchStart!-600)}:{}),omitImageData:true},score:hit.score,section:hit.sectionPath,textStart:hit.textStart});
+          ...(Number.isSafeInteger(hit.matchStart)?{cursor:Math.max(hit.textStart,hit.matchStart!-600)}:{}),omitImageData:true},score:hit.score,section:hit.sectionPath,textStart:hit.textStart,...(Number.isSafeInteger(hit.matchStart)?{matchStart:hit.matchStart}:{})});
       }
     }catch{
       signal?.throwIfAborted();
@@ -237,7 +254,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
         const selected=combined.filter((e,index)=>combined.findIndex(other=>other.blockId===e.blockId&&other.textStart===e.textStart)===index);
         const groupKey=`${result.docId}@${result.version}:${targetId||selected[0].blockId}`;
         if(!seenGroups.has(groupKey)){
-          const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,selected,result.docId,result.version,excerptFigureCaption(chosen));
+          const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,selected,result.docId,result.version,excerptFigureCaption(chosen),sourceUrls.get(result.docId),hit.matchStart??hit.textStart);
           const assets=projection.assets,text=projection.text.slice(0,Math.min(6000,remaining));
           const packet:ProgressiveSourcePacket={id,title:result.fileName,kind:'document',text,
             locator:`${result.docId}@${result.version} / ${selected.find(e=>e.sectionPath)?.sectionPath||hit.section}`.slice(0,1000),
@@ -298,7 +315,7 @@ export async function loadProgressiveMaterials(note:NoteItem,notes:NoteItem[],pa
           if(imageGroup){
             const groupKey=`${result.docId}@${result.version}:${imageGroup[0].blockId}`;
             if(!seenGroups.has(groupKey)){
-              const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,imageGroup,result.docId,result.version,excerptFigureCaption(chosen));
+              const id=`S${packets.length+1}`,projection=projectProgressiveSource(id,imageGroup,result.docId,result.version,excerptFigureCaption(chosen),sourceUrls.get(result.docId),hit.matchStart??hit.textStart);
               const assets=projection.assets,text=projection.text.slice(0,Math.min(6000,remaining));
               const packet:ProgressiveSourcePacket={id,title:result.fileName,kind:'document',text,
                 locator:`${result.docId}@${result.version} / ${sectionTitle}`.slice(0,1000),...(assets.length?{assets}:{})};

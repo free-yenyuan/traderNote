@@ -5,6 +5,8 @@ import { textbookPublicUrl } from '../textbook/boundUrls';
 import { resourceIdentity } from '../resourceCuration';
 
 export const PREPARATION_MAX_CANDIDATES = 10;
+/** A plan can bind a full course playlist, not only the old fixed set of 8. */
+export const PREPARATION_MAX_MATERIALS = 200;
 
 export interface LearningPreparation {
   version: 1; rootId: string; title: string; goalKey: string;
@@ -47,7 +49,7 @@ export function preparationGoal(root: NoteItem): string {
   return root.title.trim().replace(/\s+/gu, ' ').slice(0, 160);
 }
 export function plannedPreparationDocuments(documents: PlanMeta['preparationDocuments']): ResourceItem[] {
-  return (Array.isArray(documents) ? documents : []).slice(0, 8).filter(document => document && /^doc-[a-zA-Z0-9_-]+$/u.test(document.id) && typeof document.title === 'string' && document.title.trim())
+  return (Array.isArray(documents) ? documents : []).slice(0, PREPARATION_MAX_MATERIALS).filter(document => document && /^doc-[a-zA-Z0-9_-]+$/u.test(document.id) && typeof document.title === 'string' && document.title.trim())
     .map(document => ({ title: document.title.slice(0, 300), kind: 'local', documentId: document.id, url: `loginote-document://${document.id}`,
       indexable: document.indexable, platform: '本地资料库',
       ...(document.sourceUrl ? { sourceUrl: document.sourceUrl } : {}),
@@ -56,7 +58,7 @@ export function plannedPreparationDocuments(documents: PlanMeta['preparationDocu
 /** Links explicitly bound while composing a plan. They become root-project
  * resources; video pages are fetched through the public-caption reader later. */
 export function plannedPreparationLinks(links: PlanMeta['preparationLinks']): ResourceItem[] {
-  return (Array.isArray(links) ? links : []).slice(0, 8).flatMap(link => {
+  return (Array.isArray(links) ? links : []).slice(0, PREPARATION_MAX_MATERIALS).flatMap(link => {
     if (!link || typeof link.url !== 'string' || typeof link.title !== 'string' || !link.title.trim()) return [];
     try {
       const url = textbookPublicUrl(link.url);

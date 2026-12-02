@@ -31,6 +31,11 @@ export async function prepareTextbookExportAssets(body: string, manifest: Textbo
       try {
         const ref = parseTextbookImage(item.code, { assetIds: manifest?.assets?.map(asset => asset.id) });
         const asset = manifest?.assets?.find(value => value.id === ref.assetId);
+        if (asset?.kind === 'video_frame') {
+          missingImages++;
+          replacements.push({ start: item.start, end: item.end, value: '（视频截图未随导出提供，请在原项目中查看。）' });
+          continue;
+        }
         const source = manifest?.sources?.find(value => value.sourceId === asset?.sourceId);
         const webImage = source?.kind === 'web' && !!asset?.attachmentHash && asset.blockId === `${source.id}:web-image:${asset.imageIndex}`;
         if (!asset || !source || (!webImage && (source.kind !== 'document' || source.blockId !== asset.blockId)) || source.id !== asset.docId || source.version !== asset.version)

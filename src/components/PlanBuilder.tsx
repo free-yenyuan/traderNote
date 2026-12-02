@@ -2,6 +2,9 @@ import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useR
 import { useDialog, hasActiveDialog, isTextInput } from './useDialog';
 import { chooseDocumentFiles, listDocuments, uploadDocuments, uploadTranscriptDocument } from '../services/documentRagClient';
 import { readPublicTextbookUrl } from '../services/textbook/jobClient';
+import { PREPARATION_MAX_MATERIALS } from '../services/progressiveLearning/preparation';
+import { bindYoutubePlaylistVideos } from '../services/youtubePlaylistBinding';
+import { isYoutubePlaylistUrl } from '../services/youtubeUrls';
 import './progressive/progressiveCourse.css';
 import { loadManualPlanDraft, loadConflictingManualPlanDraft, saveManualPlanDraft } from '../services/ui/manualPlanDraft';
 import { createUndoHistory, recordUndoHistory, moveUndoHistory, type UndoHistory } from '../services/ui/undoHistory';
@@ -30,7 +33,7 @@ import { callLLM } from '../services/llmService';
 import { runPlanGeneration, type PlanGenerationRetryState } from '../services/planGenerationRunner';
 import { preparePlanResearch, planResearchSubject, checkPlanDraftResearchCitations, type PlanResearchPreparation } from '../services/planResearch';
 import { buildPlanResearchPrompt } from '../services/planResearchPrompt';
-import { assertGeneratedPlanCoreScope, PLAN_CORE_SCOPE_RULES } from '../services/planCoreScope';
+import { PLAN_STRUCTURE_RULES } from '../services/planStructure';
 import { assessPlanConditions } from '../services/planConditionService';
 import { Send } from 'lucide-react';
 import { PlanDualTrackComposer } from './PlanDualTrackComposer';
@@ -425,15 +428,17 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [generatedPlanMeta, setGeneratedPlanMeta] = useState<Partial<PlanMeta>>(() => structuredClone(initialMeta || {}));
   const [preparationLinkDraft, setPreparationLinkDraft] = useState('');
   const [preparingLink, setPreparingLink] = useState(false);
+  const [preparingLinkProgress, setPreparingLinkProgress] = useState('');
   const [uploadingMaterials, setUploadingMaterials] = useState(false);
   const [materialError, setMaterialError] = useState('');
+  const [materialNotice, setMaterialNotice] = useState('');
   const addPlanningMaterials = async () => {
     if (uploadingMaterials) return; setUploadingMaterials(true); setMaterialError('');
     try {
       const paths = await chooseDocumentFiles(); if (!paths.length) return;
       const documents = await uploadDocuments(paths.slice(0, 8));
       setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: [...new Map([...(previous.preparationDocuments || []),
-        ...documents.map(document => ({ id: document.id, title: document.fileName, indexable: document.indexable }))].map(document => [document.id, document])).values()].slice(0, 8) }));
+        ...documents.map(document => ({ id: document.id, title: document.fileName, indexable: document.indexable }))].map(document => [document.id, document])).values()].slice(0, PREPARATION_MAX_MATERIALS) }));
     } catch (error) { setMaterialError(error instanceof Error ? error.message : '资料未能入库，请重试'); }
     finally { setUploadingMaterials(false); }
   };
@@ -453,8 +458,8 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const toggleLibraryDocument = (id: string) => {
     const bound = new Set((generatedPlanMeta.preparationDocuments || []).map(document => document.id));
     if (bound.has(id)) return;
-    if (!librarySelected.has(id) && librarySelected.size >= Math.max(0, 8 - bound.size)) {
-      setLibraryError('每个计划最多绑定 8 份资料；请先取消已有资料或分批添加。');
+    if (!librarySelected.has(id) && librarySelected.size >= Math.max(0, PREPARATION_MAX_MATERIALS - bound.size)) {
+      setLibraryError(`每个计划最多绑定 ${PREPARATION_MAX_MATERIALS} 份资料；请先取消已有资料或分批添加。`);
       return;
     }
     setLibraryError('');
@@ -470,14 +475,14 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     setGeneratedPlanMeta(previous => {
       const merged = [...new Map([...(previous.preparationDocuments || []),
         ...selected.map(document => ({ id: document.id, title: document.fileName, indexable: document.indexable }))]
-        .map(document => [document.id, document])).values()].slice(0, 8);
+        .map(document => [document.id, document])).values()].slice(0, PREPARATION_MAX_MATERIALS);
       return { ...previous, preparationDocuments: merged };
     });
     setLibraryOpen(false); setLibrarySelected(new Set()); setLibraryQuery(''); setLibraryError('');
   };
   const [conditionsOpen, setConditionsOpen] = useState(false);
   const boundMaterialIds = new Set((generatedPlanMeta.preparationDocuments || []).map(document => document.id));
-  const libraryRemaining = Math.max(0, 8 - boundMaterialIds.size);
+  const libraryRemaining = Math.max(0, PREPARATION_MAX_MATERIALS - boundMaterialIds.size);
   const libraryMatches = libraryDocs.filter(document => !libraryQuery.trim()
     || `${document.fileName} ${document.fileType}`.toLocaleLowerCase().includes(libraryQuery.trim().toLocaleLowerCase()));
   const weeklyBudgetMinutes = personalWeeklyBudget(capacitySettings) || 0;
@@ -501,15 +506,18 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const aiDailyHours = dailyStudyMinutes / 60;
   const setAiDailyHours = (hours: number) => setDailyStudyMinutes(Math.round(hours * 60));
   // P0 presentation gate only. Existing plans keep their exact structure and
-  // scheduling; trader wording appears only when the draft clearly belongs to
-  // trading/technical-analysis practice.
-  const tradingPlan = useMemo(() => {
-    const values = [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
-    if (hasTradingUiSignal(...values)) return true;
-    // A blank project composer defaults to the product's primary trader frame.
-    // Typing a recognizable non-trading subject switches it back to learning.
-    return !values.some(value => typeof value === 'string' && value.trim());
+  // scheduling; trader wording appears only when the draft clearly asks for
+  // trading practice, not merely because the material is about trading.
+  const planIntent = useMemo(() => {
+    const entered = [aiSubject, goalEvidence].filter((value): value is string => typeof value === 'string' && Boolean(value.trim()));
+    const values = entered.length ? entered : [rootTitle, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
+    const text = values.filter((value): value is string => typeof value === 'string' && Boolean(value.trim())).join(' ');
+    const trading = hasTradingUiSignal(...values);
+    const learning = /(?:学习|理解|阅读|读懂|看懂|整理|总结|笔记|课程|教材|视频|字幕|内容|讲解|知识点|入门|了解|掌握)/u.test(text);
+    const training = /(?:训练|实操|实战|盘前|盘后|复盘|交易计划|标注|判读|做单|回测|模拟交易|练习|应用)/u.test(text);
+    return { trading, learning, training, tradingPlan: trading && (!learning || training) };
   }, [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary]);
+  const tradingPlan = planIntent.tradingPlan;
   const addPreparationLink = async () => {
     if (preparingLink) return;
     const raw = preparationLinkDraft.trim();
@@ -520,19 +528,60 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     }
     const href = url.href, host = url.hostname;
     const video = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu.test(host);
-    setPreparingLink(true); setMaterialError(null);
+    setMaterialNotice('');
+    if ((generatedPlanMeta.preparationDocuments || []).length >= PREPARATION_MAX_MATERIALS) {
+      setMaterialError(`每个计划最多绑定 ${PREPARATION_MAX_MATERIALS} 份资料；请先取消已有资料或分批添加。`); return;
+    }
+    if (isYoutubePlaylistUrl(href)) {
+      setPreparingLink(true); setPreparingLinkProgress('读取列表…'); setMaterialError('');
+      try {
+        const result = await bindYoutubePlaylistVideos({
+          url: href,
+          existingSourceUrls: (generatedPlanMeta.preparationDocuments || []).flatMap(document => document.sourceUrl ? [document.sourceUrl] : []),
+          concurrency: 3,
+          onProgress: progress => setPreparingLinkProgress(`绑定 ${progress.completed}/${progress.total}…`),
+        });
+        const available = Math.max(0, PREPARATION_MAX_MATERIALS - (generatedPlanMeta.preparationDocuments || []).length);
+        const documents = result.items.slice(0, available).flatMap(item => item.documentId ? [{ id: item.documentId, title: item.title,
+          indexable: item.indexable ?? true, sourceUrl: item.sourceUrl, resourceType: 'video' as const }] : []);
+        if (documents.length) {
+          setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: [...new Map([...(previous.preparationDocuments || []), ...documents]
+            .map(document => [document.id, document])).values()].slice(0, PREPARATION_MAX_MATERIALS) }));
+        }
+        const parts = [`播放列表「${result.playlistTitle}」`];
+        if (documents.length) parts.push(`已绑定 ${documents.length} 个视频`);
+        if (result.skipped) parts.push(`跳过 ${result.skipped} 个已绑定视频`);
+        if (result.failures.length) parts.push(`${result.failures.length} 个视频字幕失败`);
+        if (result.truncated) parts.push(`仅处理前 ${result.videos} 个视频`);
+        const overflow = result.items.length > documents.length;
+        const summary = parts.join('，');
+        if (result.failures.length || result.truncated || overflow) {
+          setMaterialError(`${summary}${overflow ? `；计划最多保留 ${PREPARATION_MAX_MATERIALS} 份资料` : ''}${result.failures.length
+            ? `。失败示例：${result.failures.slice(0, 3).map(item => `${item.title}（${item.error}）`).join('；')}` : ''}`);
+        } else {
+          setMaterialNotice(summary);
+        }
+        if (documents.length) setPreparationLinkDraft('');
+      } catch (error) {
+        setMaterialError(error instanceof Error ? error.message : '播放列表读取失败');
+      } finally {
+        setPreparingLink(false); setPreparingLinkProgress('');
+      }
+      return;
+    }
+    setPreparingLink(true); setPreparingLinkProgress('下载字幕…'); setMaterialError('');
     try {
       const transcript = await readPublicTextbookUrl({ url: href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
       const document = await uploadTranscriptDocument({ title: transcript.title || `${video ? '视频字幕' : '网页文字稿'} · ${host}`, text: transcript.text, sourceUrl: href });
       setGeneratedPlanMeta(previous => ({ ...previous,
         preparationDocuments: [...(previous.preparationDocuments || []).filter(item => item.id !== document.id),
           { id: document.id, title: transcript.title || document.fileName, indexable: document.indexable,
-            sourceUrl: href, ...(video ? { resourceType: 'video' as const } : {}) }] }));
+            sourceUrl: href, ...(video ? { resourceType: 'video' as const } : {}) }].slice(0, PREPARATION_MAX_MATERIALS) }));
       setPreparationLinkDraft('');
     } catch (error) {
       setMaterialError(error instanceof Error ? error.message : '字幕下载失败');
     } finally {
-      setPreparingLink(false);
+      setPreparingLink(false); setPreparingLinkProgress('');
     }
   };
   const [aiLoading, setAiLoading] = useState(false);
@@ -885,10 +934,22 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     }) : '';
     const goalHeading = tradingPlan ? '训练目标' : '学习目标';
     const outcomeHeading = tradingPlan ? '期望的训练成果' : '期望效果';
+    const boundDocuments = (generatedPlanMeta.preparationDocuments || []).slice(0, 40);
+    const boundLinks = (generatedPlanMeta.preparationLinks || []).slice(0, 40);
+    const boundExtra = (generatedPlanMeta.preparationDocuments || []).length - boundDocuments.length
+      + (generatedPlanMeta.preparationLinks || []).length - boundLinks.length;
+    const boundMaterialText = [
+      ...boundDocuments.map(document => `- 资料：${document.title.slice(0, 200)}`),
+      ...boundLinks.map(link => `- 链接：${link.title.slice(0, 200)}`),
+      ...(boundExtra > 0 ? [`- 另有 ${boundExtra} 份资料已绑定，未逐条列出`] : []),
+    ].join('\n');
     const tradingPlanPrompt = tradingPlan
-      ? '\n这是交易训练计划。叶子项目验收写成可观察的判读、计划和复盘动作；任务优先写标注条件、写出触发与失效、比较案例、验证反例、复盘过程。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
+      ? '\n这是交易训练计划。计划和叶子项目必须围绕本次具体训练目标、已绑定材料、市场/工具/计算对象来设计，不要套用“案例标注模板、基线判读、趋势与区间案例对照”等通用训练模板。叶子项目验收写成可观察的产出；任务动作由主题决定（计算、统计、回测、规则编写、风险预算、数据核对、案例判读、复盘等），只有主题确实要求时才使用案例标注或对照。不要把阅读章节数、知识点数量或“理解某概念”当作最终成果；不生成预测涨跌、保证盈利或按单笔盈亏评价的任务。'
       : '';
-    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n${tradingPlan ? '训练日' : '学习日'}：${activeDayText}\n${tradingPlan ? '单次训练' : '单次学习'}：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
+    const learningContentPrompt = planIntent.trading && planIntent.learning && !planIntent.training
+      ? '\n计划性质：本次是学习或理解视频、教材、课程内容，不是交易实操训练。按内容结构、主题、笔记、理解、练习和复习安排；不要生成“交易判读、条件计划、复盘训练、案例标注”等训练阶段，除非目标明确要求这些动作。'
+      : '';
+    const baseUserInput = `${goalHeading}：${aiSubject.trim() || rootTitle.trim()}\n${outcomeHeading}：${goalEvidence.trim() || aiExpectation.trim() || '未指定'}${tradingPlanPrompt}${learningContentPrompt}\n已绑定材料：\n${boundMaterialText || '无'}\n当前基础：${STARTING_LEVEL_LABEL[startingLevel]}\n计划节奏：${PACE_LABEL[pace]}\n开始日期：${rootStartDate}\n目标日期：${rootDueDate || '可弹性建议'}（${deadlineMode === 'hard' ? '硬截止' : '弹性截止'}）\n每周可投入：${weeklyBudgetMinutes}分钟\n${tradingPlan ? '训练日' : '学习日'}：${activeDayText}\n${tradingPlan ? '单次训练' : '单次学习'}：约${preferredSessionMinutes}分钟\n偏好时段：${preferredTimeOfDay}\n复习密度：${reviewCadence}\n自动调整：${autoAdjustPolicy}\n其他约束：${constraintNotes.trim() || '无'}\n当前日期：${today}\n请优先输出用于创建结构化项目笔记的多层项目树与里程碑；只有用户明确需要独立、周期性提醒且无需创建项目笔记的事项，才输出带 recurrence 的执行任务。项目层级不设上限，但一天范围的项目必须是叶子项目，只输出简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把日内动作写入 outcome 或 tasks。确实具有独立验收产出、值得单独建立项目笔记的同日叶子项目可以并列。${initialValue ? `\n这是对已有计划的草稿再生成。请参考当前草稿并尽量复用未改变项目的 key；生成结果只导入编辑器，不得视为已经写入：${loadedDraftContext}` : '\n生成结果只导入编辑器，不得视为已经创建计划。'}`;
     try {
       const subject = onlineResearch ? planResearchSubject(publicResearchSubject ?? (aiSubject.trim() || rootTitle.trim())) : '';
       const session = JSON.stringify([baseUserInput, dailyStudyMinutes, onlineResearch, subject]);
@@ -913,7 +974,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       const generation = await runPlanGeneration({ request: {
         providerId: '', model: '',
         workflow: 'plan-generation',
-        userInput: `${reply || baseUserInput}\n本计划每日${tradingPlan ? '训练' : '学习'}投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_CORE_SCOPE_RULES}\n${researchPrompt.text}`,
+        userInput: `${reply || baseUserInput}\n本计划每日${tradingPlan ? '训练' : '学习'}投入 ${dailyStudyMinutes} 分钟，每个叶子项目默认使用此时长；专注单次 ${preferredSessionMinutes} 分钟不是每日投入。个人共享周预算 ${weeklyBudgetMinutes || '待确认'} 分钟，不是本计划独占。排期必须检查其他计划的既有占用，不能自动挤走其他计划。\n${PLAN_STRUCTURE_RULES}\n${researchPrompt.text}`,
         context: {
           planGoal: aiSubject.trim() || rootTitle.trim(),
           expectedOutcome: goalEvidence.trim() || aiExpectation.trim() || '未指定',
@@ -973,7 +1034,6 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
       if (generated.length > 0) {
         const reconciled = initialValue ? reconcileGeneratedProjectKeys(generated, planNodes) : generated;
         assertPlanStructureGranularity(reconciled);
-        assertGeneratedPlanCoreScope(reconciled);
         const citationNotice = checkPlanDraftResearchCitations(JSON.stringify({ planTree: reconciled, summary: parsed?.planMeta?.summary }), research, researchPrompt.sourceIds);
         const separated = extractExecutionTasks(reconciled);
         const meta = parsed?.planMeta || {};
@@ -1298,13 +1358,14 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
           <div className="plan-preparation-link">
             <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
-              placeholder="粘贴 YouTube/Bilibili 视频链接（需公开字幕）" aria-label="绑定视频链接" />
+              placeholder="粘贴 YouTube/Bilibili 视频或 YouTube 播放列表链接（需公开字幕）" aria-label="绑定视频链接" />
             <button type="button" disabled={!preparationLinkDraft.trim() || preparingLink || commitSaving}
-              onClick={() => void addPreparationLink()}>{preparingLink ? '正在下载字幕…' : '绑定视频'}</button>
+              onClick={() => void addPreparationLink()}>{preparingLink ? (preparingLinkProgress || '正在下载字幕…') : '绑定视频'}</button>
           </div>
-          {!!generatedPlanMeta.preparationDocuments?.length && <ul className="w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择${tradingPlan ? '交易资料' : '教材'}：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
+          {!!generatedPlanMeta.preparationDocuments?.length && <ul className="plan-preparation-documents w-full text-sm">{generatedPlanMeta.preparationDocuments.map(document => <li key={document.id}>{document.title} <button type="button" disabled={uploadingMaterials} aria-label={`取消选择${tradingPlan ? '交易资料' : '教材'}：${document.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: previous.preparationDocuments?.filter(item => item.id !== document.id) }))}>取消选择</button></li>)}</ul>}
           {!!generatedPlanMeta.preparationLinks?.length && <ul className="plan-preparation-links">{generatedPlanMeta.preparationLinks.map(link => <li key={link.url}><span>{link.title}</span><button type="button" aria-label={`取消绑定：${link.title}`} onClick={() => setGeneratedPlanMeta(previous => ({ ...previous, preparationLinks: previous.preparationLinks?.filter(item => item.url !== link.url) }))}>取消绑定</button></li>)}</ul>}
           {materialError && <p role="alert">{materialError}</p>}
+          {materialNotice && <p role="status">{materialNotice}</p>}
         </section>
         {generatedPlanMeta.research && <details className="plan-scope-details">
           <summary>规划联网依据 · {generatedPlanMeta.research.sources.length} 个来源</summary>
@@ -1668,7 +1729,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                   </label></li>;
                 })}</ul>}
           </div>
-          <footer><p className="plan-library-footnote">{libraryRemaining} 个可选空位 · 最多 8 份</p><button type="button" onClick={() => setLibraryOpen(false)}>取消</button><button type="button" className="is-primary" disabled={!librarySelected.size} onClick={confirmMaterialLibrary}>添加所选（{librarySelected.size}）</button></footer>
+          <footer><p className="plan-library-footnote">{libraryRemaining} 个可选空位 · 最多 {PREPARATION_MAX_MATERIALS} 份</p><button type="button" onClick={() => setLibraryOpen(false)}>取消</button><button type="button" className="is-primary" disabled={!librarySelected.size} onClick={confirmMaterialLibrary}>添加所选（{librarySelected.size}）</button></footer>
         </section>
       </div>}
 

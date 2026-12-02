@@ -6,6 +6,8 @@ import { InteractiveFigureStore } from './interactiveFigureStore';
 import { interactiveFigureApproval } from './interactiveFigureApproval';
 import { LearningPreparationQueue } from './learningPreparation';
 import { readTextbookBoundBodyWithBrowser } from './textbookWebFallback';
+import { readYoutubeFrame } from './youtubeFrame';
+import { readYouTubePlaylist } from './youtubePlaylist';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import { createLearningPreparationResearch, preparationResourceIssue, type PreparationResearchContext } from './learningPreparationResearch';
 import { emptyResourceState, normalizeResourceState } from '../services/resourceState';
@@ -360,6 +362,7 @@ let mainWindow: BrowserWindow | null = null;
 type UpdaterStatus = { state: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'error'; version?: string; percent?: number; message?: string };
 /** Retained so a renderer opened after the startup check can still see it. */
 let updaterStatus: UpdaterStatus = { state: 'idle' };
+let updaterDownloading = false;
 let mermaidProcess: ReturnType<typeof createMermaidProcessHost> | undefined;
 let disposeInteractiveFigure: (() => void) | undefined;
 let argumentWindow: BrowserWindow | null = null;
@@ -1227,6 +1230,19 @@ function registerIpcHandlers(): void {
   ipcMain.handle('resource-download:cancel', (event, id: unknown) => { resourceDownloadBatches.cancel(resourceDownloadOwner(event), String(id || '')); });
   ipcMain.handle('resource-download:release', (event, id: unknown) => { resourceDownloadBatches.release(resourceDownloadOwner(event), String(id || '')); });
   ipcMain.handle('open-external', (_e, url: string) => shell.openExternal(url));
+  ipcMain.handle('videoFrame:read', async (event, input: { sourceUrl?: unknown; timeSeconds?: unknown; quality?: unknown }) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('当前窗口不能读取视频画面');
+    try {
+      const frame = await readYoutubeFrame({
+        sourceUrl: String(input?.sourceUrl || ''),
+        timeSeconds: Number(input?.timeSeconds),
+        quality: input?.quality === 'highest' ? 'highest' : '1080p',
+      });
+      return { ok: true, ...frame };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : '视频画面读取失败' };
+    }
+  });
 
   // ===== LLM / AI 服务（迁移自 server.ts，渲染进程通过 IPC 调用） =====
   ipcMain.handle('llm:request', async (event, req: LlmIpcRequest) => {
@@ -2659,6 +2675,11 @@ function registerIpcHandlers(): void {
     return { text: body.text.slice(0, 2_000_000), title: body.title || title, format: body.format, finalUrl: body.finalUrl,
       ...(body.transcriptUrl ? { transcriptUrl: body.transcriptUrl } : {}) };
   });
+  ipcMain.handle('textbook:read-youtube-playlist', async (event, input: { url?: unknown }) => {
+    if (!referenceCallerAllowed(event)) throw new Error('当前窗口不能读取 YouTube 播放列表');
+    const url = textbookPublicUrl(String(input?.url || ''));
+    return readYouTubePlaylist(url);
+  });
   ipcMain.handle('textbook:read-bound-url', async (event, input: import('../services/textbook/webTypes').TextbookWebReadRequest) => textbookStore.readBoundUrl(input, event.sender.id, loadMergedNotes));
   ipcMain.handle('textbook:supplement', async (event, input: import('../services/textbook/supplement').TextbookSupplementRequest) => textbookStore.supplement(input, event.sender.id, loadMergedNotes));
   ipcMain.handle('textbook:cancel-web-read', async (event, jobId: string, token: string) => textbookStore.cancelWebRead(jobId, token, event.sender.id));
@@ -3032,16 +3053,23 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('updater:download', async (): Promise<{ ok: boolean; message: string }> => {
+    if (!app.isPackaged) return { ok: false, message: '请在桌面版中下载更新' };
+    if (updaterDownloading) return { ok: false, message: '更新正在下载，请稍候' };
+    if (!['available', 'error'].includes(updaterStatus.state)) return { ok: false, message: '当前没有可下载的更新，请先检查更新' };
+    updaterDownloading = true;
     try {
       await autoUpdater.downloadUpdate();
-      return { ok: true, message: '更新已开始下载' };
+      return { ok: true, message: '更新已下载完成' };
     } catch (e) {
       return { ok: false, message: (e as Error)?.message || '下载更新失败' };
+    } finally {
+      updaterDownloading = false;
     }
   });
 
   ipcMain.handle('updater:quit-and-install', () => {
-    // Silent update: no NSIS installer UI. apply immediately on restart.
+    if (!app.isPackaged || updaterStatus.state !== 'downloaded' || updaterDownloading) return;
+    // Silent update after the user explicitly chose install: no NSIS UI.
     autoUpdater.quitAndInstall(true, true);
   });
 }
@@ -3304,8 +3332,8 @@ function createWindow(): void {
 
 /** 注册 autoUpdater 事件 → 推送渲染进程（设置面板「软件更新」卡片订阅） */
 function registerUpdaterEvents(): void {
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.allowPrerelease = false;
   const send = (payload: UpdaterStatus) => {
     updaterStatus = payload;
@@ -3318,9 +3346,10 @@ function registerUpdaterEvents(): void {
   autoUpdater.on('update-not-available', (info: any) => send({ state: 'up-to-date', version: info?.version }));
   autoUpdater.on('download-progress', (p: any) => send({ state: 'downloading', percent: p?.percent ?? 0 }));
   autoUpdater.on('update-downloaded', (info: any) => send({ state: 'downloaded', version: info?.version }));
-  autoUpdater.on('error', (err: any) => send({ state: 'error', message: err?.message }));
-  // Check once per app launch. autoDownload then prepares the silent update;
-  // autoInstallOnAppQuit applies it on the next normal restart.
+  autoUpdater.on('error', (err: any) => send({ state: 'error', message: err?.message, version: updaterStatus.version }));
+  // Check once per app launch, but never download without the user pressing
+  // download. A downloaded update is also not applied on quit; only the
+  // explicit install action may restart and update.
   if (app.isPackaged) {
     setTimeout(() => {
       void autoUpdater.checkForUpdates().catch(error => {

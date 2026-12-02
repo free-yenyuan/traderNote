@@ -347,6 +347,12 @@ interface ElectronApi {
   platform: 'electron' | 'web';
   /** 用系统默认浏览器打开外部链接 */
   openExternal(url: string): Promise<void>;
+  /** 按需截取公开 YouTube 视频的高清画面；不传 Cookie，不下载完整视频。 */
+  videoFrame?: {
+    read(input: { sourceUrl: string; timeSeconds: number; quality?: '1080p' | 'highest' }): Promise<{
+      ok: boolean; dataUrl?: string; width?: number; height?: number; quality?: string; timeSeconds?: number; error?: string;
+    }>;
+  };
   /** 打开数据目录（vault/ 与 user-state/ 的父级），作为导出/备份入口 */
   openDataFolder(): Promise<{ ok: boolean; error?: string }>;
   /** 弹出系统文件选择框，选择本地学习资源（多选），返回绝对路径数组；取消返回 [] */
@@ -409,6 +415,7 @@ interface ElectronApi {
     readPublicUrl(input: { url: string; title?: string; resourceType?: string }): Promise<{
       text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
     }>;
+    readYoutubePlaylist(input: { url: string }): Promise<import('../services/youtubeUrls').YoutubePlaylistResult>;
     cancelWebRead(jobId: string, token: string): Promise<void>;
     readWebEvidence(input: import('../services/textbook/webTypes').TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }>;
     list(projectNoteId: string): Promise<import('../services/textbook/generationTypes').TextbookJobSummary[]>;

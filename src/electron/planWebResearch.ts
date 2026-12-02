@@ -76,5 +76,5 @@ export async function researchPlanWeb(subject: string, browser: Browser, signal?
   }
   if (!sources.length) throw new Error('未取得可读课程或先修材料，规划已暂停；请重试，或主动关闭联网生成未核实草图。');
   return validatePlanResearch({ subject, retrievedAt: now.toISOString(), queries, sources,
-    warnings: [...new Set([...warnings, '来源为网页节选，覆盖范围、适用性与发布日期仍需核对；核心20%是目标导向的取舍，不是固定课程比例'])] }, subject);
+    warnings: [...new Set([...warnings, '来源为网页节选，覆盖范围、适用性与发布日期仍需核对；内容主次与阶段划分是目标导向的规划取舍，不是固定课程结构'])] }, subject);
 }

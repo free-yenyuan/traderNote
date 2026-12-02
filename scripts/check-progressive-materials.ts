@@ -9,10 +9,12 @@ import { prepareMaterial } from '../src/electron/materialStore';
 import { getMaterialCatalog, readMaterialImage, readMaterialPage } from '../src/electron/materialReader';
 import { searchMaterialText } from '../src/electron/materialSearch';
 import { loadProgressiveMaterials, mergeProgressiveMaterials } from '../src/services/progressiveLearning/materials';
-import { progressiveProvenance, isMaterialFrontMatter } from '../src/services/progressiveLearning/sourcePolicy';
+import { progressiveProvenance, isMaterialFrontMatter, tradingMaterialQuery } from '../src/services/progressiveLearning/sourcePolicy';
 import { progressiveGenerationRequest } from '../src/services/progressiveLearning/generation';
 import { validateProgressiveSources } from '../src/services/progressiveLearning/validation';
 import { withSourceImages } from '../src/services/progressiveLearning/sourceImages';
+import { stableMarkdownBlocks } from '../src/services/progressiveLearning/stream';
+import { videoFrameAssetIds, withVideoFrames } from '../src/services/progressiveLearning/videoFrames';
 import type { NoteItem, UploadedDocument } from '../src/types';
 import type { ProgressiveCourse } from '../src/services/progressiveLearning/types';
 
@@ -27,6 +29,7 @@ const original='# 版权信息\n\n荷马研究测试版。ISBN:1234567890。出�
   +'\n\n# 荷马词汇演示代码\n\n```python\n# 荷马身体词汇的合成分类示例\ndef classify_homer_word(word):\n    return "身体" if word == "胸膛" else "其他"\n```'
   +'\n\n# 函数资料\n\n函数要求每个允许输入有唯一输出。定义域表示允许的输入范围。';
 const figurePng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+const videoText='# 视频文字稿\n\n[00:01:23] 心理账户会改变同一笔钱在不同用途之间的处理方式，这是需要核对条件的描述性观点。\n\n[00:01:30] 它的边界条件和反例仍需要独立证据，不能把教学例子当作已经证实的因果结论。\n\n[00:10:00] 伦敦盘早盘、纽约时间七点前，标普500期货价格跌破某些低点，触发挂在低点下方的止损单，成交量骤增，随后价格反弹。\n\n'+'这段用于保留视频文字稿的上下文。'.repeat(40);
 const wordDocx=Buffer.from(zipSync({
   'word/document.xml':strToU8(`<?xml version="1.0"?><w:document xmlns:w="urn:test"><w:body>
     <w:p><w:r><w:t>在图4-10中，价格与成交量控制点需要结合分形判读。</w:t></w:r></w:p>
@@ -37,11 +40,13 @@ const wordDocx=Buffer.from(zipSync({
   'word/media/image1.png':new Uint8Array(figurePng),
 }));
 const wordEntry:UploadedDocument={id:'doc-word',fileName:'word-figure.docx',extension:'.docx',fileType:'docx',indexable:true,status:'pending',parseStatus:'pending',uploadAt:new Date().toISOString(),chunkCount:0,totalChars:0,size:wordDocx.byteLength};
-await writeManifest([entry('doc-lesson'),entry('doc-outside'),wordEntry]);
+await writeManifest([entry('doc-lesson'),entry('doc-outside'),wordEntry,entry('doc-video')]);
 await fs.writeFile(path.join(root,'documents/doc-lesson.md'),original);
 await fs.writeFile(path.join(root,'documents/doc-word.docx'),wordDocx);
+await fs.writeFile(path.join(root,'documents/doc-video.md'),videoText);
 await prepareMaterial({allowedDocIds:['doc-lesson']},'doc-lesson');
 await prepareMaterial({allowedDocIds:['doc-word']},'doc-word');
+await prepareMaterial({allowedDocIds:['doc-video']},'doc-video');
 const version=(await getMaterialCatalog({allowedDocIds:['doc-lesson'],docId:'doc-lesson',limit:1})).document.version!;
 const wordVersion=(await getMaterialCatalog({allowedDocIds:['doc-word'],docId:'doc-word',limit:1})).document.version!;
 const wordPage=await readMaterialPage({allowedDocIds:['doc-word'],docId:'doc-word',version:wordVersion,target:{kind:'document'},omitImageData:true});
@@ -103,6 +108,9 @@ assert.ok(input.sourceExcerpts.some((s:any)=>s.assets?.length),'authorized image
 assert.ok(input.sourceExcerpts.filter((s:any)=>s.assets?.length).every((s:any)=>s.assets.every((a:any)=>typeof a.assetId==='string'&&typeof a.alt==='string')));
 assert.ok(input.sourceExcerpts.some((s:any)=>s.assets?.some((a:any)=>a.description==='上升趋势中的回踩支撑')),'plan-time vision description reaches the model payload');
 assert.match(request.systemPromptOverride,/```textbook-image/,'generation prompt explains the authorized image fence');
+assert.match(request.systemPromptOverride,/市场微观结构边界/u,'generation prompt keeps order-flow/value-area concepts out of unrelated pages');
+assert.doesNotMatch(tradingMaterialQuery('趋势回踩与止损'),/order flow|volume profile|value area|POC/iu,'ordinary price-action queries do not expand into order-flow/VP terms');
+assert.match(tradingMaterialQuery('订单流与成交量分布'),/order flow/iu,'explicit order-flow queries still receive the bilingual bridge');
 assert.ok(!input.sourceExcerpts.some(s=>s.text.includes('ISBN')));assert.ok(!input.previousTeaching.excerpt.includes('[S1]'));
 validateProgressiveSources(course.sourcePackets);
 assert.equal(course.generation.previousTeaching!.excerpt,'上页的论点[S1]，旧编号不能当新页证据。');
@@ -133,6 +141,30 @@ const mergedImages=mergeProgressiveMaterials([placementPacket('S1','图A','前�
 assert.equal(new Set(mergedImages.flatMap(p=>p.assets||[]).map(a=>a.id)).size,2,'merged sources keep unique image ids');
 assert.ok(mergedImages[1].text.includes(mergedImages[1].assets![0].id),'merged source text follows the renamed image id');
 assert.ok(!mergedImages[1].text.includes('S1-image-0'));
+const videoNote:NoteItem={id:'video-leaf',title:'心理账户视频学习',noteType:'project',projectRole:'learning',content:'',tags:[],links:[],backlinks:[],dueDates:[],createdAt:'a',updatedAt:'a',
+  resources:[{title:'视频字幕',kind:'local',documentId:'doc-video',url:'loginote-document://doc-video',sourceUrl:'https://www.youtube.com/watch?v=abc12345678'}]};
+const videoReader={search:async(request:any)=>searchMaterialText(request),page:readMaterialPage,catalog:getMaterialCatalog,web:async()=>[]};
+const videoPackets=await loadProgressiveMaterials(videoNote,[videoNote],'伦敦盘早盘与止损单',undefined,videoReader);
+const videoPacket=videoPackets.find(packet=>packet.assets?.some(asset=>asset.kind==='video_frame'));
+assert.ok(videoPacket,'timed YouTube transcript produces a video-frame asset');
+const videoFrame=videoPacket!.assets!.find(asset=>asset.kind==='video_frame')!;
+assert.equal(videoFrame.timeSeconds,600);assert.equal(videoFrame.timeLabel,'00:10:00');assert.equal(videoFrame.sourceUrl,'https://www.youtube.com/watch?v=abc12345678');
+assert.equal(videoFrame.blockId,`doc-video:video-frame:600`);
+validateProgressiveSources(videoPackets);
+const videoCourse={title:videoNote.title,sourcePackets:videoPackets,pages:[],plan:null,budget:{maxMainlinePages:4},
+  generation:{pageId:'main-1',mainlineIndex:0,previousTeaching:''}} as unknown as ProgressiveCourse;
+const videoRequest=progressiveGenerationRequest(videoCourse);
+const videoInput=JSON.parse(videoRequest.userInput);
+assert.ok(videoInput.sourceExcerpts.every((source:any)=>!source.assets?.some((asset:any)=>asset.assetId===videoFrame.id)),'video stills stay out of the text-model image payload');
+const videoBody=withVideoFrames(`# 心理账户\n\n伦敦盘早盘跌破低点后触发止损单，价格随后反弹。[${videoPacket!.id}]\n\n边界条件仍需核对。`,videoPackets);
+assert.match(videoBody,new RegExp(`\\[${videoPacket!.id}\\][\\s\\S]*${videoFrame.id}`),'video still follows the cited paragraph');
+assert.ok(videoBody.includes('视频画面 00:10:00'));
+const placedBody=`# 心理账户\n\n伦敦盘早盘跌破低点后触发止损单，价格随后反弹。[${videoPacket!.id}]\n\n\`\`\`textbook-image\n${JSON.stringify({assetId:videoFrame.id,caption:'视频画面 00:10:00',timeSeconds:600,timeLabel:'00:10:00'})}\n\`\`\`\n\n边界条件仍需核对。`;
+const placedBlocks=stableMarkdownBlocks(placedBody,true).blocks;
+const placedFrameIds=new Set<string>();
+for(const block of placedBlocks)for(const id of videoFrameAssetIds(block))placedFrameIds.add(id);
+const renderedBlocks=placedBlocks.map(block=>withVideoFrames(block,videoPackets,placedFrameIds));
+assert.equal(renderedBlocks.flatMap(block=>[...block.matchAll(/```textbook-image\s*\n/gu)]).length,1,'one video still never repeats across markdown blocks');
 const proof:any={root,status:'passed',synthetic:{sections:searched.document.blockCount,hits:searched.hits.length,packets:packets.length,characters:packets.reduce((n,p)=>n+p.text.length,0),yieldTicks:ticks},network:'blocked'};
 if(process.argv.includes('--real-book')){
   // Only the user-referenced uploaded book is copied. Never copy the vault,

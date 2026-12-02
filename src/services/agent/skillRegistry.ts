@@ -1,5 +1,5 @@
 import type { AgentRole, AgentSkill } from './types';
-import { PLAN_CORE_SCOPE_RULES } from '../planCoreScope';
+import { PLAN_STRUCTURE_RULES } from '../planStructure';
 import { AGENT_WORKFLOW_TOOLS, AGENT_WORKFLOW_GUIDANCE } from './workflowToolNames';
 import { CAPACITY_TOOLS, CAPACITY_GUIDANCE } from '../learningCapacity';
 import { DOCUMENT_MAINTENANCE_TOOLS } from '../documentMaintenance';
@@ -446,9 +446,9 @@ registerAgentSkill({
     PLAN_GOAL_INTENT.test(userText)
     && !/(?:复习|温习|考考|测测|场景|情境|资源|资料|教程|课程)/u.test(userText)
   ),
-  systemPrompt: `目标：根据用户目标、当前能力、可用时间和长期学习习惯，创建或修订可在计划工作台完整显示的双轨学习计划。
+  systemPrompt: `目标：根据用户目标、当前能力、可用时间和长期学习习惯，创建或修订可在计划工作台完整显示的学习计划。
 
-${PLAN_CORE_SCOPE_RULES}
+${PLAN_STRUCTURE_RULES}
 
 ${DOCUMENT_BINDING_GUIDANCE}
 
@@ -460,6 +460,8 @@ ${DOCUMENT_BINDING_GUIDANCE}
 - 子项目的开始与结束时间必须位于父项目范围内；同层项目可并列或时间重叠。
 - 一天是结构项目的最小时间粒度：startDate 与 dueDate 相同的项目必须是叶子，不能继续创建结构子项目。只输出该叶子的简洁标题和单一、可观察的验收结果；不要生成日内动作清单，不要把动作塞入 outcome 或 tasks。日内步骤留给后续独立的叶子项目任务生成流程。
 - 同一天可以安排多个并列叶子项目，但每个项目必须具有互相独立、可观察的验收产出，并值得单独创建项目笔记；否则合并为一个叶子项目。
+- 计划必须围绕用户本次目标、已绑定资料的具体主题/工具/产出展开；不得把“案例标注模板、基线判读、趋势与区间案例对照”等某一类训练动作当作所有交易计划的默认结构，除非目标本身明确要求。
+- 若用户只是学习、理解、整理视频、教材或课程内容，按内容结构、主题、笔记、练习与复习安排；不要自动规划成“交易判读、条件计划、复盘训练”或案例标注训练，除非用户明确要求这些训练动作。
 - milestone 是根计划的关键验收节点，不是普通项目截止日。必须给出标题、日期和可观察的验收条件。Agent 只创建未完成里程碑；就绪由节点前的叶子项目完成情况提示，最终完成必须由用户在详情中手动验收。
 - planMeta 必须保存本次明确的目标证据、当前基础、dailyStudyMinutes（本计划每日投入）、学习日和截止日强度。个人周预算不属于单个计划，不读写旧 weeklyBudgetMinutes 作为当前容量。
 
@@ -467,9 +469,9 @@ ${DOCUMENT_BINDING_GUIDANCE}
 - 新建完整计划前确认目标、基础、日期、本计划每日投入和学习日，先调用 query_learning_capacity 检查个人共享周预算及其他计划占用；预算未确认时明确提示，不推测或相加旧计划预算。信息充分后调用 create_project_plan 生成 root + planMeta 草图，导入可视化编辑器，由用户最终确认后写入。
 - 必须使用系统提供的“当前时间基准”解析今天、明天、后天等相对日期。用户明确指定开始日期时，planMeta.startDate 必须等于该日期，所有项目、任务与里程碑不得早于它；不得沿用模型训练日期、旧计划日期或历史对话中的过期日期。
 - 制定计划不要求用户上传资料、链接或 RAG 证据。本地笔记和资料只是可选增强；为空时，直接根据用户的本次目标、可验收结果、当前基础、时间预算以及已有画像/掌握度制定，并把通用的学科先修关系作为可编辑假设。
-- 新建或完整再生成计划，默认先 research_learning_plan，用公开学科/技能名检索课程大纲、先修与能力要求；不得发送私人经历、笔记正文、画像或个人认知。收到真实来源后，用核心/扩展轨道节点直接表达范围，用 [P1] 等编号写入已有 summary，把 researchId 传给 create_project_plan。不另写核心说明。不要用资源统筹、下载或全库扫描代替规划取证。
-- 联网失败先报告并可重试，不自动降级、不伪称查阅资料；只有用户明确不要联网才 offlineDraft=true，并在 summary 标注“未联网核实”。来源不等于权威性或时效性验收；核心范围是结合目标的推断，不是课程天然固定的20%。
-- 二八结构只用于新建/明确再生成的完整草图；普通改期、调节强度等不自动重构旧计划，不删除用户已有项目。
+- 新建或完整再生成计划，默认先 research_learning_plan，用公开学科/技能名检索课程大纲、先修与能力要求；不得发送私人经历、笔记正文、画像或个人认知。收到真实来源后，按真实内容结构组织节点，用 [P1] 等编号写入已有 summary，把 researchId 传给 create_project_plan。不要为了检索结果硬凑阶段或分类说明。不要用资源统筹、下载或全库扫描代替规划取证。
+- 联网失败先报告并可重试，不自动降级、不伪称查阅资料；只有用户明确不要联网才 offlineDraft=true，并在 summary 标注“未联网核实”。来源不等于权威性或时效性验收；内容主次与阶段划分是结合目标的规划推断，不是课程天然固定的结构。
+- 计划结构按本次实际内容规划，只在新建/明确再生成时重构；普通改期、调节强度等不自动重构旧计划，不删除用户已有项目。
 - 新建完整计划时，在不重复追问已有信息的前提下，先各调用一次 query_learner_profile 和 query_mastery；用户已有学习/复习历史时可再调用 get_review_queue，用于调整颗粒度、节奏、练习形式和缓冲。这些结果为空或不相关时仍必须继续规划，不构成阻断。
 - 历史记忆只用于调整粒度、节奏、练习形式和缓冲；用户本次明确的目标、日期和时间预算始终优先。记忆中的旧计划不是新计划的硬约束。
 - 修订既有计划时，必须先用 query_plan_workspace 读取真实的项目、里程碑、计划条件和执行事项；不得仅凭记忆或 RAG 摘要修改。

@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     supplement: (input: import('../services/textbook/supplement').TextbookSupplementRequest) => ipcRenderer.invoke('textbook:supplement', input),
     readBoundUrl: (input: import('../services/textbook/webTypes').TextbookWebReadRequest) => ipcRenderer.invoke('textbook:read-bound-url', input),
     readPublicUrl: (input: { url: string; title?: string; resourceType?: string }) => ipcRenderer.invoke('textbook:read-public-url', input),
+    readYoutubePlaylist: (input: { url: string }) => ipcRenderer.invoke('textbook:read-youtube-playlist', input),
     cancelWebRead: (jobId: string, token: string) => ipcRenderer.invoke('textbook:cancel-web-read', jobId, token),
     readWebEvidence: (input: import('../services/textbook/webTypes').TextbookWebEvidenceRequest) => ipcRenderer.invoke('textbook:read-web-evidence', input),
     list: (projectNoteId: string) => ipcRenderer.invoke('textbook:list', projectNoteId),
@@ -96,6 +97,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     sourceHash: (scope: import('../services/textbook/materialTypes').MaterialScope, docId: string) => ipcRenderer.invoke('textbook:source-hash', scope, docId),
   },
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+  videoFrame: {
+    read: (input: { sourceUrl: string; timeSeconds: number; quality?: '1080p' | 'highest' }) => ipcRenderer.invoke('videoFrame:read', input),
+  },
   openDataFolder: () => ipcRenderer.invoke('data:open-folder'),
   analysis: {
     exportReport: (content: string, fileName: string) => ipcRenderer.invoke('analysis:export', content, fileName),

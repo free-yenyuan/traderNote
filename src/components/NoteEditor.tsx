@@ -64,6 +64,8 @@ import type { ArgDoc } from "../services/argumentDoc/types";
 import { basename, pathToFileUrl, detectLocalFileType } from "../services/localResource";
 import { openDocument, uploadTranscriptDocument } from "../services/documentRagClient";
 import { readPublicTextbookUrl } from "../services/textbook/jobClient";
+import { bindYoutubePlaylistVideos } from "../services/youtubePlaylistBinding";
+import { isYoutubePlaylistUrl, YOUTUBE_PLAYLIST_MAX_VIDEOS } from "../services/youtubeUrls";
 import { KnowledgePreview } from "./KnowledgePreview";
 import type { NoteSaveState } from '../services/ui/saveFeedback';
 import { NoteReferenceIndexStatus } from './NoteReferenceIndexStatus';
@@ -258,7 +260,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
   const [resources, setResources] = useState<ResourceItem[]>(note?.resources ?? []);
   const [resourceUrlDraft, setResourceUrlDraft] = useState('');
-  const [preparingVideoLink, setPreparingVideoLink] = useState(false);
+  const [preparingVideoLink, setPreparingVideoLink] = useState(false);
+  const [videoLinkProgress, setVideoLinkProgress] = useState('');
   const [showResourcePanel, setShowResourcePanel] = useState(false);
   const [resourceError, setResourceError] = useState<string | null>(null);
   const [resourceNotice, setResourceNotice] = useState<string | null>(null);
@@ -653,6 +656,43 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     }
     const host = parsed.hostname;
     const video = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu.test(host);
+    if (isYoutubePlaylistUrl(parsed.href)) {
+      setPreparingVideoLink(true); setVideoLinkProgress('读取列表…'); setResourceError(null);
+      try {
+        const result = await bindYoutubePlaylistVideos({
+          url: parsed.href,
+          existingSourceUrls: resourcesRef.current.flatMap(item => item.sourceUrl ? [item.sourceUrl] : []),
+          concurrency: 3,
+          onProgress: progress => setVideoLinkProgress(`绑定 ${progress.completed}/${progress.total}…`),
+        });
+        if (result.items.length) {
+          const next = [...resourcesRef.current, ...result.items];
+          resourcesRef.current = next; setResources(next);
+          const note = latestNoteRef.current;
+          if (note) {
+            const updated = { ...note, content: latestContentRef.current, resources: next, updatedAt: new Date().toISOString() };
+            latestNoteRef.current = updated; onUpdateNote(updated);
+          }
+        }
+        const parts = [`播放列表「${result.playlistTitle}」`];
+        if (result.items.length) parts.push(`已绑定 ${result.items.length} 个视频`);
+        if (result.skipped) parts.push(`跳过 ${result.skipped} 个已绑定视频`);
+        if (result.failures.length) parts.push(`${result.failures.length} 个视频字幕失败`);
+        if (result.truncated) parts.push(`仅处理前 ${YOUTUBE_PLAYLIST_MAX_VIDEOS} 个视频`);
+        showToast(parts.join('，'));
+        if (result.failures.length) {
+          setResourceError(`部分视频未绑定：${result.failures.slice(0, 3).map(item => `${item.title}（${item.error}）`).join('；')}${result.failures.length > 3 ? '；…' : ''}`);
+        } else if (!result.items.length && !result.skipped) {
+          setResourceError('播放列表中没有可用视频');
+        }
+        if (result.items.length) setResourceUrlDraft('');
+      } catch (error) {
+        setResourceError(error instanceof Error ? error.message : '播放列表读取失败');
+      } finally {
+        setPreparingVideoLink(false); setVideoLinkProgress('');
+      }
+      return;
+    }
     setPreparingVideoLink(true); setResourceError(null);
     try {
       const transcript = await readPublicTextbookUrl({ url: parsed.href, title: `${video ? '视频' : '网页'} · ${host}`, resourceType: video ? 'video' : undefined });
@@ -1493,9 +1533,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 {note.noteType === 'project' && <div className="note-resource-link-add">
                   <input value={resourceUrlDraft} onChange={event => setResourceUrlDraft(event.target.value)}
                     onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void handleAddOnlineResource(); } }}
-                    aria-label="绑定视频或网页链接" placeholder="粘贴 YouTube/Bilibili 视频链接（需公开字幕）" />
+                    aria-label="绑定视频、播放列表或网页链接" placeholder="粘贴 YouTube/Bilibili 视频链接或 YouTube 播放列表（需公开字幕）" />
                   <button type="button" disabled={!resourceUrlDraft.trim() || preparingVideoLink}
-                    onClick={() => void handleAddOnlineResource()}>{preparingVideoLink ? '下载字幕…' : '绑定'}</button>
+                    onClick={() => void handleAddOnlineResource()}>{preparingVideoLink ? (videoLinkProgress || '下载字幕…') : '绑定'}</button>
                 </div>}
 
                 <div className="flex-1 overflow-y-auto p-4 space-y-3">

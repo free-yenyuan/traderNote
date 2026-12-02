@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "1.1.6",
+  "version": "1.2.0",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
@@ -374,6 +374,7 @@
     "check:plan-workspace": "node scripts/run-tsx-safe.cjs scripts/check-plan-workspace.ts",
     "check:plan-conditions": "node scripts/run-tsx-safe.cjs scripts/check-plan-conditions.ts",
     "check:plan-core-research": "node scripts/run-tsx-safe.cjs scripts/check-plan-core-research.ts",
+    "check:youtube-playlist": "node scripts/run-tsx-safe.cjs scripts/check-youtube-playlist.ts",
     "check:ui-refactor-ready": "node scripts/check-ui-refactor-readiness.mjs",
     "build:sympy": "node scripts/build-sympy.cjs",
     "build:electron": "node scripts/build-electron.mjs",

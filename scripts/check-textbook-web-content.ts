@@ -167,7 +167,7 @@ const youtubeRead = await readTextbookBoundBody(youtubeResource, undefined, asyn
   return body(url, JSON.stringify({ events: [{ tStartMs: 0, dDurationMs: 2000, segs: [{ utf8: text }] }] }), 'application/json');
 });
 assert.equal(youtubeRead.format, 'transcript');
-assert.equal(youtubeRead.text, text);
+assert.equal(youtubeRead.text, `[00:00:00] ${text}`);
 assert.equal(youtubeRead.title, '测试视频');
 pass('YouTube 公开 captionTracks 只取本页公开字幕并统一 JSON3；非 YouTube 页面不解析播放器响应，真实读取路径产出文字稿');
 

@@ -11,7 +11,7 @@ import { extractStructuredDocument } from './documentParsers';
 import { textbookPublicUrl } from '../services/textbook/boundUrls';
 import type { TextbookBoundUrl, TextbookWebPointer } from '../services/textbook/webTypes';
 import { assertReadableText, decodeTextbookBody, extractTextbookHtml, extractTextbookPageTitle, extractTextbookTranscript, extractPublicVideoData,
-  extractYouTubeCaptionTracks, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
+  extractYouTubeCaptionTracks, formatTranscriptTimestamp, isTextbookVideoPage, isTextbookCatalogPage, type HtmlContentKind } from './textbookWebContent';
 import { extractTextbookImageLinks, extractTextbookMarkdownImages } from './textbookWebContent';
 import { fetchTranscript as fetchYouTubeTranscript } from 'youtube-transcript';
 export { extractTextbookHtml, extractTextbookTranscript, decodeTextbookBody } from './textbookWebContent';
@@ -230,7 +230,8 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
     try {
       const body = await fetchBody(textbookPublicUrl(new URL(raw, pageUrl).href), signal); signal.throwIfAborted();
       if (body.contentType.toLowerCase().includes('html')) throw new Error('字幕链接返回了网页，未取得真实字幕');
-      const text = extractTextbookTranscript(decodeTextbookBody(body.bytes, body.contentType)); assertReadableText(text);
+      const timed = /(?:^|\.)(?:youtube\.com|youtu\.be)$/iu.test(new URL(pageUrl).hostname);
+      const text = extractTextbookTranscript(decodeTextbookBody(body.bytes, body.contentType), { timestamps: timed }); assertReadableText(text);
       return { text, transcriptUrl: body.url };
     } catch (error) { signal.throwIfAborted(); lastError = error; }
   }
@@ -243,12 +244,9 @@ async function readVideoTranscript(pageUrl: string, html: string, tracks: string
         fetchYouTubeTranscript(pageUrl),
         new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
       ]);
-      const stamp = (ms: number) => {
-        const total = Math.max(0, Math.floor(ms / 1000));
-        return `[${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}]`;
-      };
+      const stamp = (ms: number) => formatTranscriptTimestamp(ms / 1000);
       const text = rows.map(row => `${stamp(row.offset)} ${String(row.text || '').replace(/\s+/gu, ' ').trim()}`)
-        .filter(line => line.replace(/^\[\d{2}:\d{2}\]\s*/u, '').trim()).join('\n');
+        .filter(line => line.replace(/^\[\d{2}:\d{2}:\d{2}\]\s*/u, '').trim()).join('\n\n');
       assertReadableText(text);
       return { text, transcriptUrl: pageUrl };
     }

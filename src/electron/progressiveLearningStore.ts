@@ -20,6 +20,7 @@ import { createProgressiveWritingPolicy } from '../services/progressiveLearning/
 import { patchProgressiveDiagram } from '../services/progressiveLearning/diagramEditing';
 import { progressiveBudgetedPageCount } from '../services/progressiveLearning/budget';
 import { withSourceImages } from '../services/progressiveLearning/sourceImages';
+import { withVideoFrames } from '../services/progressiveLearning/videoFrames';
 import { mutateCognition } from './cognitionStore';
 import type { CognitionMutation } from '../services/cognition/types';
 
@@ -543,8 +544,8 @@ export class ProgressiveLearningStore {
     if (course.plan && !same(course.plan, plan)) throw new Error('已保存主线不会被发布覆盖。');
     progressiveText(teaching.title, 300, '讲解标题');
     const rawBody = progressiveText(teaching.body, PROGRESSIVE_MAX_BODY, '讲解正文').trim();
-    const sourceImageCount = course.sourcePackets.reduce((count, source) => count + (source.assets?.length || 0), 0);
-    const body = withSourceImages(rawBody, course.sourcePackets);
+    const sourceImageCount = course.sourcePackets.reduce((count, source) => count + (source.assets?.filter(asset => asset.kind !== 'video_frame').length || 0), 0);
+    const body = withVideoFrames(withSourceImages(rawBody, course.sourcePackets), course.sourcePackets);
     if (!sourceImageCount) console.log('[progressive] 本页来源没有授权原图');
     else if (body !== rawBody) console.log(`[progressive] 自动补充来源原图（可用 ${sourceImageCount} 张）`);
     if (body.length < 40) throw new Error('讲解正文尚未完整，请继续生成。');
