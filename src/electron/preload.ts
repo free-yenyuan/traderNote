@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     readBoundUrl: (input: import('../services/textbook/webTypes').TextbookWebReadRequest) => ipcRenderer.invoke('textbook:read-bound-url', input),
     readPublicUrl: (input: { url: string; title?: string; resourceType?: string }) => ipcRenderer.invoke('textbook:read-public-url', input),
     readYoutubePlaylist: (input: { url: string }) => ipcRenderer.invoke('textbook:read-youtube-playlist', input),
+    readBilibiliPlaylist: (input: { url: string }) => ipcRenderer.invoke('textbook:read-bilibili-playlist', input),
     cancelWebRead: (jobId: string, token: string) => ipcRenderer.invoke('textbook:cancel-web-read', jobId, token),
     readWebEvidence: (input: import('../services/textbook/webTypes').TextbookWebEvidenceRequest) => ipcRenderer.invoke('textbook:read-web-evidence', input),
     list: (projectNoteId: string) => ipcRenderer.invoke('textbook:list', projectNoteId),

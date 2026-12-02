@@ -5,6 +5,8 @@ import { readPublicTextbookUrl } from '../services/textbook/jobClient';
 import { PREPARATION_MAX_MATERIALS } from '../services/progressiveLearning/preparation';
 import { bindYoutubePlaylistVideos } from '../services/youtubePlaylistBinding';
 import { isYoutubePlaylistUrl } from '../services/youtubeUrls';
+import { bindBilibiliPlaylistVideos } from '../services/bilibiliPlaylistBinding';
+import { BILIBILI_PLAYLIST_MAX_VIDEOS, isBilibiliPlaylistUrl } from '../services/bilibiliUrls';
 import './progressive/progressiveCourse.css';
 import { loadManualPlanDraft, loadConflictingManualPlanDraft, saveManualPlanDraft } from '../services/ui/manualPlanDraft';
 import { createUndoHistory, recordUndoHistory, moveUndoHistory, type UndoHistory } from '../services/ui/undoHistory';
@@ -564,6 +566,43 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         if (documents.length) setPreparationLinkDraft('');
       } catch (error) {
         setMaterialError(error instanceof Error ? error.message : '播放列表读取失败');
+      } finally {
+        setPreparingLink(false); setPreparingLinkProgress('');
+      }
+      return;
+    }
+    if (isBilibiliPlaylistUrl(href)) {
+      setPreparingLink(true); setPreparingLinkProgress('读取分P…'); setMaterialError('');
+      try {
+        const result = await bindBilibiliPlaylistVideos({
+          url: href,
+          existingSourceUrls: (generatedPlanMeta.preparationDocuments || []).flatMap(document => document.sourceUrl ? [document.sourceUrl] : []),
+          concurrency: 3,
+          onProgress: progress => setPreparingLinkProgress(`绑定 ${progress.completed}/${progress.total}…`),
+        });
+        const available = Math.max(0, PREPARATION_MAX_MATERIALS - (generatedPlanMeta.preparationDocuments || []).length);
+        const documents = result.items.slice(0, available).flatMap(item => item.documentId ? [{ id: item.documentId, title: item.title,
+          indexable: item.indexable ?? true, sourceUrl: item.sourceUrl, resourceType: 'video' as const }] : []);
+        if (documents.length) {
+          setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: [...new Map([...(previous.preparationDocuments || []), ...documents]
+            .map(document => [document.id, document])).values()].slice(0, PREPARATION_MAX_MATERIALS) }));
+        }
+        const parts = [`B 站视频「${result.playlistTitle}」`];
+        if (documents.length) parts.push(`已绑定 ${documents.length} 个视频`);
+        if (result.skipped) parts.push(`跳过 ${result.skipped} 个已绑定视频`);
+        if (result.failures.length) parts.push(`${result.failures.length} 个视频字幕失败`);
+        if (result.truncated) parts.push(`仅处理前 ${BILIBILI_PLAYLIST_MAX_VIDEOS} 个视频`);
+        const overflow = result.items.length > documents.length;
+        const summary = parts.join('，');
+        if (result.failures.length || result.truncated || overflow) {
+          setMaterialError(`${summary}${overflow ? `；计划最多保留 ${PREPARATION_MAX_MATERIALS} 份资料` : ''}${result.failures.length
+            ? `。失败示例：${result.failures.slice(0, 3).map(item => `${item.title}（${item.error}）`).join('；')}` : ''}`);
+        } else {
+          setMaterialNotice(summary);
+        }
+        if (documents.length) setPreparationLinkDraft('');
+      } catch (error) {
+        setMaterialError(error instanceof Error ? error.message : 'B 站视频列表读取失败');
       } finally {
         setPreparingLink(false); setPreparingLinkProgress('');
       }
@@ -1358,7 +1397,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
           <div className="plan-preparation-link">
             <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
-              placeholder="粘贴 YouTube/Bilibili 视频或 YouTube 播放列表链接（需公开字幕）" aria-label="绑定视频链接" />
+              placeholder="粘贴 YouTube/Bilibili 视频、YouTube 播放列表或 B 站分P/合集链接（需公开字幕）" aria-label="绑定视频链接" />
             <button type="button" disabled={!preparationLinkDraft.trim() || preparingLink || commitSaving}
               onClick={() => void addPreparationLink()}>{preparingLink ? (preparingLinkProgress || '正在下载字幕…') : '绑定视频'}</button>
           </div>
