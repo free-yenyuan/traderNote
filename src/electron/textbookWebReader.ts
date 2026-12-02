@@ -58,6 +58,11 @@ function isVideoProxyFakeIp(address: string): boolean {
   return a === 198 && (b === 18 || b === 19);
 }
 const VIDEO_PROXY_HOST = /(?:^|\.)(?:youtube\.com|youtu\.be|bilibili\.com|vimeo\.com|youku\.com|icourse163\.org|open\.163\.com|xuetangx\.com)$/iu;
+/** Bilibili's subtitle CDN is not a page host, but Clash fake-IP commonly
+ * rewrites it too. Only the public caption object paths may use that range. */
+function isBilibiliCaptionUrl(url: URL): boolean {
+  return /(?:^|\.)hdslb\.com$/iu.test(url.hostname) && /\/bfs\/(?:subtitle|ai_subtitle)\//u.test(url.pathname);
+}
 /** Shared by direct downloads and the browser's pinned network gateway. */
 export async function resolveTextbookPublicTarget(raw: string, signal: AbortSignal, resolve = lookup) {
   signal.throwIfAborted(); const url = new URL(textbookPublicUrl(raw));
@@ -65,7 +70,7 @@ export async function resolveTextbookPublicTarget(raw: string, signal: AbortSign
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.localhost')) throw new Error('不读取本机或内网资源');
   const addresses = await abortable(resolve(host, { all: true, verbatim: true }), signal);
   signal.throwIfAborted();
-  const allowProxyFakeIp = VIDEO_PROXY_HOST.test(host);
+  const allowProxyFakeIp = VIDEO_PROXY_HOST.test(host) || isBilibiliCaptionUrl(url);
   if (!addresses.length || addresses.some(item => !isTextbookPublicIp(item.address)
     && !(allowProxyFakeIp && isVideoProxyFakeIp(item.address)))) throw new Error('资源域名指向内网、保留或不安全地址');
   return { url, addresses, pinned: addresses[0] };
@@ -134,7 +139,36 @@ export async function fetchTextbookPublicBody(raw: string, signal?: AbortSignal,
   throw new Error('在线资源跳转次数过多');
 }
 
-/** Small public subtitle adapter. No signing, account cookies, danmaku or speech recognition. */
+/** Small public subtitle adapter. No sign-in cookies, signing bypass or speech
+ * recognition. Bilibili hides the player subtitle list from anonymous callers,
+ * but its public dm/view metadata still exposes the same public tracks; every
+ * AI track is checked against the current aid+cid before it can be used. */
+type BilibiliSubtitleTrack = { lan?: string; lan_doc?: string; subtitle_url?: string; type?: number; ai_type?: number };
+function bilibiliPublicSubtitleUrl(track: BilibiliSubtitleTrack): string | undefined {
+  if (typeof track.subtitle_url !== 'string' || !track.subtitle_url) return undefined;
+  try { return textbookPublicUrl(track.subtitle_url.startsWith('//') ? `https:${track.subtitle_url}` : track.subtitle_url); }
+  catch { return undefined; }
+}
+/** Lower is better. A path that names a different aid+cid is never accepted. */
+function bilibiliSubtitleRank(track: BilibiliSubtitleTrack, url: string, aid: number, cid: number): number | undefined {
+  let path: string; try { path = new URL(url).pathname; } catch { return undefined; }
+  const lan = String(track.lan || '').toLowerCase();
+  const chinese = lan === 'zh' || lan.startsWith('zh-') || /中文/u.test(String(track.lan_doc || ''));
+  const aiPath = path.startsWith('/bfs/ai_subtitle/');
+  if (aiPath) {
+    const prefix = `/bfs/ai_subtitle/prod/${aid}${cid}`;
+    if (path.startsWith(prefix)) {
+      const digest = path.slice(prefix.length);
+      // Original AI tracks embed aid+cid followed by a 32-char digest.
+      return /^[0-9a-f]{32}$/iu.test(digest) ? (chinese ? 1 : 10) : undefined;
+    }
+    // Auto-translated tracks use a digest-only path; the request's oid binds them.
+    if (/^\/bfs\/ai_subtitle\/prod\/[0-9a-f]{32}$/iu.test(path)) return chinese ? 2 : 11;
+    return undefined;
+  }
+  if (path.startsWith('/bfs/subtitle/')) return chinese ? 0 : 9;
+  return chinese ? 5 : 12;
+}
 async function bilibiliCaptionUrls(pageUrl: string, fetchBody: typeof fetchTextbookPublicBody, signal: AbortSignal): Promise<string[]> {
   const page = new URL(pageUrl);
   if (!/(?:^|\.)bilibili\.com$/iu.test(page.hostname)) return [];
@@ -151,17 +185,35 @@ async function bilibiliCaptionUrls(pageUrl: string, fetchBody: typeof fetchTextb
   };
   const view = await json(`https://api.bilibili.com/x/web-interface/view?${key}`);
   if (view.code !== 0 || !view.data) throw new Error('公开字幕接口不可访问，未使用登录态或绕过站点限制');
+  const aid = Number(view.data.aid);
   const requestedPart = Number(page.searchParams.get('p') || '1');
   const part = (Array.isArray(view.data.pages) ? view.data.pages : []).find((item: { page?: number }) => item.page === requestedPart);
-  const cid = part?.cid ?? (requestedPart === 1 ? view.data.cid : undefined);
-  if (!Number.isSafeInteger(cid) || cid <= 0) throw new Error('没有找到当前视频分集的公开字幕信息');
-  const player = await json(`https://api.bilibili.com/x/player/wbi/v2?${key}&cid=${cid}`);
-  if (player.code !== 0 || !player.data) throw new Error('公开字幕接口不可访问，未使用登录态或绕过站点限制');
-  if (player.data.need_login_subtitle) throw new Error('该视频字幕需要登录，未借用浏览器 Cookie；请绑定公开文字稿或本地字幕');
-  return (Array.isArray(player.data.subtitle?.subtitles) ? player.data.subtitle.subtitles : [])
-    .filter((item: { subtitle_url?: unknown }) => typeof item.subtitle_url === 'string')
-    .sort((a: { lan?: string }, b: { lan?: string }) => Number(/^zh/iu.test(b.lan || '')) - Number(/^zh/iu.test(a.lan || '')))
-    .slice(0, 3).map((item: { subtitle_url: string }) => item.subtitle_url);
+  const cid = Number(part?.cid ?? (requestedPart === 1 ? view.data.cid : undefined));
+  if (!Number.isSafeInteger(aid) || aid <= 0 || !Number.isSafeInteger(cid) || cid <= 0) throw new Error('没有找到当前视频分集的公开字幕信息');
+  const tracks: BilibiliSubtitleTrack[] = [];
+  try {
+    const dm = await json(`https://api.bilibili.com/x/v2/dm/view?aid=${aid}&oid=${cid}&type=1`);
+    if (dm.code === 0 && dm.data) tracks.push(...(Array.isArray(dm.data.subtitle?.subtitles) ? dm.data.subtitle.subtitles : []));
+  } catch (error) { signal.throwIfAborted(); }
+  let loginRequired = false;
+  if (!tracks.some(track => bilibiliPublicSubtitleUrl(track))) {
+    const player = await json(`https://api.bilibili.com/x/player/wbi/v2?${key}&cid=${cid}`);
+    if (player.code === 0 && player.data) {
+      if (player.data.need_login_subtitle) loginRequired = true;
+      else tracks.push(...(Array.isArray(player.data.subtitle?.subtitles) ? player.data.subtitle.subtitles : []));
+    }
+  }
+  const urls = tracks.map(track => {
+    const url = bilibiliPublicSubtitleUrl(track);
+    const rank = url ? bilibiliSubtitleRank(track, url, aid, cid) : undefined;
+    return url && rank !== undefined ? { url, rank } : undefined;
+  }).filter((item): item is { url: string; rank: number } => Boolean(item))
+    .sort((left, right) => left.rank - right.rank || left.url.localeCompare(right.url))
+    .map(item => item.url);
+  const hadUsableUrl = tracks.some(track => Boolean(bilibiliPublicSubtitleUrl(track)));
+  if (!urls.length && loginRequired) throw new Error('该视频没有可匿名读取的公开字幕（B 站字幕需要登录，未使用登录 Cookie）；请绑定公开文字稿或本地字幕');
+  if (!urls.length && hadUsableUrl) throw new Error('公开字幕与当前视频不匹配，未作为教材证据；请绑定公开文字稿或本地字幕');
+  return [...new Set(urls)].slice(0, 3);
 }
 async function readVideoTranscript(pageUrl: string, html: string, tracks: string[], fetchBody: typeof fetchTextbookPublicBody,
   signal: AbortSignal): Promise<{ text: string; transcriptUrl: string }> {

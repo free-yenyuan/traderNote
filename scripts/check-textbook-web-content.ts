@@ -43,9 +43,12 @@ const fakeVideoDns = async () => [{ address: '198.18.0.12', family: 4 }];
 const proxyResolved = await resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal, fakeVideoDns as any);
 assert.equal(proxyResolved.pinned.address, '198.18.0.12');
 await assert.rejects(resolveTextbookPublicTarget('https://example.org/video', new AbortController().signal, fakeVideoDns as any), /内网|保留/u);
+const captionResolved = await resolveTextbookPublicTarget('https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/123', new AbortController().signal, fakeVideoDns as any);
+assert.equal(captionResolved.pinned.address, '198.18.0.12');
+await assert.rejects(resolveTextbookPublicTarget('https://i0.hdslb.com/other', new AbortController().signal, fakeVideoDns as any), /内网|保留/u);
 await assert.rejects(resolveTextbookPublicTarget('https://www.youtube.com/watch?v=abc', new AbortController().signal,
   (async () => [{ address: '10.0.0.1', family: 4 }]) as any), /内网|保留/u);
-pass('代理 fake-IP 仅对已知视频站点放行，其他域名和真实内网仍拒绝');
+pass('代理 fake-IP 仅对已知视频站点及 B 站公开字幕路径放行，其他域名和真实内网仍拒绝');
 pass('生产下载器真实流式解压 gzip/deflate/br，仍不传 Cookie/Authorization');
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from('corrupt'), 'gzip').deps), /压缩正文损坏/u);
 await assert.rejects(fetchTextbookPublicBody(resource.url, undefined, wire(Buffer.from(html), 'gzip, br').deps), /压缩格式/u);
@@ -170,23 +173,53 @@ pass('YouTube 公开 captionTracks 只取本页公开字幕并统一 JSON3；非
 
 const bili = { ...resource, url: 'https://www.bilibili.com/video/BV1234567890/?p=2', resourceType: 'video' };
 const biliCalls: string[] = [];
+const biliAiUrl = `https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/12345688${'a'.repeat(32)}?auth_key=1-2-3`;
 const biliResult = await readTextbookBoundBody(bili, undefined, async url => {
   biliCalls.push(url);
-  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { cid: 99, pages: [{ page: 1, cid: 99 }, { page: 2, cid: 88 }] } }), 'application/json');
-  if (url.includes('/x/player/wbi/v2')) { assert.ok(url.includes('cid=88')); return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [{ lan: 'zh-CN', subtitle_url: 'https://example.org/caption.json' }] } } }), 'application/json'); }
-  if (url.endsWith('caption.json')) return body(url, JSON.stringify({ body: [{ from: 0, to: 9, content: text }] }), 'application/json');
+  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { aid: 123456, cid: 99, pages: [{ page: 1, cid: 99 }, { page: 2, cid: 88 }] } }), 'application/json');
+  if (url.includes('/x/v2/dm/view')) {
+    assert.ok(url.includes('aid=123456') && url.includes('oid=88'));
+    return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [{ lan: 'ai-zh', ai_type: 0, subtitle_url: biliAiUrl }] } } }), 'application/json');
+  }
+  if (url.includes('/x/player/wbi/v2')) throw new Error('匿名字幕已取得时不应请求播放器接口');
+  if (url === biliAiUrl) return body(url, JSON.stringify({ body: [{ from: 0, to: 9, content: text }] }), 'application/json');
   return body(url, '<html><body>视频简介</body></html>');
 });
-assert.equal(biliResult.text, text); assert.equal(biliCalls.length, 4); assert.equal(biliResult.transcriptUrl, 'https://example.org/caption.json');
+assert.equal(biliResult.text, text); assert.equal(biliCalls.length, 4); assert.equal(biliResult.transcriptUrl, biliAiUrl);
+const biliManualUrl = `https://i0.hdslb.com/bfs/subtitle/${'c'.repeat(40)}.json`;
+let manualFetches = 0;
+const biliManual = await readTextbookBoundBody(bili, undefined, async url => {
+  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { aid: 123456, cid: 99, pages: [{ page: 1, cid: 99 }, { page: 2, cid: 88 }] } }), 'application/json');
+  if (url.includes('/x/v2/dm/view')) return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [
+    { lan: 'ai-zh', ai_type: 0, subtitle_url: biliAiUrl },
+    { lan: 'zh-Hans', type: 0, subtitle_url: biliManualUrl },
+  ] } } }), 'application/json');
+  if (url === biliManualUrl) { manualFetches++; return body(url, JSON.stringify({ body: [{ from: 0, to: 9, content: text }] }), 'application/json'); }
+  if (url === biliAiUrl) throw new Error('应优先人工字幕');
+  return body(url, '<html><body>视频简介</body></html>');
+});
+assert.equal(biliManual.text, text); assert.equal(manualFetches, 1);
+let foreignFetches = 0;
+await assert.rejects(readTextbookBoundBody(bili, undefined, async url => {
+  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { aid: 123456, cid: 99, pages: [{ page: 1, cid: 99 }, { page: 2, cid: 88 }] } }), 'application/json');
+  if (url.includes('/x/v2/dm/view')) return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [
+    { lan: 'ai-zh', ai_type: 0, subtitle_url: `https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/999999${'b'.repeat(32)}?auth_key=1-2-3` },
+  ] } } }), 'application/json');
+  if (url.includes('/x/player/wbi/v2')) return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [] } } }), 'application/json');
+  if (url.includes('999999')) foreignFetches++;
+  return body(url, '<html><body>视频简介</body></html>');
+}), /视频未取得公开字幕|公开字幕/u);
+assert.equal(foreignFetches, 0);
 let restrictedCaptions = 0;
 await assert.rejects(readTextbookBoundBody(bili, undefined, async url => {
-  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { pages: [{ page: 2, cid: 88 }] } }), 'application/json');
+  if (url.includes('/x/web-interface/view')) return body(url, JSON.stringify({ code: 0, data: { aid: 123456, cid: 99, pages: [{ page: 1, cid: 99 }, { page: 2, cid: 88 }] } }), 'application/json');
+  if (url.includes('/x/v2/dm/view')) return body(url, JSON.stringify({ code: 0, data: { subtitle: { subtitles: [] } } }), 'application/json');
   if (url.includes('/x/player/wbi/v2')) return body(url, JSON.stringify({ code: 0, data: { need_login_subtitle: true, subtitle: { subtitles: [{ subtitle_url: 'https://example.org/secret.json' }] } } }), 'application/json');
   if (url.endsWith('secret.json')) restrictedCaptions++;
   return body(url, '<html><body>视频简介</body></html>');
 }), /需要登录/u);
 assert.equal(restrictedCaptions, 0);
-pass('Bilibili 匿名接口按当前分集读取真正定时字幕；需要登录则停止，绝不请求受限字幕');
+pass('Bilibili 匿名 dm/view 按当前分集读取公开 AI/人工字幕；不同 aid+cid 的字幕拒收，播放器登录门控仍不绕过');
 
 const pdf = new jsPDF(); pdf.text('Public lesson body is actual text, not a preview description. '.repeat(5), 10, 10);
 const magicPdf = await readTextbookBoundBody({ ...resource, url: 'https://example.org/downloadArticleFile.do?id=1' }, undefined,
