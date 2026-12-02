@@ -360,6 +360,7 @@ let mainWindow: BrowserWindow | null = null;
 type UpdaterStatus = { state: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'error'; version?: string; percent?: number; message?: string };
 /** Retained so a renderer opened after the startup check can still see it. */
 let updaterStatus: UpdaterStatus = { state: 'idle' };
+let updaterDownloading = false;
 let mermaidProcess: ReturnType<typeof createMermaidProcessHost> | undefined;
 let disposeInteractiveFigure: (() => void) | undefined;
 let argumentWindow: BrowserWindow | null = null;
@@ -3032,16 +3033,23 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('updater:download', async (): Promise<{ ok: boolean; message: string }> => {
+    if (!app.isPackaged) return { ok: false, message: '请在桌面版中下载更新' };
+    if (updaterDownloading) return { ok: false, message: '更新正在下载，请稍候' };
+    if (!['available', 'error'].includes(updaterStatus.state)) return { ok: false, message: '当前没有可下载的更新，请先检查更新' };
+    updaterDownloading = true;
     try {
       await autoUpdater.downloadUpdate();
-      return { ok: true, message: '更新已开始下载' };
+      return { ok: true, message: '更新已下载完成' };
     } catch (e) {
       return { ok: false, message: (e as Error)?.message || '下载更新失败' };
+    } finally {
+      updaterDownloading = false;
     }
   });
 
   ipcMain.handle('updater:quit-and-install', () => {
-    // Silent update: no NSIS installer UI. apply immediately on restart.
+    if (!app.isPackaged || updaterStatus.state !== 'downloaded' || updaterDownloading) return;
+    // Silent update after the user explicitly chose install: no NSIS UI.
     autoUpdater.quitAndInstall(true, true);
   });
 }
@@ -3304,8 +3312,8 @@ function createWindow(): void {
 
 /** 注册 autoUpdater 事件 → 推送渲染进程（设置面板「软件更新」卡片订阅） */
 function registerUpdaterEvents(): void {
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.allowPrerelease = false;
   const send = (payload: UpdaterStatus) => {
     updaterStatus = payload;
@@ -3318,9 +3326,10 @@ function registerUpdaterEvents(): void {
   autoUpdater.on('update-not-available', (info: any) => send({ state: 'up-to-date', version: info?.version }));
   autoUpdater.on('download-progress', (p: any) => send({ state: 'downloading', percent: p?.percent ?? 0 }));
   autoUpdater.on('update-downloaded', (info: any) => send({ state: 'downloaded', version: info?.version }));
-  autoUpdater.on('error', (err: any) => send({ state: 'error', message: err?.message }));
-  // Check once per app launch. autoDownload then prepares the silent update;
-  // autoInstallOnAppQuit applies it on the next normal restart.
+  autoUpdater.on('error', (err: any) => send({ state: 'error', message: err?.message, version: updaterStatus.version }));
+  // Check once per app launch, but never download without the user pressing
+  // download. A downloaded update is also not applied on quit; only the
+  // explicit install action may restart and update.
   if (app.isPackaged) {
     setTimeout(() => {
       void autoUpdater.checkForUpdates().catch(error => {

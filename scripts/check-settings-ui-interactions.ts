@@ -565,16 +565,17 @@ check = deferred(); const retryCheck = button(settingsPage.tree, '检查更新')
 check.resolve({ ok: true, message: '合成检查完成' }); await retryCheck; settingsPage.render();
 assert.equal(button(settingsPage.tree, '检查更新').props.disabled, false, 'a successful check can settle even without an IPC status push');
 updaterPush({ state: 'available', version: 'synthetic-next' }); settingsPage.render();
+assert.ok(textContent(settingsPage.tree).includes('不会自动下载更新'));
 const downloadButton = button(settingsPage.tree, '下载更新');
 const pendingDownload = downloadButton.props.onClick(); downloadButton.props.onClick(); assert.equal(downloadCalls, 1);
 download.reject(new Error('合成下载失败')); await pendingDownload; settingsPage.render();
 assert.ok(textContent(settingsPage.tree).includes('合成下载失败'));
-updaterPush({ state: 'downloaded' }); settingsPage.render();
-installFailure = true; await button(settingsPage.tree, '重启安装').props.onClick(); settingsPage.render();
+updaterPush({ state: 'downloaded', version: 'synthetic-next' }); settingsPage.render();
+installFailure = true; await button(settingsPage.tree, '重启并更新').props.onClick(); settingsPage.render();
 assert.ok(textContent(settingsPage.tree).includes('合成重启失败'));
-assert.equal(button(settingsPage.tree, '重启安装').props.disabled, false, 'installation failure keeps the downloaded update available for retry');
+assert.equal(button(settingsPage.tree, '重启并更新').props.disabled, false, 'installation failure keeps the downloaded update available for retry');
 installFailure = false;
-const installButton = button(settingsPage.tree, '重启安装');
+const installButton = button(settingsPage.tree, '重启并更新');
 await installButton.props.onClick(); await installButton.props.onClick(); assert.equal(installCalls, 2);
 
 const nextLlm = { ...initialLlm, providers: [{ ...model, selectedModel: '保留输入' }] };
