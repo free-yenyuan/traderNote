@@ -10,7 +10,10 @@ import path from 'node:path';
  * captures one frame. This is intentionally a small, bounded implementation:
  * no playlist, live stream, cipher-only format, or arbitrary URL is accepted. */
 
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 export type YoutubeFrameQuality = '1080p' | 'highest';
+
 export interface YoutubeFrameInput { sourceUrl: string; timeSeconds: number; quality?: YoutubeFrameQuality }
 export interface YoutubeFrameResult { dataUrl: string; width: number; height: number; quality: string; timeSeconds: number }
 
@@ -22,6 +25,9 @@ const MAX_SEGMENT_BYTES = 16 * 1024 * 1024;
 const ANDROID_VERSION = '20.10.38';
 const ANDROID_UA = `com.google.android.youtube/${ANDROID_VERSION} (Linux; U; Android 14)`;
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+/** Videos whose direct CDN segments were rejected; the public player is
+ * preferred for later frames in the same app session. */
+const watchOnlyVideos = new Set<string>();
 
 type PlayerFormat = {
   itag?: number; mimeType?: string; width?: number; height?: number; fps?: number; bitrate?: number;
@@ -236,6 +242,131 @@ async function captureFrame(media: Buffer, targetSeconds: number, width: number,
   }
 }
 
+async function withTimeout<T>(promise: Promise<T>, milliseconds: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([promise, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), milliseconds);
+    })]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** The adaptive CDN occasionally rejects the segment range even though the
+ * player loads the very same video. In that case the public watch page is the
+ * source of truth: let YouTube pick a working stream, seek to the cited time,
+ * and read the decoded frame from the page's own video element. The window is
+ * hidden, muted, sandboxed and destroyed immediately after one frame. */
+async function captureWatchFrame(videoId: string, seconds: number, quality: YoutubeFrameQuality): Promise<{ imageBytes: Buffer; width: number; height: number; quality: string }> {
+  const frameSession = session.fromPartition('youtube-frame-watch', { cache: true });
+  const window = new BrowserWindow({
+    width: 1600, height: 900, useContentSize: true, show: false, focusable: false, skipTaskbar: true, backgroundColor: '#000000',
+    webPreferences: { session: frameSession, sandbox: true, contextIsolation: true, nodeIntegration: false,
+      backgroundThrottling: false, webSecurity: true, images: true, autoplayPolicy: 'no-user-gesture-required' },
+  });
+  try {
+    window.webContents.setAudioMuted(true);
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    await withTimeout(window.loadURL(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&t=${Math.floor(seconds)}&autoplay=1&mute=1`,
+      { userAgent: BROWSER_UA }), 30_000, '视频页面加载超时');
+    const result = await withTimeout(window.webContents.executeJavaScript(`(async () => {
+      try {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const targetQuality = ${JSON.stringify(quality === 'highest' ? 'highres' : 'hd1080')};
+        const requestedTime = ${JSON.stringify(seconds)};
+        const player = document.querySelector('#movie_player');
+        let video = null;
+        for (let i = 0; i < 160; i++) {
+          video = document.querySelector('video');
+          if (video && video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) break;
+          await wait(250);
+        }
+        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return { ok: false, error: '未找到视频画面' };
+        let contentDuration = video.duration;
+        try {
+          const reported = player && player.getDuration ? Number(player.getDuration()) : 0;
+          if (Number.isFinite(reported) && reported > 0) contentDuration = reported;
+        } catch { /* use the element duration */ }
+        let desired = targetQuality;
+        try {
+          const available = player && player.getAvailableQualityLevels ? player.getAvailableQualityLevels() : [];
+          const rank = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'highres'];
+          const ranked = available.filter(item => rank.includes(item));
+          if (${JSON.stringify(quality)} === 'highest' && ranked.length) {
+            desired = ranked.reduce((best, item) => rank.indexOf(item) > rank.indexOf(best) ? item : best, ranked[0]);
+          }
+        } catch { /* keep the default request */ }
+        try { if (player && player.setPlaybackQualityRange) player.setPlaybackQualityRange(desired); } catch { /* quality stays adaptive */ }
+        try { video.muted = true; await video.play().catch(() => {}); } catch { /* a paused frame is still valid */ }
+        const isAdvertisement = () => contentDuration > 90 && Number.isFinite(video.duration) && video.duration > 0 && video.duration < contentDuration * 0.6;
+        const target = () => Math.max(0, Math.min(requestedTime, Math.max(0, contentDuration - 0.1)));
+        for (let i = 0; i < 160; i++) {
+          if (!isAdvertisement() && video.readyState >= 2 && Math.abs(video.currentTime - target()) < 40) break;
+          if (!isAdvertisement() && Math.abs(video.currentTime - target()) > 25) { try { video.currentTime = target(); } catch { /* retry below */ } }
+          await wait(250);
+        }
+        const seekTarget = target();
+        try {
+          if (Math.abs(video.currentTime - seekTarget) > 0.5) video.currentTime = seekTarget;
+          await new Promise(resolve => {
+            const done = () => { clearTimeout(timer); video.removeEventListener('seeked', done); resolve(); };
+            const timer = setTimeout(done, 6000);
+            video.addEventListener('seeked', done, { once: true });
+          });
+          await Promise.race([
+            new Promise(resolve => { if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => resolve()); else setTimeout(resolve, 500); }),
+            wait(2000),
+          ]);
+          await wait(400);
+        } catch { /* use the last decoded frame */ }
+        if (!video.videoWidth || !video.videoHeight) return { ok: false, error: '视频画面尺寸无效' };
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if (!context) return { ok: false, error: '无法读取视频画面' };
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        let brightness = 1;
+        try {
+          const probe = document.createElement('canvas'); probe.width = 32; probe.height = 18;
+          const probeContext = probe.getContext('2d');
+          if (probeContext) {
+            probeContext.drawImage(canvas, 0, 0, 32, 18);
+            const data = probeContext.getImageData(0, 0, 32, 18).data;
+            let bright = 0;
+            for (let i = 0; i + 3 < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 24) bright++;
+            brightness = bright / 576;
+          }
+        } catch { /* the decoded frame is still usable */ }
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        let playedQuality = '';
+        try { playedQuality = player && player.getPlaybackQuality ? String(player.getPlaybackQuality()) : ''; } catch { /* optional */ }
+        return { ok: true, dataUrl, width: canvas.width, height: canvas.height, quality: playedQuality,
+          currentTime: video.currentTime, duration: video.duration, brightness };
+      } catch (error) { return { ok: false, error: String(error && error.message || error) }; }
+    })()`), 90_000, '视频画面读取超时') as { ok?: boolean; error?: string; dataUrl?: string; width?: number; height?: number; quality?: string; currentTime?: number; duration?: number; brightness?: number };
+    if (!result.ok || !result.dataUrl || !/^data:image\/jpeg;base64,/u.test(result.dataUrl)) throw new Error(result.error || '视频画面读取失败');
+    if ((result.brightness ?? 1) < 0.005) throw new Error('视频画面尚未就绪');
+    let imageBytes: Buffer = Buffer.from(result.dataUrl.slice(result.dataUrl.indexOf(',') + 1), 'base64');
+    if (!imageBytes.length) throw new Error('视频截图为空');
+    let width = Math.max(0, Math.round(result.width || 0));
+    let height = Math.max(0, Math.round(result.height || 0));
+    if (imageBytes.length > MAX_FRAME_BYTES) {
+      const image = nativeImage.createFromBuffer(imageBytes);
+      if (image.isEmpty()) throw new Error('视频截图无效');
+      const size = image.getSize(); width = size.width; height = size.height;
+      for (const jpegQuality of [85, 75, 65]) {
+        imageBytes = image.toJPEG(jpegQuality);
+        if (imageBytes.length <= MAX_FRAME_BYTES) break;
+      }
+    }
+    if (!imageBytes.length || imageBytes.length > MAX_FRAME_BYTES) throw new Error('视频截图超过安全大小上限');
+    return { imageBytes, width, height, quality: result.quality || `${height}p` };
+  } finally {
+    if (!window.isDestroyed()) window.destroy();
+  }
+}
+
 function cacheKey(videoId: string, seconds: number, quality: string): string {
   return createHash('sha256').update(`${videoId}|${seconds.toFixed(3)}|${quality}`).digest('hex');
 }
@@ -314,25 +445,43 @@ export async function readYoutubeFrame(input: YoutubeFrameInput): Promise<Youtub
       quality: `${captured.height}p`, timeSeconds: seconds };
   };
   let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const data = await fetchPlayer(videoId, attempt === 0 ? 'ANDROID' : 'IOS');
-      const formats = chooseFormats(data, quality);
-      if (!formats.length) throw new Error('该视频暂不提供高清画面');
-      for (const format of formats) {
-        try {
-          return await renderWithFormat(format);
-        } catch (error) {
-          lastError = error;
-          // A 1080p CDN URL can be rejected while another 1080p codec or a
-          // lower rendition still works; try the remaining bounded formats.
+  if (!watchOnlyVideos.has(videoId)) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const data = await fetchPlayer(videoId, attempt === 0 ? 'ANDROID' : 'IOS');
+        const formats = chooseFormats(data, quality);
+        if (!formats.length) throw new Error('该视频暂不提供高清画面');
+        for (const format of formats) {
+          try {
+            return await renderWithFormat(format);
+          } catch (error) {
+            lastError = error;
+            // A 1080p CDN URL can be rejected while another 1080p codec or a
+            // lower rendition still works; try the remaining bounded formats.
+          }
         }
+      } catch (error) {
+        lastError = error;
       }
-    } catch (error) {
-      lastError = error;
+      // Attempt 1 uses the iOS player response, which often has independent
+      // signed CDN URLs when the Android stream is rejected.
     }
-    // Attempt 1 uses the iOS player response, which often has independent
-    // signed CDN URLs when the Android stream is rejected.
   }
-  throw lastError instanceof Error ? lastError : new Error('视频画面读取失败');
+  // Some videos reject every direct segment request (HTTP 403) while the
+  // public player still decodes them. Use the player's frame as a fallback.
+  try {
+    const captured = await captureWatchFrame(videoId, seconds, quality);
+    watchOnlyVideos.add(videoId);
+    const imageBytes = captured.imageBytes;
+    await fs.writeFile(file, imageBytes).catch(() => {});
+    await pruneCache(directory);
+    return { dataUrl: `data:image/jpeg;base64,${imageBytes.toString('base64')}`, width: captured.width, height: captured.height,
+      quality: `${captured.height}p`, timeSeconds: seconds };
+  } catch (watchError) {
+    if (!(watchError instanceof Error)) throw lastError instanceof Error ? lastError : new Error('视频画面读取失败');
+    // A definitive playability error from the API is more useful than a
+    // generic "no frame" message from the page.
+    if (lastError instanceof Error && /暂不可播放|不存在|私享|会员/u.test(lastError.message)) throw lastError;
+    throw watchError;
+  }
 }
