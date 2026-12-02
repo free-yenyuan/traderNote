@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { isLocalRasterDataUrl } from '../services/textbook/localImages';
 
 /** High-resolution YouTube stills without cookies or a bundled downloader.
  * The public InnerTube response exposes direct adaptive streams with init and
@@ -378,7 +379,12 @@ async function readCached(file: string): Promise<{ dataUrl: string; width: numbe
     const image = nativeImage.createFromPath(file);
     const size = image.getSize();
     if (!size.width || !size.height || image.isEmpty()) return undefined;
-    return { dataUrl: `data:image/jpeg;base64,${(await fs.readFile(file)).toString('base64')}`, width: size.width, height: size.height };
+    const dataUrl = `data:image/jpeg;base64,${(await fs.readFile(file)).toString('base64')}`;
+    // Older builds could cache an oversized still (for example a 4K frame)
+    // under the same key. The reader enforces the textbook raster bounds, so
+    // hand back only a frame that the reader can actually display.
+    if (!isLocalRasterDataUrl(dataUrl)) return undefined;
+    return { dataUrl, width: size.width, height: size.height };
   } catch { return undefined; }
 }
 
