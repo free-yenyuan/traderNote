@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage } from 'electron';
+import { app, BrowserWindow, nativeImage, net, session } from 'electron';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import http from 'node:http';
@@ -43,11 +43,13 @@ export function youtubeVideoId(raw: string): string | undefined {
   return candidate && /^[A-Za-z0-9_-]{11}$/u.test(candidate) ? candidate : undefined;
 }
 
-async function fetchPlayer(videoId: string): Promise<PlayerData> {
+async function fetchPlayer(videoId: string, client: 'ANDROID' | 'IOS' = 'ANDROID'): Promise<PlayerData> {
+  const clientVersion = client === 'IOS' ? '20.10.4' : ANDROID_VERSION;
+  const userAgent = client === 'IOS' ? 'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_0 like Mac OS X;)' : ANDROID_UA;
   const response = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'User-Agent': ANDROID_UA, Accept: 'application/json' },
-    body: JSON.stringify({ context: { client: { clientName: 'ANDROID', clientVersion: ANDROID_VERSION } }, videoId }),
+    headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent, Accept: 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: client, clientVersion } }, videoId }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`高清画面接口返回 HTTP ${response.status}`);
@@ -64,19 +66,21 @@ function validFormat(format: PlayerFormat): boolean {
     && Number(format.indexRange.start) >= 0 && Number(format.indexRange.end) > Number(format.indexRange.start));
 }
 
-function chooseFormat(data: PlayerData, quality: YoutubeFrameQuality): PlayerFormat | undefined {
+function chooseFormats(data: PlayerData, quality: YoutubeFrameQuality): PlayerFormat[] {
   const formats = (data.streamingData?.adaptiveFormats || []).filter(validFormat);
-  if (!formats.length) return undefined;
+  if (!formats.length) return [];
+  const ranked = formats.sort((left, right) => (right.height || 0) - (left.height || 0)
+    || Number(isMp4(right)) - Number(isMp4(left)) || (right.bitrate || 0) - (left.bitrate || 0));
+  const result: PlayerFormat[] = [];
+  const add = (format: PlayerFormat | undefined) => { if (format && !result.includes(format)) result.push(format); };
   if (quality === '1080p') {
-    const exact = formats.find(format => isAvc(format) && format.height === 1080)
-      || formats.find(format => isMp4(format) && format.height === 1080);
-    if (exact) return exact;
-    // Native uploads below 1080p keep their highest available resolution.
-    return formats.sort((left, right) => (right.height || 0) - (left.height || 0)
-      || Number(isMp4(right)) - Number(isMp4(left)) || (right.bitrate || 0) - (left.bitrate || 0))[0];
+    add(formats.find(format => isAvc(format) && format.height === 1080));
+    add(formats.find(format => isMp4(format) && format.height === 1080));
+    add(formats.find(format => isAvc(format) && (format.height || 0) < 1080));
+    add(formats.find(format => isMp4(format) && (format.height || 0) < 1080));
   }
-  return formats.sort((left, right) => (right.height || 0) - (left.height || 0)
-    || Number(isMp4(right)) - Number(isMp4(left)) || (right.bitrate || 0) - (left.bitrate || 0))[0];
+  for (const format of ranked) add(format);
+  return result.slice(0, 5);
 }
 
 type Sidx = { timescale: number; earliest: number; firstOffset: number; refs: Array<{ size: number; duration: number }> };
@@ -117,14 +121,36 @@ function parseSidx(buffer: Buffer): Sidx {
 
 async function fetchRange(url: string, start: number, end: number, expected: number): Promise<Buffer> {
   if (end < start || end - start + 1 > expected) throw new Error('高清画面请求范围无效');
-  const response = await fetch(url, {
-    headers: { 'User-Agent': ANDROID_UA, Range: `bytes=${start}-${end}` },
-    redirect: 'follow', signal: AbortSignal.timeout(30_000),
+  return new Promise<Buffer>((resolve, reject) => {
+    let settled = false;
+    const finish = (error?: Error, value?: Buffer) => {
+      if (settled) return; settled = true; clearTimeout(timer);
+      if (error) reject(error); else resolve(value!);
+    };
+    const mediaSession = session.fromPartition('youtube-frame-media', { cache: false });
+    const request = net.request({
+      method: 'GET', url, redirect: 'follow', session: mediaSession,
+      headers: { 'User-Agent': ANDROID_UA, Range: `bytes=${start}-${end}` },
+    });
+    const timer = setTimeout(() => { try { request.abort(); } catch { /* already finished */ } finish(new Error('高清画面分片超时')); }, 30_000);
+    request.on('response', response => {
+      const status = response.statusCode;
+      if (status !== 206 && status !== 200) {
+        try { request.abort(); } catch { /* already finished */ }
+        finish(new Error(`高清画面分片返回 HTTP ${status}`)); return;
+      }
+      const chunks: Buffer[] = []; let length = 0;
+      response.on('data', (chunk: Buffer) => {
+        length += chunk.length;
+        if (length > expected) { try { request.abort(); } catch { /* already closed */ } finish(new Error('高清画面分片超过安全上限')); return; }
+        chunks.push(Buffer.from(chunk));
+      });
+      response.on('end', () => finish(undefined, Buffer.concat(chunks)));
+      response.on('error', error => finish(error instanceof Error ? error : new Error('高清画面分片传输失败')));
+    });
+    request.on('error', error => finish(error instanceof Error ? error : new Error('高清画面分片请求失败')));
+    request.end();
   });
-  if (response.status !== 206 && response.status !== 200) throw new Error(`高清画面分片返回 HTTP ${response.status}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  if (!buffer.length || buffer.length > expected) throw new Error('高清画面分片大小异常');
-  return buffer;
 }
 
 function localVideoServer(media: Buffer): Promise<{ server: http.Server; url: string; close: () => Promise<void> }> {
@@ -290,18 +316,23 @@ export async function readYoutubeFrame(input: YoutubeFrameInput): Promise<Youtub
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const data = await fetchPlayer(videoId);
-      const format = chooseFormat(data, quality);
-      if (!format) throw new Error('该视频暂不提供高清画面');
-      return await renderWithFormat(format);
+      const data = await fetchPlayer(videoId, attempt === 0 ? 'ANDROID' : 'IOS');
+      const formats = chooseFormats(data, quality);
+      if (!formats.length) throw new Error('该视频暂不提供高清画面');
+      for (const format of formats) {
+        try {
+          return await renderWithFormat(format);
+        } catch (error) {
+          lastError = error;
+          // A 1080p CDN URL can be rejected while another 1080p codec or a
+          // lower rendition still works; try the remaining bounded formats.
+        }
+      }
     } catch (error) {
       lastError = error;
-      const message = error instanceof Error ? error.message : '';
-      // Signed segment URLs occasionally return 401/403/410. Fetch a fresh
-      // player response once before surfacing the failure.
-      if (attempt === 0 && /HTTP (?:401|403|410)\b/u.test(message)) continue;
-      throw error;
     }
+    // Attempt 1 uses the iOS player response, which often has independent
+    // signed CDN URLs when the Android stream is rejected.
   }
   throw lastError instanceof Error ? lastError : new Error('视频画面读取失败');
 }
