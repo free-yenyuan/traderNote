@@ -16,6 +16,7 @@ export interface YoutubeFrameResult { dataUrl: string; width: number; height: nu
 
 const CACHE_DIR = () => path.join(app.getPath('userData'), 'video-frames');
 const CACHE_MAX_BYTES = 200 * 1024 * 1024;
+const MAX_FRAME_BYTES = 1024 * 1024;
 const MAX_PAGE_BYTES = 8 * 1024 * 1024;
 const MAX_SEGMENT_BYTES = 16 * 1024 * 1024;
 const ANDROID_VERSION = '20.10.38';
@@ -199,8 +200,9 @@ async function captureFrame(media: Buffer, targetSeconds: number, width: number,
     if (!size.width || !size.height || image.isEmpty()) throw new Error('视频截图为空');
     // NativeImage may reference GPU resources owned by the hidden window. Encode
     // before the finally block destroys it; encoding afterwards can crash.
-    const jpeg = image.toJPEG(95);
-    if (!jpeg.length || jpeg.length > 12 * 1024 * 1024) throw new Error('视频截图大小异常');
+    let jpeg = image.toJPEG(92);
+    for (const quality of [85, 75, 65]) if (jpeg.length > MAX_FRAME_BYTES) jpeg = image.toJPEG(quality);
+    if (!jpeg.length || jpeg.length > MAX_FRAME_BYTES) throw new Error('视频截图超过安全大小上限');
     return { imageBytes: jpeg, width: size.width, height: size.height };
   } finally {
     if (window && !window.isDestroyed()) window.destroy();
@@ -215,7 +217,7 @@ function cacheKey(videoId: string, seconds: number, quality: string): string {
 async function readCached(file: string): Promise<{ dataUrl: string; width: number; height: number } | undefined> {
   try {
     const stat = await fs.stat(file);
-    if (!stat.isFile() || !stat.size || stat.size > 12 * 1024 * 1024) return undefined;
+    if (!stat.isFile() || !stat.size || stat.size > MAX_FRAME_BYTES) return undefined;
     const image = nativeImage.createFromPath(file);
     const size = image.getSize();
     if (!size.width || !size.height || image.isEmpty()) return undefined;
@@ -249,40 +251,57 @@ export async function readYoutubeFrame(input: YoutubeFrameInput): Promise<Youtub
   await fs.mkdir(directory, { recursive: true }).catch(() => {});
   const cached = await readCached(file);
   if (cached) return { ...cached, quality: `${cached.height}p`, timeSeconds: seconds };
-  const data = await fetchPlayer(videoId);
-  const format = chooseFormat(data, quality);
-  if (!format?.url || !format.initRange || !format.indexRange) throw new Error('该视频暂不提供高清画面');
-  const initStart = Number(format.initRange.start), initEnd = Number(format.initRange.end);
-  const indexStart = Number(format.indexRange.start), indexEnd = Number(format.indexRange.end);
-  const [init, index] = await Promise.all([
-    fetchRange(format.url, initStart, initEnd, MAX_PAGE_BYTES),
-    fetchRange(format.url, indexStart, indexEnd, MAX_PAGE_BYTES),
-  ]);
-  const sidx = parseSidx(index);
-  let segmentStart = sidx.earliest / sidx.timescale;
-  let offset = indexEnd + 1 + sidx.firstOffset;
-  let chosen: { start: number; end: number; offset: number; size: number } | undefined;
-  for (const ref of sidx.refs) {
-    const duration = ref.duration / sidx.timescale;
-    const end = segmentStart + duration;
-    if (seconds >= segmentStart && seconds < end) { chosen = { start: segmentStart, end, offset, size: ref.size }; break; }
-    segmentStart = end; offset += ref.size;
+  const renderWithFormat = async (format: PlayerFormat): Promise<YoutubeFrameResult> => {
+    if (!format.url || !format.initRange || !format.indexRange) throw new Error('该视频暂不提供高清画面');
+    const initStart = Number(format.initRange.start), initEnd = Number(format.initRange.end);
+    const indexStart = Number(format.indexRange.start), indexEnd = Number(format.indexRange.end);
+    const [init, index] = await Promise.all([
+      fetchRange(format.url, initStart, initEnd, MAX_PAGE_BYTES),
+      fetchRange(format.url, indexStart, indexEnd, MAX_PAGE_BYTES),
+    ]);
+    const sidx = parseSidx(index);
+    let segmentStart = sidx.earliest / sidx.timescale;
+    let offset = indexEnd + 1 + sidx.firstOffset;
+    let chosen: { start: number; end: number; offset: number; size: number } | undefined;
+    for (const ref of sidx.refs) {
+      const duration = ref.duration / sidx.timescale;
+      const end = segmentStart + duration;
+      if (seconds >= segmentStart && seconds < end) { chosen = { start: segmentStart, end, offset, size: ref.size }; break; }
+      segmentStart = end; offset += ref.size;
+    }
+    if (!chosen) {
+      const last = sidx.refs.at(-1)!;
+      segmentStart -= last.duration / sidx.timescale;
+      offset -= last.size;
+      chosen = { start: segmentStart, end: segmentStart + last.duration / sidx.timescale, offset, size: last.size };
+    }
+    const segment = await fetchRange(format.url, chosen.offset, chosen.offset + chosen.size - 1, MAX_SEGMENT_BYTES);
+    const media = Buffer.concat([init, segment]);
+    const width = Math.max(2, Math.min(3840, format.width || 1920));
+    const height = Math.max(2, Math.min(2160, format.height || 1080));
+    const captured = await captureFrame(media, seconds, width, height);
+    const imageBytes = captured.imageBytes;
+    if (!imageBytes.length || imageBytes.length > MAX_FRAME_BYTES) throw new Error('视频截图超过安全大小上限');
+    await fs.writeFile(file, imageBytes).catch(() => {});
+    await pruneCache(directory);
+    return { dataUrl: `data:image/jpeg;base64,${imageBytes.toString('base64')}`, width: captured.width, height: captured.height,
+      quality: `${captured.height}p`, timeSeconds: seconds };
+  };
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const data = await fetchPlayer(videoId);
+      const format = chooseFormat(data, quality);
+      if (!format) throw new Error('该视频暂不提供高清画面');
+      return await renderWithFormat(format);
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : '';
+      // Signed segment URLs occasionally return 401/403/410. Fetch a fresh
+      // player response once before surfacing the failure.
+      if (attempt === 0 && /HTTP (?:401|403|410)\b/u.test(message)) continue;
+      throw error;
+    }
   }
-  if (!chosen) {
-    const last = sidx.refs.at(-1)!;
-    segmentStart -= last.duration / sidx.timescale;
-    offset -= last.size;
-    chosen = { start: segmentStart, end: segmentStart + last.duration / sidx.timescale, offset, size: last.size };
-  }
-  const segment = await fetchRange(format.url, chosen.offset, chosen.offset + chosen.size - 1, MAX_SEGMENT_BYTES);
-  const media = Buffer.concat([init, segment]);
-  const width = Math.max(2, Math.min(3840, format.width || 1920));
-  const height = Math.max(2, Math.min(2160, format.height || 1080));
-  const captured = await captureFrame(media, seconds, width, height);
-  const imageBytes = captured.imageBytes;
-  if (!imageBytes.length || imageBytes.length > 12 * 1024 * 1024) throw new Error('视频截图大小异常');
-  await fs.writeFile(file, imageBytes).catch(() => {});
-  await pruneCache(directory);
-  return { dataUrl: `data:image/jpeg;base64,${imageBytes.toString('base64')}`, width: captured.width, height: captured.height,
-    quality: `${captured.height}p`, timeSeconds: seconds };
+  throw lastError instanceof Error ? lastError : new Error('视频画面读取失败');
 }
