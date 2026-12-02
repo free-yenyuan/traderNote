@@ -45,6 +45,8 @@ ${TEXTBOOK_INTERACTIVE_FIGURE_GUIDANCE}
 11. @@CONCEPTS为后台知识点元数据。${PROGRESSIVE_CORE_CONCEPT_GUIDANCE}
 只写本页已实际讲授的内容，不把后续计划、学习目标、私人作答或复述写进去；summary本身应可读，最多1800字符，不额外调用模型补全。元数据须在正文之后输出，以免延迟首段讲解。钩子编号按currentPage.id设置。`;
 
+const MICROSTRUCTURE_BOUNDARY = '\n市场微观结构边界：仅当本页标题或目标明确涉及订单流、订单簿、成交量分布、价值区/POC、拍卖、吸收/派发等概念时，才可使用这些术语；不得因为来源中出现相关章节、或课程属于交易训练，就在趋势、价格行为、风险管理、复盘或一般交易计划页面主动加入这些概念，也不得把它们当作默认解释。\n';
+
 export const PROGRESSIVE_ADAPTATION_PROMPT = `
 12. 若routePending为true，必须在@@LESSON之前先输出@@ROUTE与一行JSON：{"kind":"mainline或expansion或finish","reason":"简短编排依据","correction":"可选，下一主线需要简短纠正的点"}。之后在同一次响应中直接编写所选择的那一页，不另行请求规划或正式复盘。
 综合adaptation里的已提交且判定完成的答题、当前来源页复述、考查目标、错误性质判断。各页题量可以不同，反馈仅用于判断薄弱点，不能用来决定下一页也出同样数量的题。不要只按错误数量/比例，不把未答、未判分当错；没有复述也不能判不理解。关键概念误解可补充，局部计算/表达失误通常下一主线简短纠正。即使仅一道题暴露关键概念误解也可扩展；即使答题全对，复述仍可能暴露关键误解。不要按字数或语言是否流畅代替理解判断。主线选择nextMainline，只在开头或相关处适量补充纠正，以主线目标为主；扩展围绕sourcePage补足一个薄弱关系或例子，不提前讲完整下一主线。预算不足不能扩展；主线结束又没有新的必要补充时输出finish，随后@@END，不再编写正文。
@@ -126,7 +128,7 @@ export function progressiveGenerationRequest(course: ProgressiveCourse, goal?: P
     ? '\n交易域出题：优先检验市场/周期条件、触发与失效、风险与仓位，以及过程与结果是否分离。题干给全必要的市场、周期和结构条件；不出预测涨跌或保证盈利的题；应用题可要求写出盘前计划或复盘，但参考答案不以单笔盈亏作为对错依据。\n'
     : '';
   return { providerId: '', model: '', workflow: 'textbook-chapter', userInput,
-    systemPromptOverride: figurePrompt + imageGuidance + depthGuidance + tradingQuestionGuidance + PROGRESSIVE_ADAPTATION_PROMPT
+    systemPromptOverride: figurePrompt + imageGuidance + depthGuidance + tradingQuestionGuidance + MICROSTRUCTURE_BOUNDARY + PROGRESSIVE_ADAPTATION_PROMPT
       + progressiveWritingGuidance(course.generation.writingPolicy) + progressiveSupplementGuidance(supplementDesign), maxTokensOverride: course.generation.depthPolicy === 1 ? 9000 : 6500, temperatureOverride: 0.3,
     thinkingMode: 'disabled', skipMemoryInjection: true, skipProfileInjection: true };
 }

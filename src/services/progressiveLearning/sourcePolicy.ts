@@ -52,8 +52,14 @@ const TRADING_QUERY_BRIDGE: ReadonlyArray<readonly [string, readonly string[]]> 
   ['入场', ['entry']], ['出场', ['exit']], ['目标', ['target']], ['失效', ['invalidation']],
   ['条件', ['condition']], ['触发', ['trigger']], ['量价', ['price volume']],
 ];
+const MICROSTRUCTURE_FOCUS = /订单流|订单簿|成交量分布|价值区(?:域)?|POC|控制点|拍卖|市场微观结构|市场轮廓|market\s+profile|volume\s+profile|order\s+flow|auction|absorption/iu;
+const MICROSTRUCTURE_BRIDGE_KEYS = new Set(['订单流', '订单簿', '机构', '拍卖', '成交量分布', '流动性', '吸收', '派发', '吸筹', '控制点', '价值区域', '参与者']);
 export function tradingMaterialQuery(query: string): string {
-  const extra = TRADING_QUERY_BRIDGE.filter(([zh]) => query.includes(zh))
+  // Broad market words ("市场", "价格", "结构") must not pull order-flow/VP
+  // chapters into an unrelated trend, risk, review or planning page.
+  const microstructure = MICROSTRUCTURE_FOCUS.test(query);
+  const extra = TRADING_QUERY_BRIDGE.filter(([zh]) => query.includes(zh)
+    && (microstructure || !MICROSTRUCTURE_BRIDGE_KEYS.has(zh)))
     .flatMap(([, terms]) => terms);
   // Keep the page's own wording first: it carries specific names like TPO/LDB.
   // Bridge terms only add cross-language recall after those explicit anchors.

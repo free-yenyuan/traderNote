@@ -9,7 +9,7 @@ import { prepareMaterial } from '../src/electron/materialStore';
 import { getMaterialCatalog, readMaterialImage, readMaterialPage } from '../src/electron/materialReader';
 import { searchMaterialText } from '../src/electron/materialSearch';
 import { loadProgressiveMaterials, mergeProgressiveMaterials } from '../src/services/progressiveLearning/materials';
-import { progressiveProvenance, isMaterialFrontMatter } from '../src/services/progressiveLearning/sourcePolicy';
+import { progressiveProvenance, isMaterialFrontMatter, tradingMaterialQuery } from '../src/services/progressiveLearning/sourcePolicy';
 import { progressiveGenerationRequest } from '../src/services/progressiveLearning/generation';
 import { validateProgressiveSources } from '../src/services/progressiveLearning/validation';
 import { withSourceImages } from '../src/services/progressiveLearning/sourceImages';
@@ -107,6 +107,9 @@ assert.ok(input.sourceExcerpts.some((s:any)=>s.assets?.length),'authorized image
 assert.ok(input.sourceExcerpts.filter((s:any)=>s.assets?.length).every((s:any)=>s.assets.every((a:any)=>typeof a.assetId==='string'&&typeof a.alt==='string')));
 assert.ok(input.sourceExcerpts.some((s:any)=>s.assets?.some((a:any)=>a.description==='上升趋势中的回踩支撑')),'plan-time vision description reaches the model payload');
 assert.match(request.systemPromptOverride,/```textbook-image/,'generation prompt explains the authorized image fence');
+assert.match(request.systemPromptOverride,/市场微观结构边界/u,'generation prompt keeps order-flow/value-area concepts out of unrelated pages');
+assert.doesNotMatch(tradingMaterialQuery('趋势回踩与止损'),/order flow|volume profile|value area|POC/iu,'ordinary price-action queries do not expand into order-flow/VP terms');
+assert.match(tradingMaterialQuery('订单流与成交量分布'),/order flow/iu,'explicit order-flow queries still receive the bilingual bridge');
 assert.ok(!input.sourceExcerpts.some(s=>s.text.includes('ISBN')));assert.ok(!input.previousTeaching.excerpt.includes('[S1]'));
 validateProgressiveSources(course.sourcePackets);
 assert.equal(course.generation.previousTeaching!.excerpt,'上页的论点[S1]，旧编号不能当新页证据。');
