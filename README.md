@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.5-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.5" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.1.6-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.1.6" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -36,7 +36,7 @@
 
 交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
-当前桌面版本：**1.1.5**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
+当前桌面版本：**1.1.6**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
 
 ## 快速开始
 
@@ -144,6 +144,13 @@
 - 自报分数、完成状态不直接写成掌握度或个人认知；包结构校验也不等于脚本安全审计。
 
 `h5p-standalone` 播放器按 MIT 许可分发，第三方场景、内容库和媒体仍须分别遵守作者许可。
+
+## 1.1.6 近期更新
+
+- 修复绑定 B 站视频时误报「该视频字幕需要登录」的问题；改用公开匿名字幕元数据读取 AI 或人工字幕，不读取登录 Cookie。
+- 校验字幕 URL 中的 aid+cid，拒绝其它视频或分P的字幕；人工字幕优先于 AI 字幕。
+- 修复 Clash fake-IP 环境下 B 站字幕 CDN 被误判为内网的问题。
+- 视频确实没有公开字幕时，提示改为「没有可匿名读取的公开字幕」，并建议绑定公开文字稿或本地字幕。
 
 ## 1.1.5 近期更新
 
