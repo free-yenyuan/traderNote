@@ -504,7 +504,8 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   // scheduling; trader wording appears only when the draft clearly asks for
   // trading practice, not merely because the material is about trading.
   const planIntent = useMemo(() => {
-    const values = [aiSubject, rootTitle, goalEvidence, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
+    const entered = [aiSubject, goalEvidence].filter((value): value is string => typeof value === 'string' && Boolean(value.trim()));
+    const values = entered.length ? entered : [rootTitle, initialRoot?.title, initialRoot?.outcome, initialMeta?.summary];
     const text = values.filter((value): value is string => typeof value === 'string' && Boolean(value.trim())).join(' ');
     const trading = hasTradingUiSignal(...values);
     const learning = /(?:学习|理解|阅读|读懂|看懂|整理|总结|笔记|课程|教材|视频|字幕|内容|讲解|知识点|入门|了解|掌握)/u.test(text);
