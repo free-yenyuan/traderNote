@@ -5,6 +5,10 @@
 <h1 align="center">TraderNote · 让理解生长为知识</h1>
 
 <p align="center">
+  中文 | <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <strong>本地优先的 AI 学习工作台 · Local-first Agentic Learning Workspace</strong>
 </p>
 
