@@ -11764,7 +11764,8 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
   display: block;
   width: 100%;
   min-height: 76px;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
   border: 0;
   outline: 0;
   background: transparent;
