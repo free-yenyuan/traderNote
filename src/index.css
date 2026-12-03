@@ -11728,10 +11728,14 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
 
 .home-plan-composer {
   width: min(850px, 100%);
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0 auto clamp(1.2rem, 2.5vh, 1.8rem);
-  padding: 17px 18px 12px;
+  padding: 8px 8px 8px 16px;
   border: 1px solid #26333f;
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--ln-bg-surface) 90%, #0b1117);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
   transition: border-color var(--ln-duration-fast), box-shadow var(--ln-duration-fast);
@@ -11743,62 +11747,25 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
 }
 
 .home-plan-composer > label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
-  margin-bottom: 9px;
-}
-
-.home-plan-composer > label > span {
-  color: var(--ln-accent);
-  font: 700 0.56rem/1 var(--ln-font-mono);
-  letter-spacing: 0.16em;
-}
-
-.home-plan-composer > label > strong {
+  flex: 0 0 auto;
   color: var(--ln-text-primary);
-  font: 600 0.95rem/1.2 var(--ln-font-display);
+  font: 600 0.8rem/1.2 var(--ln-font-display);
+  white-space: nowrap;
 }
 
-.home-plan-composer textarea {
-  display: block;
-  width: 100%;
-  min-height: 76px;
-  resize: none;
-  overflow-y: auto;
+.home-plan-composer input {
+  min-width: 0;
+  flex: 1;
+  height: 34px;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ln-text-primary);
-  font: 0.95rem/1.7 var(--ln-font-body);
+  font: 0.9rem/1.2 var(--ln-font-body);
 }
 
-.home-plan-composer textarea::placeholder { color: var(--ln-text-faint); }
-
-.home-plan-composer > footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--ln-border-subtle);
-}
-
-.home-plan-composer-hints {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.home-plan-composer-hints span {
-  padding: 4px 8px;
-  border: 1px solid var(--ln-border-subtle);
-  border-radius: 999px;
-  background: var(--ln-bg-app);
-  color: var(--ln-text-faint);
-  font-size: 0.62rem;
-}
+.home-plan-composer input::placeholder { color: var(--ln-text-faint); }
 
 .home-plan-composer-submit {
   display: grid;
