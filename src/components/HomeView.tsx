@@ -174,9 +174,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </header>
 
       <section className="home-plan-composer" aria-labelledby="home-plan-composer-title">
-        <label id="home-plan-composer-title" htmlFor="home-plan-goal">创建一个新计划</label>
+        <label id="home-plan-composer-title" htmlFor="home-plan-goal">
+          <span>NEW PLAN</span>
+          <strong>创建一个新计划</strong>
+        </label>
         <textarea id="home-plan-goal" value={planGoal} rows={3}
-          placeholder={homeTraining ? '描述你想训练的市场情境、目标和约束…' : '描述你想学习的内容、目标和约束…'}
+          placeholder={homeTraining ? '例如：用三个月训练盘前判读、条件计划与复盘…' : '例如：用三个月系统学习 Python 全栈开发…'}
           onChange={event => setPlanGoal(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -185,9 +188,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             }
           }} />
         <footer>
-          <span>计划编辑器会继续确认目标、资料、投入与排期</span>
+          <div className="home-plan-composer-hints" aria-hidden="true">
+            <span>目标</span><span>资料</span><span>排期</span>
+          </div>
           <button type="button" className="home-plan-composer-submit" onClick={() => onCreatePlan(planGoal.trim())}
-            aria-label="进入新计划创建">
+            aria-label="进入新计划创建" title="进入计划编辑器（Ctrl/Cmd+Enter）">
             <ArrowRight aria-hidden="true" />
           </button>
         </footer>
