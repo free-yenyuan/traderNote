@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ListChecks } from 'lucide-react';
 import type { HomeViewModel } from '../services/homepage/homepageViewModel';
 
 /** Pure homepage reminder: the caller supplies the already computed read model. */
@@ -8,8 +8,11 @@ export const HomeReviewEchoCard: FC<{ vm: HomeViewModel; onOpenReview: () => voi
   const preview = echoes.slice(0, 3);
   return (
     <section className="quiet-home-review-card" aria-labelledby="quiet-home-review-title">
-      <div className="quiet-home-review-mark" aria-hidden="true">
-        <span /><span /><span /><i /><i />
+      <div className="quiet-home-panel-head">
+        <span className="quiet-home-panel-tag"><ListChecks aria-hidden="true" />REVIEW QUEUE / 复习队列</span>
+        <span className={`quiet-home-review-state${echoes.length > 0 ? ' is-due' : ''}`}>
+          {echoes.length > 0 ? `${echoes.length} DUE` : 'CLEAR'}
+        </span>
       </div>
       <div className="quiet-home-review-copy">
         <h2 id="quiet-home-review-title">

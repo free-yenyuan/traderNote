@@ -47,6 +47,9 @@
   --ln-font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   --ln-font-mono: "Cascadia Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ln-font-reading: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  /* Terminal UI: Inter for fintech/trading surfaces, JetBrains/Cascadia for data. */
+  --ln-font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ln-font-terminal: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
 
   /* Semantic · surface / text / state */
   --ln-bg-app: var(--ln-paper-50);
@@ -67,6 +70,10 @@
   --ln-focus-ring: rgba(47, 87, 67, 0.3);
   --ln-warning: var(--ln-amber-500);
   --ln-danger: var(--ln-red-500);
+  --ln-success: var(--ln-leaf-600);
+  --ln-info: #2b6cb0;
+  --ln-up: var(--ln-leaf-600);
+  --ln-down: var(--ln-red-500);
 
   /* Component · workspace */
   --ln-global-nav-width: 10.5rem;
@@ -87,58 +94,59 @@
 
 .dark {
   color-scheme: dark;
-  --ln-paper-0: #0c1117;
-  --ln-paper-50: #070a0d;
-  --ln-paper-100: #111820;
-  --ln-paper-200: #16212b;
-  --ln-ink-950: #e6eef5;
-  --ln-ink-800: #c7d3de;
-  --ln-ink-650: #a5b4c3;
-  --ln-ink-500: #718392;
-  --ln-ink-350: #4f6070;
-  --ln-leaf-50: #0a222b;
-  --ln-leaf-100: #0d2c37;
-  --ln-leaf-300: #2a7f99;
+  /* OLED trading base: blue-black surfaces, cyan data accent, market green/red. */
+  --ln-paper-0: #0b1220;
+  --ln-paper-50: #060a11;
+  --ln-paper-100: #0f1826;
+  --ln-paper-200: #142233;
+  --ln-ink-950: #e8f2fb;
+  --ln-ink-800: #c7d8e8;
+  --ln-ink-650: #a9bdd2;
+  --ln-ink-500: #8aa0b6;
+  --ln-ink-350: #6f879d;
+  --ln-leaf-50: #06222c;
+  --ln-leaf-100: #0a2d3a;
+  --ln-leaf-300: #2f8ca6;
   --ln-leaf-500: #4fd8ff;
   --ln-leaf-600: #7be4ff;
   --ln-leaf-700: #4fd8ff;
   --ln-amber-500: #f2b84b;
-  --ln-red-500: #ff5f6d;
-  --ln-bg-app: #070a0d;
-  --ln-bg-surface: #0c1117;
-  --ln-bg-subtle: #111820;
-  --ln-bg-elevated: #16212b;
-  --ln-text-primary: #e6eef5;
-  --ln-text-secondary: #a5b4c3;
-  --ln-text-muted: #718392;
-  --ln-text-faint: #4f6070;
+  --ln-red-500: #ff6b78;
+  --ln-bg-app: #060a11;
+  --ln-bg-surface: #0b1220;
+  --ln-bg-subtle: #0f1826;
+  --ln-bg-elevated: #142233;
+  --ln-text-primary: #e8f2fb;
+  --ln-text-secondary: #a9bdd2;
+  --ln-text-muted: #8aa0b6;
+  --ln-text-faint: #6f879d;
   --ln-text-on-accent: #041014;
-  --ln-border: #243340;
-  --ln-border-subtle: #18242f;
+  --ln-border: #24384c;
+  --ln-border-subtle: #172636;
   --ln-accent: #4fd8ff;
   --ln-accent-hover: #7be4ff;
-  --ln-accent-soft: #0a222b;
-  --ln-accent-muted: #2a7f99;
+  --ln-accent-soft: #06222c;
+  --ln-accent-muted: #2f8ca6;
   --ln-focus-ring: rgba(79, 216, 255, 0.34);
   --ln-warning: #f2b84b;
-  --ln-danger: #ff5f6d;
-  --ln-success: #2ed59a;
+  --ln-danger: #ff6b78;
+  --ln-success: #31e0a6;
   --ln-info: #62b8ff;
-  --ln-up: #2ed59a;
-  --ln-down: #ff5f6d;
+  --ln-up: #31e0a6;
+  --ln-down: #ff6b78;
   --ln-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-  --ln-font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ln-font-body: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --ln-radius-sm: 4px;
   --ln-radius-md: 6px;
   --ln-radius-lg: 8px;
-  --ln-panel-bg: #0c1117;
-  --ln-panel-border: #18242f;
-  --ln-card-bg: #0f151b;
-  --ln-card-border: #243340;
+  --ln-panel-bg: #0b1220;
+  --ln-panel-border: #172636;
+  --ln-card-bg: #0b1220;
+  --ln-card-border: #24384c;
   --ln-card-radius: 8px;
   --ln-card-shadow: none;
-  --ln-input-bg: #090f14;
-  --ln-input-border: #243340;
+  --ln-input-bg: #070d15;
+  --ln-input-border: #24384c;
   --ln-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.32);
   --ln-shadow-float: 0 24px 64px rgba(0, 0, 0, 0.55);
   --ln-accent-gradient-from: rgba(79, 216, 255, 0.10);
