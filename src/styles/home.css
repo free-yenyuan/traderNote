@@ -18,7 +18,7 @@
   --home-text-xl: 16px;
   --home-text-2xl: 20px;
   --home-text-3xl: 24px;
-  --home-text-hero: 40px;
+  --home-text-hero: 42px;
   --home-leading-tight: 1.12;
   --home-leading-snug: 1.35;
   --home-leading-normal: 1.6;
@@ -26,30 +26,37 @@
   --home-weight-medium: 500;
   --home-weight-semibold: 600;
 
-  /* Dark surface */
-  --home-bg: #060a11;
-  --home-surface: #0b1220;
-  --home-surface-2: #101a28;
-  --home-line: #1d2c3d;
-  --home-line-strong: #2b3e52;
-  --home-ink: #e9f1f8;
-  --home-ink-2: #a9bdd2;
-  --home-ink-3: #7d93a8;
-  --home-accent: #4fd8ff;
-  --home-accent-ink: #041014;
-  --home-accent-deep: #0a7f9c;
-  --home-success: #31e0a6;
-  --home-warning: #f2b84b;
-  --home-danger: #ff6b78;
+  /* Dark surface: quiet ledger */
+  --home-bg: #0b0c0a;
+  --home-surface: #141613;
+  --home-surface-2: #1a1d19;
+  --home-line: #2a2e28;
+  --home-line-strong: #3a4038;
+  --home-ink: #f1ede3;
+  --home-ink-2: #bdb8ac;
+  --home-ink-3: #86887e;
+  --home-accent: #c6a972;
+  --home-accent-hover: #d8be8c;
+  --home-accent-ink: #17130c;
+  --home-accent-deep: #8c7448;
+  --home-accent-soft: rgba(198, 169, 114, 0.1);
+  --home-success: #8fae9b;
+  --home-warning: #d0a15a;
+  --home-danger: #c97a72;
 
-  /* Paper surface */
-  --home-sheet: #e9eff6;
-  --home-sheet-2: #dfe8f1;
-  --home-sheet-ink: #0b1420;
-  --home-sheet-muted: #4f6374;
-  --home-sheet-line: rgba(11, 20, 32, 0.12);
-  --home-sheet-accent: #086b84;
-  --home-sheet-accent-bright: #0a7f9c;
+  /* Paper surface: warm ivory */
+  --home-sheet: #f2ede3;
+  --home-sheet-2: #e8e1d4;
+  --home-sheet-ink: #1b1a15;
+  --home-sheet-muted: #6d675b;
+  --home-sheet-line: rgba(27, 26, 21, 0.14);
+  --home-sheet-border: #d8cfbf;
+  --home-sheet-accent: #7a5f36;
+  --home-sheet-accent-bright: #9a7a48;
+  --home-sheet-success: #4f6b58;
+
+  /* Display */
+  --home-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", serif;
 
   /* Space: 4 / 8 */
   --home-s1: 4px;
@@ -66,7 +73,7 @@
   --home-r2: 6px;
   --home-r3: 8px;
   --home-r4: 10px;
-  --home-shadow-sheet: 0 24px 70px rgba(0, 0, 0, 0.32);
+  --home-shadow-sheet: 0 24px 70px rgba(0, 0, 0, 0.4);
   --home-transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Layout */
@@ -95,47 +102,12 @@
 
 .dark .quiet-home-page {
   background:
-    radial-gradient(ellipse 58% 42% at 50% -4%, rgba(79, 216, 255, 0.1), transparent 68%),
-    linear-gradient(rgba(79, 216, 255, 0.026) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79, 216, 255, 0.026) 1px, transparent 1px),
+    radial-gradient(ellipse 66% 46% at 50% -10%, rgba(198, 169, 114, 0.065), transparent 70%),
     var(--home-bg);
-  background-size: auto, 42px 42px, 42px 42px, auto;
 }
 
-.quiet-home-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  opacity: 0.32;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(79, 216, 255, 0.16) 0.6px, transparent 0.6px);
-  background-size: 16px 16px;
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 62%);
-  mask-image: linear-gradient(to bottom, #000, transparent 62%);
-}
-
-.quiet-home-decoration {
-  position: absolute;
-  z-index: -1;
-  width: 420px;
-  height: 420px;
-  border: 1px solid rgba(79, 216, 255, 0.1);
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0.55;
-}
-
-.quiet-home-decoration::after {
-  content: "";
-  position: absolute;
-  inset: 58px;
-  border: 1px dashed rgba(79, 216, 255, 0.13);
-  border-radius: inherit;
-}
-
-.quiet-home-decoration-left { left: -260px; bottom: -180px; }
-.quiet-home-decoration-right { right: -240px; top: -180px; }
+.quiet-home-page::before { display: none; }
+.quiet-home-decoration { display: none; }
 
 /* ------------------------------------------------------------------ session strip */
 .quiet-home-page .home-session-bar {
@@ -174,7 +146,7 @@
   flex: 0 0 6px;
   border-radius: 50%;
   background: var(--home-accent);
-  box-shadow: 0 0 10px rgba(79, 216, 255, 0.65);
+  box-shadow: 0 0 10px rgba(198, 169, 114, 0.6);
   animation: home-session-pulse 2.8s ease-in-out infinite;
 }
 
@@ -199,7 +171,7 @@
   border: 1px solid var(--home-line-strong);
   border-radius: var(--home-r1);
   color: var(--home-accent);
-  background: rgba(79, 216, 255, 0.08);
+  background: var(--home-accent-soft);
   white-space: nowrap;
 }
 
@@ -249,8 +221,8 @@
 .quiet-home-page .quiet-home-hero h1 {
   margin: var(--home-s2) 0 var(--home-s3);
   color: var(--home-ink);
-  font: var(--home-weight-semibold) var(--home-text-hero)/1.1 var(--home-font-sans);
-  letter-spacing: -0.025em;
+  font: var(--home-weight-regular) var(--home-text-hero)/1.2 var(--home-font-display);
+  letter-spacing: 0.01em;
 }
 
 .quiet-home-page .quiet-home-hero p {
@@ -277,7 +249,7 @@
 
 .quiet-home-page .home-plan-composer:focus-within {
   border-color: var(--home-accent-deep);
-  box-shadow: 0 0 0 3px rgba(79, 216, 255, 0.16);
+  box-shadow: 0 0 0 3px rgba(198, 169, 114, 0.2);
 }
 
 .quiet-home-page .home-plan-composer > label {
@@ -323,7 +295,7 @@
   transition: background var(--home-transition);
 }
 
-.quiet-home-page .home-plan-composer-submit:hover { background: #7be4ff; }
+.quiet-home-page .home-plan-composer-submit:hover { background: var(--home-accent-hover); }
 .quiet-home-page .home-plan-composer-submit:active { background: var(--home-accent); }
 .quiet-home-page .home-plan-composer-submit svg { width: 15px; height: 15px; }
 
@@ -356,7 +328,7 @@
   flex-direction: column;
   padding: var(--home-s5);
   overflow: hidden;
-  border: 1px solid #c8d6e3;
+  border: 1px solid var(--home-sheet-border);
   border-radius: var(--home-r4);
   background: var(--home-sheet);
   color: var(--home-sheet-ink);
@@ -421,8 +393,8 @@
 }
 
 .quiet-home-page .quiet-home-hero-grid .quiet-home-status-chip.is-live {
-  border-color: rgba(11, 122, 75, 0.3);
-  color: #0b7a4b;
+  border-color: color-mix(in srgb, var(--home-sheet-success) 35%, transparent);
+  color: var(--home-sheet-success);
 }
 
 .quiet-home-page .quiet-home-project-copy { margin-top: var(--home-s3); }
@@ -432,8 +404,8 @@
   margin: 0 0 var(--home-s2);
   overflow: hidden;
   color: var(--home-sheet-ink);
-  font: var(--home-weight-semibold) var(--home-text-3xl)/1.25 var(--home-font-sans);
-  letter-spacing: -0.015em;
+  font: var(--home-weight-medium) var(--home-text-3xl)/1.3 var(--home-font-display);
+  letter-spacing: 0.005em;
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -464,7 +436,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(11, 20, 32, 0.12);
+  background: rgba(27, 26, 21, 0.12);
 }
 
 .quiet-home-page .quiet-home-progress-track i {
@@ -559,7 +531,7 @@
   transition: background var(--home-transition);
 }
 
-.quiet-home-page .quiet-home-primary-action:hover { background: #7be4ff; }
+.quiet-home-page .quiet-home-primary-action:hover { background: var(--home-accent-hover); }
 
 .quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action {
   align-self: flex-start;
@@ -569,7 +541,7 @@
   color: var(--home-sheet);
 }
 
-.quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action:hover { background: #17293a; }
+.quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action:hover { background: #2b281f; }
 .quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action svg { width: 15px; height: 15px; }
 
 /* ------------------------------------------------------------------ telemetry */
@@ -661,10 +633,10 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid rgba(79, 216, 255, 0.22);
+  border: 1px solid rgba(198, 169, 114, 0.24);
   border-radius: var(--home-r2);
   color: var(--home-accent);
-  background: rgba(79, 216, 255, 0.08);
+  background: var(--home-accent-soft);
 }
 
 .quiet-home-page .quiet-home-capacity-icon svg { width: 16px; height: 16px; }
@@ -798,7 +770,7 @@
   transition: color var(--home-transition), gap var(--home-transition);
 }
 
-.quiet-home-page .quiet-home-review-action:hover { gap: var(--home-s3); color: #7be4ff; }
+.quiet-home-page .quiet-home-review-action:hover { gap: var(--home-s3); color: var(--home-accent-hover); }
 .quiet-home-page .quiet-home-review-action svg { width: 14px; height: 14px; }
 
 /* ------------------------------------------------------------------ operator strip */
@@ -831,7 +803,7 @@
   place-items: center;
   border-radius: var(--home-r2);
   color: var(--home-accent);
-  background: rgba(79, 216, 255, 0.08);
+  background: var(--home-accent-soft);
 }
 
 .quiet-home-page .quiet-home-profile-icon svg { width: 15px; height: 15px; }
@@ -888,7 +860,7 @@
   .quiet-home-page .home-session-date { display: none; }
 
   .quiet-home-page .quiet-home-hero-grid { gap: var(--home-s4); margin-bottom: var(--home-s4); }
-  .quiet-home-page .quiet-home-hero h1 { font-size: var(--home-text-hero); line-height: 1.15; }
+  .quiet-home-page .quiet-home-hero h1 { font-size: var(--home-text-hero); line-height: 1.2; }
   .quiet-home-page .quiet-home-hero p { font-size: var(--home-text-base); }
   .quiet-home-page .home-plan-composer > label { display: none; }
 
@@ -918,4 +890,47 @@
 @media (prefers-reduced-motion: reduce) {
   .quiet-home-page .home-session-id i { animation: none; }
   .quiet-home-page .quiet-home-progress-track i { transition: none; }
+}
+
+/* Home carries its own warm graphite shell so nav, topbar and page agree. */
+.loginote-app-shell[data-view="home"] {
+  --ln-bg-app: #0b0c0a;
+  --ln-bg-surface: #141613;
+  --ln-bg-subtle: #1a1d19;
+  --ln-bg-elevated: #141613;
+  --ln-text-primary: #f1ede3;
+  --ln-text-secondary: #bdb8ac;
+  --ln-text-muted: #9a9a8e;
+  --ln-text-faint: #7f8177;
+  --ln-border: #2a2e28;
+  --ln-border-subtle: #22261f;
+  --ln-panel-bg: #141613;
+  --ln-panel-border: #22261f;
+  --ln-card-bg: #141613;
+  --ln-card-border: #2a2e28;
+  --ln-input-bg: #0e100d;
+  --ln-input-border: #2a2e28;
+  --ln-accent: #c6a972;
+  --ln-accent-hover: #d8be8c;
+  --ln-accent-soft: #2a2418;
+  --ln-accent-muted: #8c7448;
+  --ln-focus-ring: rgba(198, 169, 114, 0.32);
+  --ln-text-on-accent: #17130c;
+  --ln-success: #8fae9b;
+  --ln-warning: #d0a15a;
+  --ln-danger: #c97a72;
+  --ln-info: #93a9b8;
+  --ln-up: #8fae9b;
+  --ln-down: #c97a72;
+  --ln-accent-gradient-from: rgba(198, 169, 114, 0.1);
+  --ln-accent-gradient-to: rgba(198, 169, 114, 0.02);
+  --ln-font-body: "IBM Plex Sans", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --ln-font-ui: var(--ln-font-body);
+  --ln-font-mono: "IBM Plex Mono", "Microsoft YaHei", "Cascadia Mono", Consolas, monospace;
+  --ln-font-terminal: var(--ln-font-mono);
+}
+
+.loginote-app-shell[data-view="home"] .workspace-nav-item.is-active {
+  background: rgba(198, 169, 114, 0.08);
+  color: #d8be8c;
 }

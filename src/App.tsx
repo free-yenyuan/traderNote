@@ -3741,7 +3741,7 @@ export default function App() {
     }));
   }
 
-  return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell,
+  return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell, 'data-view': currentView,
     onKeyDownCapture: handleNoteEditingActivity, onPointerDownCapture: handleNoteEditingActivity, onScrollCapture: handleNoteEditingActivity },
     shellPolicy.showGlobalHeader && React.createElement(WorkspaceNavigation, {
       currentView,
