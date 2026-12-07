@@ -1,6 +1,6 @@
 /*
  * TraderNote · Home design system
- * Palette: Terminal Graphite (dark) + Paper sheet (session brief)
+ * Palette: Ink blue (dark) + Bone paper (session brief) + Champagne
  * Type: IBM Plex Sans / IBM Plex Mono, system CJK fallback
  * Space: 4 / 8 scale. One radius family. One shadow.
  */
@@ -26,34 +26,34 @@
   --home-weight-medium: 500;
   --home-weight-semibold: 600;
 
-  /* Dark surface: quiet ledger */
-  --home-bg: #0b0c0a;
-  --home-surface: #141613;
-  --home-surface-2: #1a1d19;
-  --home-line: #2a2e28;
-  --home-line-strong: #3a4038;
-  --home-ink: #f1ede3;
-  --home-ink-2: #bdb8ac;
-  --home-ink-3: #86887e;
-  --home-accent: #c6a972;
-  --home-accent-hover: #d8be8c;
-  --home-accent-ink: #17130c;
-  --home-accent-deep: #8c7448;
-  --home-accent-soft: rgba(198, 169, 114, 0.1);
-  --home-success: #8fae9b;
-  --home-warning: #d0a15a;
-  --home-danger: #c97a72;
+  /* Dark surface: ink blue */
+  --home-bg: #0a0e15;
+  --home-surface: #111824;
+  --home-surface-2: #17202d;
+  --home-line: #232e3d;
+  --home-line-strong: #33414f;
+  --home-ink: #ece7dc;
+  --home-ink-2: #adb4bb;
+  --home-ink-3: #7d8794;
+  --home-accent: #d7c398;
+  --home-accent-hover: #e7d6b0;
+  --home-accent-ink: #16130b;
+  --home-accent-deep: #9c8657;
+  --home-accent-soft: rgba(215, 195, 152, 0.1);
+  --home-success: #93b3a2;
+  --home-warning: #d9b56f;
+  --home-danger: #d08279;
 
-  /* Paper surface: warm ivory */
-  --home-sheet: #f2ede3;
-  --home-sheet-2: #e8e1d4;
-  --home-sheet-ink: #1b1a15;
-  --home-sheet-muted: #6d675b;
-  --home-sheet-line: rgba(27, 26, 21, 0.14);
-  --home-sheet-border: #d8cfbf;
-  --home-sheet-accent: #7a5f36;
-  --home-sheet-accent-bright: #9a7a48;
-  --home-sheet-success: #4f6b58;
+  /* Paper surface: bone white */
+  --home-sheet: #ece8de;
+  --home-sheet-2: #e1ddd2;
+  --home-sheet-ink: #101720;
+  --home-sheet-muted: #5c6570;
+  --home-sheet-line: rgba(16, 23, 32, 0.14);
+  --home-sheet-border: #d2ccbe;
+  --home-sheet-accent: #7a6335;
+  --home-sheet-accent-bright: #9c814a;
+  --home-sheet-success: #4e6b5c;
 
   /* Display */
   --home-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", serif;
@@ -102,7 +102,7 @@
 
 .dark .quiet-home-page {
   background:
-    radial-gradient(ellipse 66% 46% at 50% -10%, rgba(198, 169, 114, 0.065), transparent 70%),
+    radial-gradient(ellipse 66% 46% at 50% -10%, rgba(215, 195, 152, 0.055), transparent 70%),
     var(--home-bg);
 }
 
@@ -146,7 +146,7 @@
   flex: 0 0 6px;
   border-radius: 50%;
   background: var(--home-accent);
-  box-shadow: 0 0 10px rgba(198, 169, 114, 0.6);
+  box-shadow: 0 0 10px rgba(215, 195, 152, 0.55);
   animation: home-session-pulse 2.8s ease-in-out infinite;
 }
 
@@ -249,7 +249,7 @@
 
 .quiet-home-page .home-plan-composer:focus-within {
   border-color: var(--home-accent-deep);
-  box-shadow: 0 0 0 3px rgba(198, 169, 114, 0.2);
+  box-shadow: 0 0 0 3px rgba(215, 195, 152, 0.22);
 }
 
 .quiet-home-page .home-plan-composer > label {
@@ -436,7 +436,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(27, 26, 21, 0.12);
+  background: rgba(16, 23, 32, 0.12);
 }
 
 .quiet-home-page .quiet-home-progress-track i {
@@ -541,7 +541,7 @@
   color: var(--home-sheet);
 }
 
-.quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action:hover { background: #2b281f; }
+.quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action:hover { background: #1d2836; }
 .quiet-home-page .quiet-home-hero-grid .quiet-home-primary-action svg { width: 15px; height: 15px; }
 
 /* ------------------------------------------------------------------ telemetry */
@@ -633,7 +633,7 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid rgba(198, 169, 114, 0.24);
+  border: 1px solid rgba(215, 195, 152, 0.24);
   border-radius: var(--home-r2);
   color: var(--home-accent);
   background: var(--home-accent-soft);
@@ -892,38 +892,38 @@
   .quiet-home-page .quiet-home-progress-track i { transition: none; }
 }
 
-/* Home carries its own warm graphite shell so nav, topbar and page agree. */
+/* Home carries its own ink-blue shell so nav, topbar and page agree. */
 .loginote-app-shell[data-view="home"] {
-  --ln-bg-app: #0b0c0a;
-  --ln-bg-surface: #141613;
-  --ln-bg-subtle: #1a1d19;
-  --ln-bg-elevated: #141613;
-  --ln-text-primary: #f1ede3;
-  --ln-text-secondary: #bdb8ac;
-  --ln-text-muted: #9a9a8e;
-  --ln-text-faint: #7f8177;
-  --ln-border: #2a2e28;
-  --ln-border-subtle: #22261f;
-  --ln-panel-bg: #141613;
-  --ln-panel-border: #22261f;
-  --ln-card-bg: #141613;
-  --ln-card-border: #2a2e28;
-  --ln-input-bg: #0e100d;
-  --ln-input-border: #2a2e28;
-  --ln-accent: #c6a972;
-  --ln-accent-hover: #d8be8c;
-  --ln-accent-soft: #2a2418;
-  --ln-accent-muted: #8c7448;
-  --ln-focus-ring: rgba(198, 169, 114, 0.32);
-  --ln-text-on-accent: #17130c;
-  --ln-success: #8fae9b;
-  --ln-warning: #d0a15a;
-  --ln-danger: #c97a72;
-  --ln-info: #93a9b8;
-  --ln-up: #8fae9b;
-  --ln-down: #c97a72;
-  --ln-accent-gradient-from: rgba(198, 169, 114, 0.1);
-  --ln-accent-gradient-to: rgba(198, 169, 114, 0.02);
+  --ln-bg-app: #0a0e15;
+  --ln-bg-surface: #111824;
+  --ln-bg-subtle: #17202d;
+  --ln-bg-elevated: #111824;
+  --ln-text-primary: #ece7dc;
+  --ln-text-secondary: #adb4bb;
+  --ln-text-muted: #8b95a2;
+  --ln-text-faint: #6f7a87;
+  --ln-border: #232e3d;
+  --ln-border-subtle: #1a2330;
+  --ln-panel-bg: #111824;
+  --ln-panel-border: #1a2330;
+  --ln-card-bg: #111824;
+  --ln-card-border: #232e3d;
+  --ln-input-bg: #0b1018;
+  --ln-input-border: #232e3d;
+  --ln-accent: #d7c398;
+  --ln-accent-hover: #e7d6b0;
+  --ln-accent-soft: rgba(215, 195, 152, 0.1);
+  --ln-accent-muted: #9c8657;
+  --ln-focus-ring: rgba(215, 195, 152, 0.32);
+  --ln-text-on-accent: #16130b;
+  --ln-success: #93b3a2;
+  --ln-warning: #d9b56f;
+  --ln-danger: #d08279;
+  --ln-info: #8fa9c0;
+  --ln-up: #93b3a2;
+  --ln-down: #d08279;
+  --ln-accent-gradient-from: rgba(215, 195, 152, 0.1);
+  --ln-accent-gradient-to: rgba(215, 195, 152, 0.02);
   --ln-font-body: "IBM Plex Sans", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
   --ln-font-ui: var(--ln-font-body);
   --ln-font-mono: "IBM Plex Mono", "Microsoft YaHei", "Cascadia Mono", Consolas, monospace;
@@ -931,6 +931,6 @@
 }
 
 .loginote-app-shell[data-view="home"] .workspace-nav-item.is-active {
-  background: rgba(198, 169, 114, 0.08);
-  color: #d8be8c;
+  background: rgba(215, 195, 152, 0.09);
+  color: #e7d6b0;
 }
