@@ -142,12 +142,11 @@ try {
     proof.actionIcons=await page.getByTitle('打开「其他项目 141」',{exact:true}).evaluate(button=>[...button.closest('.note-tree-row').querySelectorAll('.note-tree-actions .note-action-icon')].map(icon=>{const box=icon.getBoundingClientRect();return{width:box.width,height:box.height,mask:getComputedStyle(icon).maskImage};}));
     assert.equal(proof.actionIcons.length,2);assert.ok(proof.actionIcons.every(icon=>icon.width>0&&icon.height>0&&icon.mask!=='none'));
     await page.locator('.note-navigator').screenshot({path:path.join(root,'directory-actions.png')});
-    await page.getByRole('button',{name:'搜索项目笔记',exact:true}).click();
-    const search=page.getByRole('textbox',{name:'搜索项目笔记',exact:true});await search.fill('其他项目 140');
-    const found=page.getByTitle('打开「其他项目 140」',{exact:true});await found.focus();await found.press('Enter');
+    await page.getByRole('button',{name:'搜索笔记、命令或页面',exact:true}).click();
+    await page.getByRole('combobox',{name:'搜索笔记或快捷操作',exact:true}).fill('其他项目 140');
+    await page.getByText('其他项目 140',{exact:true}).first().click();
     await page.waitForFunction(()=>document.querySelector('input[aria-label="笔记标题"]')?.value==='其他项目 140');
-    await search.fill('');
-    proof.checks.push('off-screen directory entry scrolls into view; search and Enter activation still work with row rendering containment');
+    proof.checks.push('off-screen directory entry scrolls into view; global search and activation still work with row rendering containment');
     await waitFor(()=>page.evaluate(()=>window.electronAPI.ragDocs.list()),docs=>docs.some(doc=>doc.id===proof.documentId&&doc.status==='ready'),'document indexing completion');
     proof.noteIndex=await bounded(page.evaluate(()=>window.pressureNoteIndex),'note indexing completion',120000);assert.equal(proof.noteIndex.ok,true);
     await waitFor(()=>page.evaluate(()=>window.electronAPI.progressiveLearning.derived({op:'status',projectNoteId:'switch-empty'})),jobs=>jobs.length===2&&jobs.every(job=>job.status==='ready'),'page indexing completion');

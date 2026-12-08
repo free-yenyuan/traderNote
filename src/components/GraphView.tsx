@@ -27,10 +27,8 @@ import {
   Link2,
   Network,
   Route,
-  Search,
   Settings2,
   Target,
-  X,
 } from 'lucide-react';
 import type { GraphMode, NoteItem } from '../types';
 import {
@@ -404,15 +402,10 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
   const [pathRootId, setPathRootId] = useState<string | null>(defaultPathRoot);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(() => typeof window === 'undefined' || window.innerWidth > 1440);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
   const uiId = useId();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchResultsRef = useRef<HTMLDivElement>(null);
-  const pendingSearchFocus = useRef<number | null>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const layoutButtonRef = useRef<HTMLButtonElement>(null);
   const liveNotes = useRef(notes);
@@ -437,18 +430,6 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
   const effectiveSelectedGraphId = selectedGraphId || (mode === 'knowledge' ? slice.nodes.find((node) => node.kind === 'knowledge')?.id || null : null);
   const elements = useMemo(() => toFlowElements(slice, effectiveSelectedGraphId, enabledRelations, masteryFilter), [effectiveSelectedGraphId, enabledRelations, masteryFilter, slice]);
   const selectedModel = slice.nodes.find((node) => node.id === effectiveSelectedGraphId) || (selectedNoteId ? slice.nodes.find((node) => node.noteId === selectedNoteId) : undefined);
-  const searchMatches = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return [];
-    return notes.filter((note) => note.title.toLowerCase().includes(query) || (note.aliases || []).some((alias) => alias.toLowerCase().includes(query))).slice(0, 7);
-  }, [notes, searchQuery]);
-  useEffect(() => {
-    if (!searchOpen || pendingSearchFocus.current == null) return;
-    const buttons = searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button');
-    const index = pendingSearchFocus.current;
-    pendingSearchFocus.current = null;
-    buttons?.[index < 0 ? buttons.length - 1 : index]?.focus();
-  }, [searchOpen, searchMatches]);
   const masteryCounts = useMemo(() => {
     const counts = Object.fromEntries([...masteryCopy, ...KNOWLEDGE_MASTERY_FILTERS].map(item => [item.id, 0])) as Record<MasteryBand, number>;
     if (masteryReadMode() === 'current') return { ...counts, ...summarizeKnowledgeMastery(notes).bands };
@@ -458,13 +439,9 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     return counts;
   }, [notes]);
 
-  const chooseNote = useCallback((note: NoteItem, fromSearch = false) => {
-    // Return focus before removing the selected search-result button.
-    if (fromSearch) searchInputRef.current?.focus();
-    pendingSearchFocus.current = null;
+  const chooseNote = useCallback((note: NoteItem) => {
     setSelectedGraphId(null);
     setSelectedNoteId(note.id);
-    setSearchOpen(false);
     if (note.noteType === 'knowledge') {
       if (mode === 'knowledge') { setFocusKnowledgeId(note.id); setKnowledgeCommunityId(null); setOrphanScope(false); }
       else if (mode === 'overview') {
@@ -499,36 +476,6 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
       ? scopeId : null;
     if (onOpenNote) onOpenNote(current.id, contextId);
     else onSelectNoteByTitle(current.title);
-  };
-  const closeSearch = () => {
-    pendingSearchFocus.current = null;
-    searchInputRef.current?.focus();
-    setSearchOpen(false);
-  };
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Escape' && searchOpen) {
-      event.preventDefault(); event.stopPropagation(); closeSearch(); return;
-    }
-    if (event.target === searchInputRef.current) {
-      if (event.key === 'Enter' && searchOpen && searchMatches[0]) {
-        event.preventDefault(); chooseNote(searchMatches[0], true);
-      } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && searchMatches.length) {
-        event.preventDefault();
-        const index = event.key === 'ArrowDown' ? 0 : searchMatches.length - 1;
-        const button = searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button')[index];
-        if (button) button.focus();
-        else { pendingSearchFocus.current = index; setSearchOpen(true); }
-      }
-      return;
-    }
-    const buttons = Array.from(searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button') || []);
-    const index = buttons.indexOf(event.target as HTMLButtonElement);
-    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
-      : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
-    buttons[next]?.focus();
   };
   const handleModeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -581,18 +528,6 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     <div className="knowledge-graph-page" data-graph-mode={mode}>
       <header className="knowledge-graph-header">
         <div className="knowledge-graph-heading"><h1>知识图谱</h1><p>{modeCopy[mode].subtitle}</p></div>
-        <div className="knowledge-graph-search-wrap" onKeyDown={handleSearchKeyDown}
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) { pendingSearchFocus.current = null; setSearchOpen(false); } }}>
-          <Search />
-          <input ref={searchInputRef} value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} placeholder="搜索概念、项目或别名…" aria-label="搜索知识图谱" aria-controls={searchOpen && searchQuery.trim() ? `${uiId}-results` : undefined} />
-          {searchQuery && <button type="button" onClick={() => { searchInputRef.current?.focus(); pendingSearchFocus.current = null; setSearchQuery(''); setSearchOpen(false); }} aria-label="清空搜索"><X /></button>}
-          {searchOpen && searchQuery.trim() && (
-            <div ref={searchResultsRef} id={`${uiId}-results`} className="knowledge-graph-search-results" role="group" aria-label="图谱搜索结果">
-              {searchMatches.map((note) => <button type="button" key={note.id} onClick={() => chooseNote(note, true)}>{note.noteType === 'project' ? <FolderTree /> : <Network />}<span><strong>{note.title}</strong><small>{note.noteType === 'project' ? '项目' : knowledgeMasteryCaption(note)}</small></span></button>)}
-              {searchMatches.length === 0 && <p role="status">没有匹配的知识或项目</p>}
-            </div>
-          )}
-        </div>
         <div className="knowledge-graph-stats"><div><Network /><span><strong>{stats.knowledgeCount}</strong> 个知识节点</span></div><div><Link2 /><span><strong>{stats.explicitEdgeCount}</strong> 条直接关联</span></div><div><Layers3 /><span><strong>{stats.clusterCount}</strong> 个知识域</span></div></div>
         <div className="knowledge-graph-mode-row">
           <div className="knowledge-graph-mode-tabs" role="tablist" aria-label="知识图谱视图" onKeyDown={handleModeKeyDown}>

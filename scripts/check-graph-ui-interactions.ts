@@ -26,7 +26,7 @@ const hooks = {
   useEffect(fn: any, deps: any[]) { const i = cursor++; if (!slots[i] || !same(slots[i].deps, deps)) { slots[i] = { deps }; pending.push(() => { cleanup[i]?.(); cleanup[i] = fn(); }); } },
 };
 const names = ['Background','BaseEdge','Controls','EdgeLabelRenderer','Handle','MiniMap','ReactFlow',
-  'BookOpen','ChevronRight','ExternalLink','Filter','FolderTree','Layers3','Link2','Network','Route','Search','Settings2','Target','X', 'KnowledgeMasteryStatus', 'QuickCheckButton'];
+  'BookOpen','ChevronRight','ExternalLink','Filter','FolderTree','Layers3','Link2','Network','Route','Settings2','Target', 'KnowledgeMasteryStatus', 'QuickCheckButton'];
 const env = { ...model, ...mastery, ...hooks, ...Object.fromEntries(names.map(n => [n, n])),
   BackgroundVariant: { Dots: 'dots' }, MarkerType: { ArrowClosed: 'arrow' }, Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
   document: { addEventListener: (name: string, fn: any) => listeners.set(name, fn), removeEventListener: (name: string) => listeners.delete(name) },
@@ -42,39 +42,19 @@ const notes = [{ ...base, id: 'root', title: '根项目', noteType: 'project' },
 const opened: any[] = [], legacy: any[] = [];
 let props: any = { notes, onOpenNote: (...args: any[]) => opened.push(args), onSelectNoteByTitle: (title: string) => legacy.push(title) };
 const find = (test: (n: any) => boolean) => { const n = tree.find(test); assert.ok(n, 'control exists'); return n.props; };
-const input = () => find(n => n.type === 'input' && n.props['aria-label'] === '搜索知识图谱');
-const search = () => find(n => n.props.className === 'knowledge-graph-search-wrap');
-const resultButtons = () => tree.filter(n => n.type === 'button' && n.props.onClick && flatten(n).some(c => c.type === 'strong' && c.props.children.includes('同名笔记')));
 const key = (name: string, target: any, extra = {}) => ({ key: name, target, nativeEvent: {}, defaultPrevented: false,
   preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...extra });
-const focusTarget = (name: string) => ({ focus: () => { focused = name; if (name === 'input' && focusReopens) input().onFocus(); } });
-const inputTarget = focusTarget('input'), resultTargets = [focusTarget('result-0'), focusTarget('result-1')];
+const focusTarget = (name: string) => ({ focus: () => { focused = name; } });
 function render() {
   for (const n of tree) if (n.props.ref) n.props.ref.current = null;
   cursor = 0; tree = flatten(Graph(props));
   for (const n of tree) {
-    if (n.props.ref && n.type === 'input') n.props.ref.current = inputTarget;
-    if (n.props.className === 'knowledge-graph-search-results') n.props.ref.current = { querySelectorAll: () => resultTargets };
     if (n.props.className === 'knowledge-graph-layout-trigger') n.props.ref.current = { contains: () => false };
     if (n.type === 'button' && flatten(n).some(c => c.props.children.includes('布局设置'))) n.props.ref.current = focusTarget('layout');
   }
   pending.splice(0).forEach(fn => fn());
 }
 render(); render();
-input().onChange({ target: { value: '同名' } }); render();
-search().onBlur({ currentTarget: { contains: () => true }, relatedTarget: resultTargets[0] }); render();
-assert.equal(resultButtons().length, 2, 'Tab into result must not close search');
-search().onKeyDown(key('ArrowDown', inputTarget)); assert.equal(focused, 'result-0');
-search().onKeyDown(key('End', resultTargets[0])); assert.equal(focused, 'result-1');
-search().onKeyDown(key('ArrowDown', resultTargets[1])); assert.equal(focused, 'result-0');
-search().onKeyDown(key('Enter', inputTarget, { nativeEvent: { isComposing: true } })); render();
-assert.equal(resultButtons().length, 2, 'IME confirmation cannot select a result');
-search().onKeyDown(key('Escape', resultTargets[1])); render(); assert.equal(focused, 'input');
-assert.equal(resultButtons().length, 0);
-search().onKeyDown(key('ArrowUp', inputTarget)); render(); assert.equal(focused, 'result-1', 'closed results reopen and focus last match');
-focusReopens = true; resultButtons()[1].props.onClick(); render();
-assert.equal(resultButtons().length, 0, 'restoring focus cannot reopen removed results');
-assert.equal(focused, 'input');
 const inspector = () => find(n => typeof n.type === 'function' && n.type.name === 'GraphInspector');
 inspector().onOpenNote(notes[3]); assert.deepEqual(opened.at(-1), ['chosen', null]);
 find(n => n.type === 'button' && flatten(n).some(c => c.type === 'strong' && c.props.children.includes('根项目'))).onClick(); render();
@@ -106,4 +86,4 @@ const app = readFileSync('src/App.tsx', 'utf8');
 assert.match(app, /React\.createElement\(GraphView, \{[^\n]*onOpenNote: handleOpenContextNote/);
 assert.doesNotMatch(source, /setTimeout/);
 cleanup.forEach(fn => fn?.());
-console.log('PASS graph UI: exact identity, removed/renamed notes, search focus/IME/arrows, menu dismissal and manual tabs');
+console.log('PASS graph UI: exact identity, removed/renamed notes, menu dismissal and manual tabs');

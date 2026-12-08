@@ -2,10 +2,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useId } from "reac
 import { createPortal } from 'react-dom';
 import { useDialog } from './useDialog';
 import { NoteItem, NoteType, VaultSettings } from "../types";
-import { matchesNoteSearch } from '../services/noteSearch';
 import {
   FileText, Star, Folder, Plus, Trash2, ChevronRight, ChevronDown,
-  Search, Layers, X, PanelLeftClose, PanelLeftOpen,
+  Layers, ListFilter, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 
 const NOTE_NAVIGATOR_COLLAPSED_KEY = 'loginote.note-navigator-collapsed.v1';
@@ -20,8 +19,6 @@ export interface SidebarTreeSnapshot {
 
 interface SidebarProps {
   notes: NoteItem[];
-  /** Search may read the authoritative draft without publishing whole-App state. */
-  getNotes?: () => NoteItem[];
   activeNoteId: string | null;
   onSelectNote: (id: string) => void;
   onNewNote: (type: NoteType, parentId?: string, title?: string) => void;
@@ -44,8 +41,10 @@ interface TreeNode {
   count: number;
 }
 
-/** Display identity excludes bodies/timestamps. Search reads the current source
- * through getters, so reusing a tree never freezes a newer saved body/alias. */
+/**
+ * Display identity excludes bodies/timestamps. The shared global search reads the current
+ * source through getters, so reusing a tree never freezes a newer saved body/alias.
+ */
 export interface SidebarNoteProjection extends Pick<NoteItem, 'id' | 'title' | 'parentId' | 'noteType' | 'tags' | 'isFavorite'> {
   readonly content: string;
   readonly aliases: NoteItem['aliases'];
@@ -136,17 +135,15 @@ export function createSidebarProjection() {
   };
 }
 
-/** Keep search semantics shared with the ordinary note search. */
-function filterSidebarProjects(projectNotes: SidebarNoteProjection[], searchQuery: string, selectedTag: string | null,
+/** The tree keeps filters; note search lives in the global command search. */
+function filterSidebarProjects(projectNotes: SidebarNoteProjection[], selectedTag: string | null,
   filterMode: 'all' | 'project' | 'favorites') {
-  const filteredNotes = projectNotes.filter((note) => {
-    const matchesSearch = matchesNoteSearch(note, searchQuery);
+  return projectNotes.filter((note) => {
     const matchesTag = !selectedTag || note.tags.includes(selectedTag);
-    if (filterMode === "project") return !note.parentId && matchesSearch && matchesTag;
-    if (filterMode === "favorites") return !!note.isFavorite && matchesSearch && matchesTag;
-    return matchesSearch && matchesTag;
+    if (filterMode === "project") return !note.parentId && matchesTag;
+    if (filterMode === "favorites") return !!note.isFavorite && matchesTag;
+    return matchesTag;
   });
-  return filteredNotes;
 }
 
 interface NoteStatusMenuPosition {
@@ -238,7 +235,7 @@ export const countProjectDescendants = (notes: NoteItem[], projectId: string): n
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  notes, getNotes, activeNoteId, onSelectNote, onNewNote, onToggleFavorite, onDeleteProject,
+  notes, activeNoteId, onSelectNote, onNewNote, onToggleFavorite, onDeleteProject,
   treeStateRef, revealRevision = 0, integrated = false, onOpenNotesView,
 }) => {
   const project = useRef<ReturnType<typeof createSidebarProjection> | null>(null);
@@ -251,11 +248,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     catch { return false; }
   });
   const effectiveCollapsed = integrated ? false : isCollapsed;
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchSource = searchQuery ? getNotes?.() || notes : notes;
-  const directory = project.current(searchSource);
+  const directory = project.current(notes);
   const currentDirectory = useRef(directory); currentDirectory.current = directory;
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<"all" | "project" | "favorites">("all");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -277,9 +272,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const sidebarRef = useRef<HTMLElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const deleteDialogRef = useRef<HTMLDivElement>(null);
-  const searchControlsId = useId();
+  const filtersControlsId = useId();
   const navigatorContentId = useId();
   const deleteHeadingId = useId();
   const deleteDescriptionId = useId();
@@ -290,7 +284,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     catch { /* Local persistence is optional; the in-memory interaction still works. */ }
   }, [isCollapsed]);
 
-  useEffect(() => { setStatusMenu(null); }, [activeNoteId, isCollapsed, filterMode, searchQuery]);
+  useEffect(() => { setStatusMenu(null); }, [activeNoteId, isCollapsed, filterMode]);
 
   const openStatusMenu = (event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>, note: SidebarNoteProjection) => {
     event.preventDefault();
@@ -306,13 +300,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { projectNotes, projectTree, rootProjectCount, favoriteCount } = directory;
   const projectCount = projectNotes.length;
 
-  const filtered = useRef<{ source: NoteItem[]; projects: SidebarNoteProjection[]; query: string; tag: string | null;
+  const filtered = useRef<{ projects: SidebarNoteProjection[]; tag: string | null;
     mode: typeof filterMode; value: SidebarNoteProjection[] } | null>(null);
-  if (!filtered.current || filtered.current.projects !== projectNotes || filtered.current.query !== searchQuery
-    || filtered.current.tag !== selectedTag || filtered.current.mode !== filterMode
-    || Boolean(searchQuery.trim()) && filtered.current.source !== searchSource) {
-    filtered.current = { source: searchSource, projects: projectNotes, query: searchQuery, tag: selectedTag, mode: filterMode,
-      value: filterSidebarProjects(projectNotes, searchQuery, selectedTag, filterMode) };
+  if (!filtered.current || filtered.current.projects !== projectNotes
+    || filtered.current.tag !== selectedTag || filtered.current.mode !== filterMode) {
+    filtered.current = { projects: projectNotes, tag: selectedTag, mode: filterMode,
+      value: filterSidebarProjects(projectNotes, selectedTag, filterMode) };
   }
 
   const toggleExpand = (id: string) => setExpandedIds((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
@@ -390,8 +383,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
-  const showTree = filterMode === "all" && !searchQuery && !selectedTag;
-  const searchControlsVisible = searchOpen || Boolean(searchQuery) || filterMode !== 'all';
+  const showTree = filterMode === "all" && !selectedTag;
+  const filtersVisible = filtersOpen || filterMode !== 'all';
 
   const displayNotes = filtered.current.value;
   // Reuse the native element subtree as well as its data. React can bail out
@@ -463,19 +456,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               if (target) onSelectNote(target.id);
             }}><strong>笔记</strong></button>
             <div className="note-navigator-head-actions">
-              <button type="button" onClick={() => { const title = `新笔记本 ${projectCount + 1}`; onNewNote("project", undefined, title); }} aria-label="新建根项目" title="新建根项目"><Plus aria-hidden="true" /></button>
-              <button type="button" onClick={() => setSearchOpen((open) => !open)} aria-label="搜索项目笔记" aria-expanded={searchControlsVisible} aria-controls={searchControlsId} title="搜索项目笔记"><Search aria-hidden="true" /></button>
+              <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-label="筛选项目笔记" aria-expanded={filtersVisible} aria-controls={filtersControlsId} title="筛选项目笔记" className={filtersVisible ? 'is-active' : ''}><ListFilter aria-hidden="true" /></button>
               {!integrated && <button type="button" onClick={() => setIsCollapsed(true)} aria-label="收起笔记目录" aria-expanded={true} aria-controls={navigatorContentId} title="收起笔记目录"><PanelLeftClose aria-hidden="true" /></button>}
             </div>
           </div>
 
-          {searchControlsVisible && (
-            <div id={searchControlsId} className="note-navigator-controls">
-              <div className="note-navigator-search-wrap">
-                <Search aria-hidden="true" />
-                <input ref={searchRef} autoFocus={searchOpen} type="text" aria-label="搜索项目笔记" placeholder="搜索项目笔记或 #标签…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="note-navigator-search" />
-                {searchQuery && <button type="button" className="note-search-clear" onClick={() => { setSearchOpen(true); setSearchQuery(''); searchRef.current?.focus(); }} aria-label="清除搜索" title="清除搜索"><X aria-hidden="true" /></button>}
-              </div>
+          {filtersVisible && (
+            <div id={filtersControlsId} className="note-navigator-controls">
               <div className="note-filter-list" aria-label="筛选项目笔记">
               <button type="button" aria-pressed={filterMode === "all" && !selectedTag} onClick={() => { setFilterMode("all"); setSelectedTag(null); }} className={`note-filter ${filterMode === "all" && !selectedTag ? 'is-active' : ''}`}>全部<span>{projectCount}</span></button>
               <button type="button" aria-pressed={filterMode === "project"} onClick={() => { setFilterMode("project"); setSelectedTag(null); setSelectedProjectId(null); }} className={`note-filter ${filterMode === "project" ? 'is-active' : ''}`} title="仅显示最上层的根项目"><Layers aria-hidden="true" />根项目<span>{rootProjectCount}</span></button>
@@ -486,9 +473,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="note-navigator-scroll">
             {showTree && projectTree.length > 0 && treeView.current?.value}
-            {/* Root projects, favorites and search results use a flat list. */}
+            {/* Root projects and filtered favorites use a flat list. */}
             {!showTree && cardsView.current?.value}
-            {displayNotes.length === 0 && !showTree && (<div className="p-8 text-center"><div className="w-14 h-14 mx-auto mb-3 rounded-2xl playful-empty-icon flex items-center justify-center"><Search className="w-6 h-6 text-slate-400 dark:text-slate-500" /></div><p className="text-slate-400 text-[11px] font-medium">没有找到相关笔记</p><p className="text-slate-400/60 text-[10px] mt-0.5">尝试更换筛选条件或搜索关键词</p></div>)}
+            {displayNotes.length === 0 && !showTree && (<div className="p-8 text-center"><div className="w-14 h-14 mx-auto mb-3 rounded-2xl playful-empty-icon flex items-center justify-center"><Layers className="w-6 h-6 text-slate-400 dark:text-slate-500" /></div><p className="text-slate-400 text-[11px] font-medium">当前筛选下没有笔记</p><p className="text-slate-400/60 text-[10px] mt-0.5">尝试切换全部、根项目或收藏</p></div>)}
             {showTree && projectTree.length === 0 && (<div className="p-8 text-center"><div className="w-14 h-14 mx-auto mb-3 rounded-2xl playful-empty-icon flex items-center justify-center"><Layers className="w-6 h-6 text-slate-400 dark:text-slate-500" /></div><p className="text-slate-400 text-[11px] font-medium">还没有学习项目</p><p className="text-slate-400/60 text-[10px] mt-0.5">点击下方按钮创建你的第一个项目</p></div>)}
           </div>
 

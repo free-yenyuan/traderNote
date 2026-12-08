@@ -62,8 +62,9 @@ assert.match(sidebar, /await onDeleteProject[\s\S]*setShowDeleteConfirm\(null\)/
   'delete confirmation remains open until its App handler accepts the UI operation');
 assert.match(sidebar, /e\.defaultPrevented \|\| hasActiveDialog\(\) \|\| isTextInput\(e\.target\)/);
 assert.match(sidebar, /sidebar\.closest\('\[inert\]'\)/, 'inactive sidebar cannot own shortcuts');
-assert.match(sidebar, /const searchControlsVisible = [^;]*Boolean\(searchQuery\)/, 'an active query keeps its clearing control visible');
-assert.match(sidebar, /aria-label="清除搜索"/);
+assert.doesNotMatch(sidebar, /搜索项目笔记|清除搜索/, 'the note tree delegates search to the global command search');
+assert.match(sidebar, /aria-label="筛选项目笔记"/);
+assert.match(sidebar, /const filtersVisible = [^;]*filtersOpen/);
 assert.match(source('src/components/PrivacyPolicyModal.tsx'), /useDialog\(isOpen, dialogRef, onClose\)/);
 const css = source('src/index.css');
 const appSource = source('src/App.tsx');

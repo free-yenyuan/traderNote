@@ -239,9 +239,9 @@ try {
   assert.equal((projectBody.match(/### 本项目需要掌握的知识点/gu)||[]).length,1);
   for(let index=1;index<=3;index++)assert.ok(projectBody.includes('[[第'+index+'页输入限制]]：'));
   await page.getByRole('button',{name:'笔记',exact:true}).click();
-  await page.getByRole('button',{name:'搜索项目笔记',exact:true}).click();
-  await page.getByRole('textbox',{name:'搜索项目笔记',exact:true}).fill(normal.title);
-  await page.getByTitle('打开「'+normal.title+'」',{exact:true}).click();
+  await page.getByRole('button',{name:'搜索笔记、命令或页面',exact:true}).click();
+  await page.getByRole('combobox',{name:'搜索笔记或快捷操作',exact:true}).fill(normal.title);
+  await page.getByText(normal.title,{exact:true}).first().click();
   await page.getByRole('button',{name:'编辑笔记与复盘',exact:true}).click();
   const noteEditor=page.locator('.mdxeditor-content-editable');
   await noteEditor.getByRole('heading',{name:'本项目需要掌握的知识点',exact:true}).waitFor();

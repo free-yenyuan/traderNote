@@ -191,8 +191,10 @@ Breakpoints:
   through the existing project/scene flows.
 - On every workspace view the rail is 260px and embeds the note list below the groups. The
   note tree is not a second column: it is part of the same navigation, with its own `笔记`
-  header button, new/search actions and "新建根项目" footer. The header button opens the
-  full editor view; clicking a row opens that note.
+  header button, a filter action and "新建根项目" footer. The header button opens the full
+  editor view; clicking a row opens that note. The topbar command search is the single note
+  search; the tree header no longer carries a duplicate search field or a second new-project
+  button.
 - Item: 36px tall, 17px icon, 13px / 500 label, 8px radius, 10px horizontal padding.
 - Hover: `--ln-bg-subtle`. Active: `--ln-accent-soft` background, primary text, accent icon.
   No left bar.
@@ -205,6 +207,8 @@ Breakpoints:
 - Topbar 52px, surface background, hairline bottom, 16px left padding.
 - Search trigger: 34px tall, max 420px, 9px radius, inset app background, hairline border.
   Search icon 15px, placeholder 12.5px, shortcut keycap 10px.
+- This is the single search entry: the note tree exposes filters instead of a second note search,
+  and the graph page no longer renders a page-local search field.
 - Hover: border strengthens and background lifts one step. Press: 1px downward nudge.
 - Command palette: 640px wide, 14px radius, top-positioned (`10vh`), solid surface,
   56px result rows, grouped results, quiet counts, keyboard footer.
@@ -223,8 +227,8 @@ Breakpoints:
 ### 6.4 Note editor
 
 - **Navigator**: embedded in the global rail on every workspace view (260px rail; 240px
-  content); no second column. Header 52px, title 13px / 600, 30px new/search buttons.
-  Search 34px, filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own
+  content); no second column. Header 52px, title 13px / 600, a 30px filter button.
+  Filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own
   collapse control hides the tree with it.
 - **Editor header**: app background, hairline bottom, 14–24px padding. Breadcrumb 11px;
   title input 24px / 600 sans; meta 11px; `简测` tonal 30px button.
@@ -261,8 +265,10 @@ Breakpoints:
 ### 6.6 Knowledge graph
 
 - Page: full-height dark canvas with the shared neutral chrome. H1 30px / 600 sans, one
-  supporting line 14px. Header grid: heading + search on the first row, stats + view switch
-  on the second; 12px stat labels, 16px tabular numbers, 12.5px view tabs.
+  supporting line 14px. Header grid: heading on the first row, stats + view switch on the
+  second; 12px stat labels, 16px tabular numbers, 12.5px view tabs. Below 1180px those rows
+  stack so the stats never squeeze. The topbar command search is the single note search;
+  there is no page-local graph search field.
 - Filter panel: 220px, surface, section labels 12px / 600, rows 12.5px, 30–32px tall.
   It is hidden by default at ≤1440px so the canvas keeps its width; the `筛选` toggle restores
   it. Below 1080px the inspector hides instead of squeezing the canvas.
