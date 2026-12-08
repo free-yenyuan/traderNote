@@ -174,7 +174,7 @@
 .loginote-app-shell[data-view="bubble"] .review-pool-stats small {
   grid-column: 1 / -1;
   color: var(--ln-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -186,7 +186,7 @@
 
 .loginote-app-shell[data-view="bubble"] .review-pool-stats em {
   color: var(--ln-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   white-space: nowrap;
 }
@@ -212,7 +212,7 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-strategy-tabs button {
-  min-height: 34px;
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -222,7 +222,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--ln-text-muted);
-  font: 500 12px/1 var(--ln-font-body);
+  font: 500 13px/1 var(--ln-font-body);
   cursor: pointer;
 }
 
@@ -254,7 +254,7 @@
   gap: 6px;
   margin: 0;
   color: var(--ln-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   white-space: normal;
 }
@@ -304,12 +304,12 @@
 
 .loginote-app-shell[data-view="bubble"] .review-random-controller strong {
   color: var(--ln-text-primary);
-  font: 500 12px/1.35 var(--ln-font-body);
+  font: 500 13px/1.35 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-random-controller small {
   color: var(--ln-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -402,7 +402,7 @@
   border-radius: 6px;
   background: var(--ln-bg-subtle);
   color: var(--ln-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -452,17 +452,17 @@
 
 .loginote-app-shell[data-view="bubble"] .review-preview-card small {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-preview-card strong {
   color: var(--ln-text-secondary);
-  font: 600 13px/1.35 var(--ln-font-body);
+  font: 600 14px/1.35 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-preview-card span {
   color: var(--ln-text-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 /* ------------------------------------------------------------------ related map */
@@ -477,7 +477,7 @@
   align-items: center;
   gap: 6px;
   color: var(--ln-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -490,7 +490,7 @@
 .loginote-app-shell[data-view="bubble"] .review-related-map > div:first-child small {
   margin-left: auto;
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 400;
 }
 
@@ -518,7 +518,7 @@
   border-radius: 8px;
   background: var(--ln-accent-soft);
   color: var(--ln-text-primary);
-  font: 600 12px/1.4 var(--ln-font-body);
+  font: 600 13px/1.4 var(--ln-font-body);
   text-overflow: ellipsis;
   white-space: normal;
   box-shadow: none;
@@ -530,7 +530,7 @@
   border-radius: 6px;
   background: var(--ln-bg-surface);
   color: var(--ln-text-secondary);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 500;
 }
 
@@ -556,7 +556,7 @@
   display: grid;
   place-items: center;
   color: var(--ln-text-faint);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ------------------------------------------------------------------ empty */
@@ -592,7 +592,7 @@
   max-width: 46ch;
   margin: 0;
   color: var(--ln-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -673,14 +673,14 @@
 
 .loginote-app-shell[data-view="bubble"] .review-entry-summary small {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-entry-summary strong {
   min-width: 0;
   overflow: hidden;
   color: var(--ln-text-primary);
-  font: 600 12.5px/1.3 var(--ln-font-body);
+  font: 600 13.5px/1.3 var(--ln-font-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -688,7 +688,7 @@
 .loginote-app-shell[data-view="bubble"] .review-entry-summary em {
   grid-column: 1 / -1;
   color: var(--ln-text-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-style: normal;
 }
 
@@ -699,14 +699,14 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .quick-check-entry {
-  min-height: 34px;
-  height: 34px;
-  padding: 0 10px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--ln-border-subtle);
   border-radius: 8px;
   background: transparent;
   color: var(--ln-text-secondary);
-  font: 500 11.5px/1 var(--ln-font-body);
+  font: 500 12.5px/1 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .quick-check-entry:hover {
@@ -720,9 +720,9 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-knowledge-start {
-  min-width: 120px;
-  min-height: 38px;
-  height: 38px;
+  min-width: 124px;
+  min-height: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -732,7 +732,7 @@
   border-radius: 8px;
   background: var(--ln-text-primary);
   color: var(--ln-bg-app);
-  font: 600 12.5px/1 var(--ln-font-body);
+  font: 600 13.5px/1 var(--ln-font-body);
   cursor: pointer;
   transition: background 150ms ease, opacity 150ms ease;
 }
@@ -787,12 +787,12 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child strong {
-  font: 600 13px/1.2 var(--ln-font-body);
+  font: 600 14px/1.2 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child span {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-tree {
@@ -800,7 +800,7 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-tree-row {
-  min-height: 34px;
+  min-height: 36px;
   grid-template-columns: 16px 14px minmax(0, 1fr) auto;
   gap: 6px;
   padding-right: 8px;
@@ -825,16 +825,16 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-tree-row > span:nth-of-type(2) {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-tree-row em {
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: rgba(230, 184, 106, 0.1);
   color: var(--ln-warning);
-  font-size: 9.5px;
+  font-size: 10.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-detail {
@@ -857,20 +857,20 @@
 
 .loginote-app-shell[data-view="bubble"] .review-project-placeholder p {
   color: var(--ln-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-detail-head > span {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.02em;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-detail-head h2 {
   margin: 6px 0 0;
-  font: 600 22px/1.3 var(--ln-font-body);
+  font: 600 24px/1.3 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-detail-head p {
@@ -879,7 +879,7 @@
   border-left: 2px solid var(--ln-accent-muted);
   background: var(--ln-accent-soft);
   color: var(--ln-text-secondary);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.65;
 }
 
@@ -898,13 +898,13 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-head strong {
-  font: 600 12.5px/1.25 var(--ln-font-body);
+  font: 600 13.5px/1.25 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-head small,
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-head > em {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-stats {
@@ -920,12 +920,12 @@
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-stats small {
   color: var(--ln-text-muted);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-stats strong {
   color: var(--ln-accent);
-  font: 600 13px/1 var(--ln-font-body);
+  font: 600 15px/1 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-list {
@@ -934,11 +934,11 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-list strong {
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-mastery-list em {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-question-head {
@@ -954,12 +954,12 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-question-head strong {
-  font: 600 13px/1.2 var(--ln-font-body);
+  font: 600 14px/1.2 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-question-head > span {
   color: var(--ln-text-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-questions {
@@ -989,16 +989,20 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-questions > button strong {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button small {
+  font-size: 11.5px;
+}
+
 .loginote-app-shell[data-view="bubble"] .review-project-start {
-  min-height: 40px;
+  min-height: 42px;
   border-radius: 8px;
   background: var(--ln-text-primary);
   color: var(--ln-bg-app);
-  font: 600 12.5px/1 var(--ln-font-body);
+  font: 600 13.5px/1 var(--ln-font-body);
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-start:hover {
@@ -1006,8 +1010,40 @@
 }
 
 .loginote-app-shell[data-view="bubble"] .review-project-start svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-empty {
+  min-height: 120px;
+  gap: 8px;
+  color: var(--ln-text-muted);
+  font-size: 13px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-empty svg {
+  width: 17px;
+  height: 17px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-empty {
+  min-height: 64px;
+  color: var(--ln-text-muted);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-help {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-help summary {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-help p,
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-help small {
+  font-size: 11.5px;
+  line-height: 1.6;
 }
 
 /* ------------------------------------------------------------------ responsive */
