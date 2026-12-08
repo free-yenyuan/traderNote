@@ -593,6 +593,7 @@ export default function App() {
     setCurrentView('settings');
   };
   const [agentNewPlanDraft, setAgentNewPlanDraft] = useState<{ id: string; value: PlanBuilderDraftValue } | null>(null);
+  const [homePlanGoal, setHomePlanGoal] = useState('');
   const [agentPlanEditorQueue, setAgentPlanEditorQueue] = useState<PublishedPlanEditorValue[]>([]);
   const [agentPlanEditorBaseRevisions, setAgentPlanEditorBaseRevisions] = useState<Record<string, string>>({});
   const agentPlanEditorQueueRef = useRef(agentPlanEditorQueue);
@@ -2051,7 +2052,6 @@ export default function App() {
       setSyncStatus(p => ({ ...p, isSyncing: false, statusText: "仅桌面版支持本地数据目录" }));
     }
   };
-  const handleOpenLearn = () => { setCurrentView("learn"); };
   const handleEnterBubbleMode = (request?: AgentReviewLaunchRequest) => {
     if (!allowWorkspaceNavigation()) return;
     const validRequest = normalizeAgentReviewLaunchRequest(request);
@@ -3740,15 +3740,22 @@ export default function App() {
     }));
   }
 
-  return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell,
+  const noteSelectionVisible = currentView === 'editor' || contextNavigation.active;
+  const noteNavigatorId = noteSelectionVisible ? (contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId) : null;
+  const noteNavigator = shellPolicy.showGlobalHeader
+    ? React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: noteNavigatorId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision, integrated: true, onOpenNotesView: () => setCurrentView('editor') })
+    : null;
+
+  return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell, 'data-view': currentView,
     onKeyDownCapture: handleNoteEditingActivity, onPointerDownCapture: handleNoteEditingActivity, onScrollCapture: handleNoteEditingActivity },
     shellPolicy.showGlobalHeader && React.createElement(WorkspaceNavigation, {
       currentView,
       training: shellTraining,
       onSelectView: setCurrentView,
-      onOpenLearn: handleOpenLearn,
       onOpenReview: () => handleEnterBubbleMode(),
       onOpenPrivacy: () => setIsPrivacyOpen(true),
+      noteNavigator: noteNavigator ?? undefined,
+      noteOpen: noteSelectionVisible,
     }),
     React.createElement('div', { className: 'workspace-stage' },
       shellPolicy.showGlobalHeader
@@ -3766,7 +3773,6 @@ export default function App() {
       currentView !== 'settings' && React.createElement(ModelSettingsFeedback, { state: llmSaveState,
         onRetry: () => { void retryLlmSettingsSave().catch(() => {}); } }),
       React.createElement('div', { className: 'workspace-content' },
-        shellPolicy.showGlobalSidebar && React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision }),
         React.createElement('main', { className: 'flex-1 min-h-0 min-w-0 flex overflow-hidden relative' },
         React.createElement('div', { className: 'flex-1 min-h-0 min-w-0 flex overflow-hidden relative',
           'data-context-source': currentView, inert: contextNavigation.active, 'aria-hidden': contextNavigation.active,
@@ -3777,6 +3783,14 @@ export default function App() {
           notes,
           onContinueProject: handleContinueHomeProject,
           onOpenPlan: () => setCurrentView('timeline'),
+          onCreatePlan: (goal) => {
+            setHomePlanGoal(goal?.trim() || '');
+            setAgentNewPlanDraft(null);
+            setAgentPlanEditorQueue([]);
+            setAgentPlanEditorBaseRevisions({});
+            setEditingPlanRootId(null);
+            setCurrentView('plan');
+          },
           onOpenReview: () => handleEnterBubbleMode(),
           onOpenProfile: () => setCurrentView('profile'),
         }),
@@ -3858,6 +3872,7 @@ export default function App() {
           onAddStructureItem: handleAddPlanWorkspaceStructureItem,
           onOpenPlanBuilder: () => {
             setAgentNewPlanDraft(null);
+            setHomePlanGoal('');
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});
             setEditingPlanRootId(null);
@@ -3865,6 +3880,7 @@ export default function App() {
           },
           onOpenPlanEditor: (rootId: string) => {
             setAgentNewPlanDraft(null);
+            setHomePlanGoal('');
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});
             setPlanWorkspaceFocusId(rootId);
@@ -3923,6 +3939,7 @@ export default function App() {
             if (!originatedFromAgent) clearManualPlanDraft(planDraftKey(`${isPlanPreviewDemo ? 'demo:' : ''}new`));
             setAgentNewPlanDraft(null);
             setAgentPlanEditorBaseRevisions({});
+            setHomePlanGoal('');
             if (originatedFromAgent && persisted && !isPlanPreviewDemo) {
                 updateWorkflowHandoff(buildPersistedPlanHandoff({
                   scopeProjectId: persisted.rootId,
@@ -3942,6 +3959,7 @@ export default function App() {
             }
           },
           initialValue: editingPlanInitialValue,
+          initialGoal: editingPlanRootId || agentNewPlanDraft || agentPlanEditorQueue.length ? undefined : homePlanGoal,
           draftValue: agentNewPlanDraft?.value || (agentPlanEditorQueue[0] ? {
             tree: agentPlanEditorQueue[0].tree,
             planMeta: agentPlanEditorQueue[0].planMeta,
@@ -3961,6 +3979,7 @@ export default function App() {
           onCancel: () => {
             if (!agentNewPlanDraft && !agentPlanEditorQueue.length) clearManualPlanDraft(planDraftKey(`${isPlanPreviewDemo ? 'demo:' : ''}${editingPlanRootId || 'new'}`));
             if (editingPlanRootId) setPlanWorkspaceFocusId(editingPlanRootId);
+            setHomePlanGoal('');
             setAgentNewPlanDraft(null);
             setAgentPlanEditorQueue([]);
             setAgentPlanEditorBaseRevisions({});

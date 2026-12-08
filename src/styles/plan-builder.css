@@ -1,0 +1,1654 @@
+/*
+ * TraderNote · Plan builder
+ * The composer keeps its three-pane editing model but moves it onto the same
+ * graphite surfaces, readable type scale and soft-blue accent as the plan
+ * workspace. Legacy indigo/jade fills and 8–10px labels are overridden here.
+ */
+
+.dark .loginote-app-shell[data-view="plan"] {
+  --ln-bg-app: #0a0b0d;
+  --ln-bg-surface: #101216;
+  --ln-bg-subtle: #16191f;
+  --ln-bg-elevated: #16191f;
+  --ln-text-primary: #f4f5f7;
+  --ln-text-secondary: #a5abb5;
+  --ln-text-muted: #8a909b;
+  --ln-text-faint: #6f7682;
+  --ln-border: rgba(255, 255, 255, 0.1);
+  --ln-border-subtle: rgba(255, 255, 255, 0.06);
+  --ln-panel-bg: #101216;
+  --ln-panel-border: rgba(255, 255, 255, 0.06);
+  --ln-card-bg: #16191f;
+  --ln-card-border: rgba(255, 255, 255, 0.08);
+  --ln-input-bg: #0a0b0d;
+  --ln-input-border: rgba(255, 255, 255, 0.1);
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: rgba(138, 169, 255, 0.12);
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.34);
+  --ln-text-on-accent: #0a1020;
+  --ln-success: #7fd6a6;
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+  --ln-font-body: "Noto Sans SC Variable", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --ln-font-ui: var(--ln-font-body);
+  --ln-font-display: var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder {
+  background: var(--ln-bg-app) !important;
+  color: var(--ln-text-primary);
+  font-family: var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder ::selection {
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+}
+
+/* ------------------------------------------------------------------ header */
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-header {
+  padding: 16px 20px 8px !important;
+  background: transparent !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-header > * + * {
+  margin-top: 10px !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-kicker {
+  gap: 8px;
+  padding: 0;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-kicker span {
+  color: var(--ln-text-faint);
+  font: 600 11.5px/1 var(--ln-font-body);
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-kicker p {
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .workbench-title-bar {
+  padding: 14px 16px !important;
+  border: 1px solid var(--ln-border-subtle) !important;
+  border-radius: 12px !important;
+  background: var(--ln-bg-surface) !important;
+  box-shadow: none !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .workbench-title-bar > div:first-child {
+  margin-bottom: 10px !important;
+  gap: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .workbench-title-bar > div:first-child > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ln-accent) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .workbench-title-bar input[type="text"] {
+  color: var(--ln-text-primary) !important;
+  font: 600 24px/1.35 var(--ln-font-body) !important;
+  letter-spacing: -0.02em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .workbench-title-bar input[type="text"]::placeholder {
+  color: var(--ln-text-faint);
+  font-weight: 400;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary {
+  gap: 5px 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary > span {
+  gap: 4px;
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary > span svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary > button {
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary > button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-summary > button svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ------------------------------------------------------------------ materials */
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation {
+  gap: 10px 12px;
+  padding: 12px 16px;
+  margin: 0;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation-summary {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation-summary > strong {
+  color: var(--ln-text-primary);
+  font: 600 13.5px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation-summary p {
+  margin: 4px 0 0;
+  max-width: 720px;
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation > button {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation > button:first-of-type {
+  border-color: transparent;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation > button:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .learning-preparation > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link {
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link input {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 7px;
+  background: var(--ln-bg-app);
+  color: var(--ln-text-primary);
+  font: 400 12.5px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link input::placeholder {
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link input:focus-visible {
+  outline: 2px solid var(--ln-focus-ring);
+  outline-offset: 1px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-link button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-documents,
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-links {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-documents li > button,
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-links button {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-documents li > button:hover,
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-preparation-links button:hover {
+  color: var(--ln-danger);
+}
+
+/* ------------------------------------------------------------------ actions */
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-actions {
+  min-height: 40px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-actions button {
+  min-height: 34px;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-ai-button {
+  padding: 0 12px !important;
+  border: 1px solid transparent !important;
+  background: var(--ln-accent-soft) !important;
+  color: var(--ln-accent) !important;
+  font: 500 12.5px/1 var(--ln-font-body) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-ai-button:hover {
+  border-color: var(--ln-accent-muted) !important;
+  color: var(--ln-accent-hover) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-ai-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-blueprint-count {
+  color: var(--ln-text-faint) !important;
+  font-size: 11.5px !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-draft-save-status {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-cancel-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-cancel-button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-create-tree-button {
+  min-height: 34px;
+  padding: 0 14px !important;
+  border: 1px solid transparent !important;
+  background: var(--ln-text-primary) !important;
+  color: var(--ln-bg-app) !important;
+  font: 600 12.5px/1 var(--ln-font-body) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-create-tree-button:hover {
+  background: var(--ln-text-primary) !important;
+  filter: brightness(1.05);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-create-tree-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-create-tree-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-imported-draft {
+  padding: 12px 14px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-imported-draft strong {
+  font: 600 13px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-imported-draft small {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-imported-draft > button {
+  min-height: 32px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-assessment {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-assessment strong {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-assessment small,
+.loginote-app-shell[data-view="plan"] .plan-builder .plan-condition-assessment li {
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ composer shell */
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-composer {
+  flex: 1 0 480px;
+  min-height: 480px;
+  margin: 12px 20px 20px;
+  grid-template-columns: 200px minmax(0, 1fr) 300px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-inspector {
+  padding: 16px 14px;
+  background: var(--ln-bg-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-kicker {
+  color: var(--ln-text-faint);
+  font: 600 11.5px/1 var(--ln-font-body);
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette h3 {
+  margin: 5px 0 3px;
+  color: var(--ln-text-primary);
+  font: 600 18px/1.2 var(--ln-font-body);
+  letter-spacing: -0.01em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette > p {
+  margin: 0 0 14px;
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card {
+  grid-template-columns: 26px 1fr 13px;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 9px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card:hover,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-active {
+  border-color: var(--ln-accent-muted);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card > svg:first-child {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  border-radius: 7px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-execution > svg:first-child {
+  background: color-mix(in srgb, var(--ln-warning) 12%, var(--ln-bg-surface));
+  color: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card strong {
+  font: 500 13px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card small {
+  margin-top: 2px;
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-guide span {
+  color: var(--ln-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-guide p {
+  margin: 3px 0 10px 22px;
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-projects {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top-color: var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle {
+  grid-template-columns: 26px minmax(0, 1fr) 13px;
+  gap: 8px;
+  padding: 9px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle:hover,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle.is-active {
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-bg-surface);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle > svg:first-child {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-toggle small {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-panel {
+  padding: 8px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-panel > label {
+  border-color: var(--ln-border-subtle);
+  border-radius: 7px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-panel > label input {
+  color: var(--ln-text-primary);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-list > button {
+  padding: 8px 6px;
+  border-bottom-color: var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-list strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-list small {
+  color: var(--ln-text-muted);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-list > p {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-hint {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-toolbar {
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-toolbar svg {
+  width: 15px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-toolbar strong {
+  font: 600 14px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-toolbar small {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom {
+  gap: 5px;
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom button {
+  width: 28px;
+  height: 28px;
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom output {
+  min-width: 54px;
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom input {
+  accent-color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-scroll {
+  scrollbar-color: color-mix(in srgb, var(--ln-text-muted) 32%, transparent) transparent;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-hidden-rows {
+  padding: 9px;
+  border-bottom-color: var(--ln-border-subtle);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-gesture-feedback {
+  padding: 9px 13px;
+  border-color: var(--ln-border);
+  border-radius: 9px;
+  background: var(--ln-bg-elevated);
+  color: var(--ln-text-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-gesture-feedback small {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-milestone-line > span {
+  padding: 4px 7px;
+  background: var(--ln-bg-elevated);
+  border-color: var(--ln-border);
+  border-radius: 0 6px 6px 0;
+  color: var(--ln-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-milestone-line small {
+  color: var(--ln-text-muted);
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-milestone-flag {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-elevated);
+  color: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-milestone-line.is-selected > span {
+  color: var(--ln-accent);
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-milestone-line.is-selected .dual-milestone-flag {
+  color: var(--ln-accent);
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-weeks {
+  height: 46px;
+  padding-left: 96px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-weeks > div {
+  padding: 7px 9px;
+  border-left: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-weeks strong {
+  color: var(--ln-text-secondary);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-weeks span {
+  color: var(--ln-text-faint);
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading {
+  height: 46px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading.is-execution {
+  margin-top: 4px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading strong {
+  color: var(--ln-text-secondary);
+  font: 500 12px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading small {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading svg {
+  width: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading.is-execution svg {
+  color: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-section-heading button {
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-structure-row,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-row {
+  min-height: 60px;
+  border-bottom-color: var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-structure-row.depth-0,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-structure-row.depth-1 {
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-row {
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-row-caption,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-group-caption {
+  background: var(--ln-bg-subtle);
+  border-right: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-row-caption > span {
+  color: var(--ln-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-row-caption > small {
+  color: var(--ln-text-faint);
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-group-caption strong {
+  color: var(--ln-text-secondary);
+  font: 500 12px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-group-caption small {
+  color: var(--ln-text-faint);
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-group-actions button {
+  width: 20px;
+  height: 20px;
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block {
+  height: 44px;
+  padding: 0 14px;
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block.depth-1 {
+  background: color-mix(in srgb, var(--ln-accent-soft) 70%, var(--ln-bg-surface));
+  border-color: var(--ln-border);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block.depth-2,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block.depth-3,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block.depth-4 {
+  background: var(--ln-bg-subtle);
+  border-color: var(--ln-border-subtle);
+  border-style: solid;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-block {
+  height: 44px;
+  padding: 0 14px;
+  border-color: color-mix(in srgb, var(--ln-warning) 30%, var(--ln-border));
+  background: color-mix(in srgb, var(--ln-warning) 10%, var(--ln-bg-surface));
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block strong,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-block strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block small,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-block small {
+  color: var(--ln-text-muted);
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block:hover,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-project-block.is-selected,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-block:hover,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-execution-block.is-selected {
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+  outline: 1px solid var(--ln-accent);
+}
+
+/* ------------------------------------------------------------------ inspector */
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title small {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title strong {
+  color: var(--ln-text-primary);
+  font: 600 15px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title > button {
+  min-width: 58px;
+  height: 28px;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ln-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title > button:hover {
+  border-color: color-mix(in srgb, var(--ln-danger) 40%, var(--ln-border));
+  background: color-mix(in srgb, var(--ln-danger) 10%, transparent);
+  color: var(--ln-danger);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-inspector-title > button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields {
+  gap: 11px;
+  padding-top: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields label {
+  gap: 5px;
+  color: var(--ln-text-muted);
+  font: 500 11.5px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields label > span {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields label > span.is-wide {
+  position: static;
+  right: auto;
+  bottom: auto;
+  align-self: flex-start;
+  line-height: 1.5;
+  pointer-events: auto;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields input,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields select,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-fields textarea {
+  min-height: 34px;
+  padding: 7px 9px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 7px;
+  background: var(--ln-bg-app);
+  color: var(--ln-text-primary);
+  font: 400 12.5px/1.4 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-date-pair {
+  gap: 8px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-rule-note,
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-assessment {
+  padding: 10px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-rule-note p {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-assessment strong {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-builder .dual-assessment small {
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ conditions dialog */
+.loginote-app-shell[data-view="plan"] .plan-condition-backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel {
+  border: 1px solid var(--ln-border);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header {
+  min-height: 58px;
+  padding: 12px 16px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header strong {
+  color: var(--ln-text-primary);
+  font: 600 15px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header small,
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header em {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-panel > header > button {
+  width: 30px;
+  height: 30px;
+  border-color: var(--ln-border-subtle);
+  background: transparent;
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-grid {
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-top-color: var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-grid article {
+  padding: 12px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-grid h3 {
+  margin-bottom: 8px;
+  color: var(--ln-text-secondary);
+  font: 500 12.5px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-grid h3 svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-fields label > span,
+.loginote-app-shell[data-view="plan"] .plan-condition-wide > span,
+.loginote-app-shell[data-view="plan"] .plan-weekday-picker > span {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-fields input,
+.loginote-app-shell[data-view="plan"] .plan-condition-fields select,
+.loginote-app-shell[data-view="plan"] .plan-condition-wide textarea {
+  min-height: 34px;
+  padding: 6px 9px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 7px;
+  background: var(--ln-bg-app);
+  color: var(--ln-text-primary);
+  font-size: 12.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-segment {
+  border-radius: 7px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-segment button {
+  min-height: 30px;
+  border-radius: 5px;
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-segment button.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-weekday-picker button {
+  width: 28px;
+  height: 28px;
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-weekday-picker button.is-active {
+  border-color: transparent;
+  background: var(--ln-accent);
+  color: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-condition-wide textarea {
+  min-height: 64px;
+  line-height: 1.55;
+}
+
+/* ------------------------------------------------------------------ AI dialog */
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog {
+  border: 1px solid var(--ln-border);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog-header {
+  background: var(--ln-bg-app) !important;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog-header span {
+  color: var(--ln-text-primary);
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog-header svg {
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog h3 {
+  color: var(--ln-text-primary);
+  font: 600 18px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog p {
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog textarea,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog input[type="text"] {
+  background: var(--ln-bg-app) !important;
+  border: 1px solid var(--ln-border-subtle) !important;
+  border-radius: 8px !important;
+  color: var(--ln-text-primary) !important;
+  font: 400 13px/1.6 var(--ln-font-body) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog textarea::placeholder,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog input[type="text"]::placeholder {
+  color: var(--ln-text-faint) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog textarea:focus,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog input[type="text"]:focus {
+  border-color: var(--ln-accent) !important;
+  box-shadow: 0 0 0 3px var(--ln-focus-ring) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-500,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-600,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-700 {
+  background: var(--ln-text-primary) !important;
+  color: var(--ln-bg-app) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-500:hover,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-600:hover,
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog button.bg-indigo-700:hover {
+  filter: brightness(1.05);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog .rounded-br-md.bg-indigo-500 {
+  background: var(--ln-accent-soft) !important;
+  color: var(--ln-text-primary) !important;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog .plan-research-option {
+  color: var(--ln-text-secondary);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-dialog .plan-research-option small {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-step {
+  border: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-step.is-current {
+  background: var(--ln-accent);
+  color: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-step.is-complete {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-hours-option {
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-hours-option[aria-pressed="true"] {
+  border-color: var(--ln-accent);
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+/* ------------------------------------------------------------------ commit / library */
+.loginote-app-shell[data-view="plan"] .plan-commit-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 18px;
+  border: 1px solid var(--ln-border);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header {
+  padding-bottom: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header span {
+  color: var(--ln-text-faint);
+  font: 600 11px/1 var(--ln-font-body);
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header h2 {
+  margin: 6px 0 4px;
+  color: var(--ln-text-primary);
+  font: 600 18px/1.35 var(--ln-font-body);
+  letter-spacing: -0.01em;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header p {
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header > button {
+  width: 30px;
+  height: 30px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header > button:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > header > button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target {
+  margin-top: 14px;
+  padding: 12px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target > span {
+  gap: 3px 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target small {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target strong {
+  color: var(--ln-text-primary);
+  font: 600 13px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-target em {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-stats {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-stats > span {
+  gap: 4px;
+  padding: 10px 6px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-stats strong {
+  color: var(--ln-text-primary);
+  font: 600 17px/1 var(--ln-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-stats small {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-notice {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-notice.is-safe {
+  background: var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-notice svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > ul {
+  margin-top: 10px;
+  padding: 8px 12px 8px 26px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12.5px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer button:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer button.is-primary {
+  border-color: transparent;
+  background: var(--ln-text-primary);
+  color: var(--ln-bg-app);
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer button.is-primary:hover {
+  background: var(--ln-text-primary);
+  color: var(--ln-bg-app);
+  filter: brightness(1.05);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-commit-dialog > footer svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  height: min(36rem, calc(100dvh - 2rem));
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-toolbar {
+  min-height: 36px;
+  margin: 12px 0 4px;
+  padding: 0 10px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-toolbar input {
+  color: var(--ln-text-primary);
+  font-size: 12.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-toolbar input::placeholder {
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-error {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-list {
+  gap: 6px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-item {
+  padding: 10px 12px;
+  border-color: var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-item.is-selected,
+.loginote-app-shell[data-view="plan"] .plan-library-item.is-bound {
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-item strong {
+  color: var(--ln-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-item small {
+  color: var(--ln-text-muted);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-empty {
+  color: var(--ln-text-muted);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-library-footnote {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ generating overlay */
+.loginote-app-shell[data-view="plan"] .plan-ai-loading {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-loading-dialog {
+  padding: 32px 40px;
+  border: 1px solid var(--ln-border);
+  border-radius: 14px;
+  background: var(--ln-bg-surface) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-loading-tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--ln-accent-soft) !important;
+  color: var(--ln-accent);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-loading-tile svg {
+  width: 26px;
+  height: 26px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-loading-dialog p {
+  color: var(--ln-text-secondary);
+  font: 500 13px/1.5 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="plan"] .plan-ai-loading-dot {
+  background: var(--ln-accent) !important;
+}
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 1180px) {
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-composer {
+    grid-template-columns: 180px minmax(0, 1fr) 272px;
+    margin-inline: 14px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-toolbar {
+    height: auto;
+    min-height: 52px;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom {
+    flex-wrap: wrap;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom output {
+    display: none;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-zoom input {
+    width: 48px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-actions .plan-draft-save-status {
+    display: none;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-actions .plan-blueprint-count {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1080px) {
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-composer {
+    flex: none;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    grid-template-rows: auto 420px;
+    min-height: 0;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px 170px;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 12px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ln-border-subtle);
+    overflow: visible;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-kicker {
+    display: none;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette h3 {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette > p {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
+    font-size: 11.5px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card {
+    margin: 0;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-structure {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-execution {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-projects {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+    padding-top: 8px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-guide {
+    display: none;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-center {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-inspector {
+    grid-column: 2;
+    grid-row: 2;
+    border-left: 1px solid var(--ln-border-subtle);
+  }
+}
+
+@media (max-width: 900px) {
+  .loginote-app-shell[data-view="plan"] .plan-builder .plan-builder-header {
+    padding-inline: 14px !important;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-composer {
+    flex: none;
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 420px auto;
+    min-height: 0;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-inspector {
+    border: 0;
+    border-bottom: 1px solid var(--ln-border-subtle);
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette h3 {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    align-self: start;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-palette > p {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    align-self: start;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-structure,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-palette-card.is-execution {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-existing-projects {
+    grid-column: 1 / -1;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 420px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-plan-inspector {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    border-left: 0;
+    padding: 16px 18px 20px;
+    overflow: visible;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px 14px;
+  }
+
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > .dual-date-pair,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > .dual-rule-note,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > .dual-assessment,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > .plan-recurrence-weekdays,
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > label:has(textarea),
+  .loginote-app-shell[data-view="plan"] .plan-builder .dual-fields > small {
+    grid-column: 1 / -1;
+  }
+}

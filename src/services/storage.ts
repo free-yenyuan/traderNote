@@ -125,7 +125,7 @@ export function createInitialNotes(now = new Date()): NoteItem[] {
 export const INITIAL_NOTES: NoteItem[] = createInitialNotes();
 
 export const DEFAULT_SETTINGS: VaultSettings = {
-  theme: "light", accentColor: 'emerald', localOnly: false,
+  theme: "dark", accentColor: '#4FD8FF', localOnly: false,
   enableEncryption: false, cloudSyncEnabled: true, autoAiSegment: true,
   dueNotification: true, fontSize: 16,
   resourceCollectionMode: 'review',
@@ -539,7 +539,8 @@ export function normalizeAppSettings(raw: unknown): VaultSettings {
   merged.fontSize = typeof legacySize === 'number' && Number.isFinite(legacySize)
     ? Math.max(12, Math.min(28, legacySize)) : legacySize === 'small' ? 14 : legacySize === 'large' ? 18 : 16;
   if (!['light', 'dark', 'system'].includes(merged.theme)) merged.theme = DEFAULT_SETTINGS.theme;
-  if (!['indigo', 'purple', 'emerald', 'coral', 'rose', 'amber', 'teal', 'slate'].includes(merged.accentColor || '')) {
+  if (!['indigo', 'purple', 'emerald', 'coral', 'rose', 'amber', 'teal', 'slate'].includes(merged.accentColor || '')
+    && !/^#[\da-f]{6}$/iu.test(merged.accentColor || '')) {
     merged.accentColor = DEFAULT_SETTINGS.accentColor;
   }
   if (merged.resourceCollectionMode !== 'auto') merged.resourceCollectionMode = 'review';

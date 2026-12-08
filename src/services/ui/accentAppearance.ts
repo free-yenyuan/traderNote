@@ -1,5 +1,6 @@
 import type { VaultSettings } from '../../types';
 export const ACCENT_PRESETS = ['indigo', 'purple', 'emerald', 'coral', 'rose', 'amber', 'teal', 'slate'] as const;
+const TERMINAL_ACCENT = '#4FD8FF';
 export function normalizeAccent(value: unknown): NonNullable<VaultSettings['accentColor']> {
   if (typeof value !== 'string') throw new Error('请选择强调色或提供 #RRGGBB 颜色');
   if (ACCENT_PRESETS.includes(value as typeof ACCENT_PRESETS[number])) return value as typeof ACCENT_PRESETS[number];
@@ -14,7 +15,7 @@ const hex = (rgb: Rgb) => '#' + rgb.map(channel => channel.toString(16).padStart
 export function customAccentTokens(value: string, dark: boolean): Record<string, string> {
   const color = normalizeAccent(value); if (!color.startsWith('#')) return {};
   const rgb = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16)) as Rgb;
-  const background: Rgb = dark ? [23, 28, 24] : [255, 254, 250];
+  const background: Rgb = dark ? [12, 17, 23] : [255, 254, 250];
   const target: Rgb = dark ? [255, 255, 255] : [0, 0, 0];
   let accent = rgb;
   for (let ratio = 0; ratio <= 1; ratio += 0.02) {
@@ -29,10 +30,11 @@ export function customAccentTokens(value: string, dark: boolean): Record<string,
 }
 export function applyAccentAppearance(value: unknown, dark: boolean, root: Pick<HTMLElement, 'dataset' | 'style'>): void {
   let accent: NonNullable<VaultSettings['accentColor']>;
-  try { accent = normalizeAccent(value || 'emerald'); } catch { accent = 'emerald'; }
+  try { accent = normalizeAccent(value || TERMINAL_ACCENT); } catch { accent = TERMINAL_ACCENT; }
   const custom = accent.startsWith('#');
   root.dataset.accent = custom ? 'custom' : accent;
-  const tokens = customAccentTokens(custom ? accent : 'emerald', dark);
+  // Terminal Graphite uses one locked ice-cyan accent in this visual pass.
+  const tokens = customAccentTokens(custom ? accent : TERMINAL_ACCENT, dark);
   for (const key of ['--ln-accent', '--ln-accent-hover', '--ln-accent-soft', '--ln-accent-muted', '--ln-focus-ring', '--ln-text-on-accent']) {
     if (tokens[key]) root.style.setProperty(key, tokens[key]); else root.style.removeProperty(key);
   }

@@ -475,7 +475,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onUpdate
           <div className="flex items-center gap-3 pt-1">
             <label htmlFor="settings-custom-accent" className="text-xs font-semibold">自定义主题色</label>
             <input id="settings-custom-accent" type="color" aria-describedby="settings-custom-accent-hint"
-              value={/^#[\da-f]{6}$/iu.test(settings.accentColor || '') ? settings.accentColor : '#2f5743'}
+              value={/^#[\da-f]{6}$/iu.test(settings.accentColor || '') ? settings.accentColor : '#4FD8FF'}
               onChange={event => onUpdateSettings({ accentColor: event.target.value.toUpperCase() as `#${string}` })}
               className="w-12 h-11 p-1 rounded-lg border border-[var(--ln-border)] bg-[var(--ln-bg-surface)]" />
             <output htmlFor="settings-custom-accent" className="text-xs text-[var(--ln-text-secondary)]">{settings.accentColor?.startsWith('#') ? settings.accentColor : '选择任意颜色'}</output>

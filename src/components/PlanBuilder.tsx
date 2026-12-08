@@ -5,6 +5,8 @@ import { readPublicTextbookUrl } from '../services/textbook/jobClient';
 import { PREPARATION_MAX_MATERIALS } from '../services/progressiveLearning/preparation';
 import { bindYoutubePlaylistVideos } from '../services/youtubePlaylistBinding';
 import { isYoutubePlaylistUrl } from '../services/youtubeUrls';
+import { bindBilibiliPlaylistVideos } from '../services/bilibiliPlaylistBinding';
+import { BILIBILI_PLAYLIST_MAX_VIDEOS, isBilibiliPlaylistUrl } from '../services/bilibiliUrls';
 import './progressive/progressiveCourse.css';
 import { loadManualPlanDraft, loadConflictingManualPlanDraft, saveManualPlanDraft } from '../services/ui/manualPlanDraft';
 import { createUndoHistory, recordUndoHistory, moveUndoHistory, type UndoHistory } from '../services/ui/undoHistory';
@@ -53,6 +55,7 @@ interface PlanBuilderProps {
   onBatchCreate: (tree: PlanNode[], planMeta?: Partial<PlanMeta>) => void | Promise<void>;
   initialValue?: PublishedPlanEditorValue | null;
   draftValue?: PlanBuilderDraftValue | null;
+  initialGoal?: string;
   onBatchUpdate?: (rootId: string, tree: PlanNode[], planMeta?: Partial<PlanMeta>, baseValue?: PublishedPlanEditorValue) => void | Promise<void>;
   /** Mirrors the live editor state for crash-safe Agent draft recovery; it never commits notes. */
   onDraftChange?: (value: PlanBuilderDraftValue) => void;
@@ -408,7 +411,7 @@ const StickyNote: React.FC<{
 };
 
 // ===== Main PlanBuilder Workbench =====
-export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [] }) => {
+export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initialValue, draftValue, initialGoal, onBatchUpdate, onDraftChange, onReviewPortfolio, onCancel, draftStorageKey, isActive = true, capacitySettings = cachedCapacitySettings(), allPlanNotes = [] }) => {
   const editorBaseRef = useRef(initialValue || undefined);
   const initialDate = homeLocalDate();
   const draftBase = useRef(initialValue ? JSON.stringify({ tree: initialValue.tree, meta: initialValue.planMeta }) : 'new');
@@ -418,7 +421,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const initialRoot = recoveredDraft?.tree[0] || initialValue?.tree[0] || draftValue?.tree[0];
   const initialMeta = recoveredDraft?.planMeta || initialValue?.planMeta || draftValue?.planMeta;
   const initialConditions = initialMeta?.conditions;
-  const [rootTitle, setRootTitle] = useState(initialRoot?.title || '');
+  const [rootTitle, setRootTitle] = useState(initialGoal || initialRoot?.title || '');
   const [rootStartDate, setRootStartDate] = useState(initialMeta?.startDate || initialRoot?.startDate || initialDate);
   const [rootDueDate, setRootDueDate] = useState(initialMeta?.targetDate || initialRoot?.dueDate || '');
   const [rootPriority, setRootPriority] = useState<'high' | 'medium' | 'low'>(initialMeta?.portfolioPriority || initialRoot?.priority || 'medium');
@@ -498,7 +501,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
   const [goalEvidence, setGoalEvidence] = useState(initialConditions?.goalEvidence || '');
   const [constraintNotes, setConstraintNotes] = useState(initialConditions?.constraintNotes || '');
   const [aiStep, setAiStep] = useState<PlanStepperStep>(0);
-  const [aiSubject, setAiSubject] = useState('');
+  const [aiSubject, setAiSubject] = useState(initialGoal || '');
   // The wizard and advanced conditions edit the same draft field. Keeping two
   // states lets an older completion criterion mask the wizard's new goal.
   const aiExpectation = goalEvidence;
@@ -564,6 +567,43 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
         if (documents.length) setPreparationLinkDraft('');
       } catch (error) {
         setMaterialError(error instanceof Error ? error.message : '播放列表读取失败');
+      } finally {
+        setPreparingLink(false); setPreparingLinkProgress('');
+      }
+      return;
+    }
+    if (isBilibiliPlaylistUrl(href)) {
+      setPreparingLink(true); setPreparingLinkProgress('读取分P…'); setMaterialError('');
+      try {
+        const result = await bindBilibiliPlaylistVideos({
+          url: href,
+          existingSourceUrls: (generatedPlanMeta.preparationDocuments || []).flatMap(document => document.sourceUrl ? [document.sourceUrl] : []),
+          concurrency: 3,
+          onProgress: progress => setPreparingLinkProgress(`绑定 ${progress.completed}/${progress.total}…`),
+        });
+        const available = Math.max(0, PREPARATION_MAX_MATERIALS - (generatedPlanMeta.preparationDocuments || []).length);
+        const documents = result.items.slice(0, available).flatMap(item => item.documentId ? [{ id: item.documentId, title: item.title,
+          indexable: item.indexable ?? true, sourceUrl: item.sourceUrl, resourceType: 'video' as const }] : []);
+        if (documents.length) {
+          setGeneratedPlanMeta(previous => ({ ...previous, preparationDocuments: [...new Map([...(previous.preparationDocuments || []), ...documents]
+            .map(document => [document.id, document])).values()].slice(0, PREPARATION_MAX_MATERIALS) }));
+        }
+        const parts = [`B 站视频「${result.playlistTitle}」`];
+        if (documents.length) parts.push(`已绑定 ${documents.length} 个视频`);
+        if (result.skipped) parts.push(`跳过 ${result.skipped} 个已绑定视频`);
+        if (result.failures.length) parts.push(`${result.failures.length} 个视频字幕失败`);
+        if (result.truncated) parts.push(`仅处理前 ${BILIBILI_PLAYLIST_MAX_VIDEOS} 个视频`);
+        const overflow = result.items.length > documents.length;
+        const summary = parts.join('，');
+        if (result.failures.length || result.truncated || overflow) {
+          setMaterialError(`${summary}${overflow ? `；计划最多保留 ${PREPARATION_MAX_MATERIALS} 份资料` : ''}${result.failures.length
+            ? `。失败示例：${result.failures.slice(0, 3).map(item => `${item.title}（${item.error}）`).join('；')}` : ''}`);
+        } else {
+          setMaterialNotice(summary);
+        }
+        if (documents.length) setPreparationLinkDraft('');
+      } catch (error) {
+        setMaterialError(error instanceof Error ? error.message : 'B 站视频列表读取失败');
       } finally {
         setPreparingLink(false); setPreparingLinkProgress('');
       }
@@ -1324,7 +1364,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     <div ref={builderRef} className="plan-builder flex-1 flex flex-col bg-[#FFFDF7] dark:bg-slate-950">
       {/* ===== Title Bar ===== */}
       <div className="plan-builder-header p-4 flex-shrink-0 space-y-3">
-        <div className="plan-builder-kicker"><span>{initialValue ? 'PLAN EDITOR' : 'PLAN COMPOSER'}</span><p>{onReviewPortfolio ? '正在编辑组合中的一个计划；返回总览后统一确认，当前不会单独保存。' : initialValue ? '已载入当前根计划；保存时只覆盖这一计划，其他计划保持不变。' : '先形成可审核蓝图，再写入项目、任务与里程碑。'}</p></div>
+        <div className="plan-builder-kicker"><span>{initialValue ? '编辑计划' : '新建计划'}</span><p>{onReviewPortfolio ? '正在编辑组合中的一个计划；返回总览后统一确认，当前不会单独保存。' : initialValue ? '已载入当前根计划；保存时只覆盖这一计划，其他计划保持不变。' : '先形成可审核蓝图，再写入项目、任务与里程碑。'}</p></div>
         {draftSaveError && <p role="alert">草图暂存失败，请不要关闭页面；可重试本地暂存。<button type="button" onClick={() => { try { saveManualPlanDraft(draftStorageKey, draftBase.current, recoverableDraftValue); setDraftSaveError(false); } catch { setDraftSaveError(true); } }}>重试</button></p>}
         {conflictingDraft && !conflictDismissed && <p className="plan-draft-conflict" role="status">原计划已更新，当前显示最新版本；旧草图已保留。
           <button type="button" onClick={() => { applyDraft(conflictingDraft); setConflictDismissed(true); }}>导入旧草图继续调整</button>
@@ -1358,7 +1398,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
           <div className="plan-preparation-link">
             <input value={preparationLinkDraft} onChange={event => setPreparationLinkDraft(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addPreparationLink(); } }}
-              placeholder="粘贴 YouTube/Bilibili 视频或 YouTube 播放列表链接（需公开字幕）" aria-label="绑定视频链接" />
+              placeholder="粘贴 YouTube/Bilibili 视频、YouTube 播放列表或 B 站分P/合集链接（需公开字幕）" aria-label="绑定视频链接" />
             <button type="button" disabled={!preparationLinkDraft.trim() || preparingLink || commitSaving}
               onClick={() => void addPreparationLink()}>{preparingLink ? (preparingLinkProgress || '正在下载字幕…') : '绑定视频'}</button>
           </div>
@@ -1715,7 +1755,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {libraryOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => setLibraryOpen(false)}>
         <section ref={libraryDialogRef} tabIndex={-1} className="plan-commit-dialog plan-library-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-library-title" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>LOCAL MATERIALS</span><h2 id="plan-library-title">从资料库选择</h2><p>选择已入库的资料，随计划绑定到根项目；不会重复上传或移动原文件。</p></div><button type="button" aria-label="关闭资料库选择" onClick={() => setLibraryOpen(false)}><X /></button></header>
+          <header><div><span>本地资料</span><h2 id="plan-library-title">从资料库选择</h2><p>选择已入库的资料，随计划绑定到根项目；不会重复上传或移动原文件。</p></div><button type="button" aria-label="关闭资料库选择" onClick={() => setLibraryOpen(false)}><X /></button></header>
           <div className="plan-library-toolbar"><Search aria-hidden="true" /><input type="search" value={libraryQuery} onChange={event => setLibraryQuery(event.target.value)} placeholder="搜索资料名称或格式…" aria-label="搜索资料库" /></div>
           {libraryError && <p className="plan-library-error" role="alert">{libraryError}</p>}
           <div className="plan-library-body">
@@ -1735,13 +1775,13 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {commitConfirmOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => { if (!commitSavingRef.current) setCommitConfirmOpen(false); }}>
         <section ref={commitDialogRef} tabIndex={-1} className="plan-commit-dialog" role="dialog" aria-modal="true" aria-busy={commitSaving} aria-labelledby="plan-commit-title" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>FINAL REVIEW</span><h2 id="plan-commit-title">确认写入{tradingPlan ? '训练' : '学习'}计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
+          <header><div><span>写入前确认</span><h2 id="plan-commit-title">确认写入{tradingPlan ? '训练' : '学习'}计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
           <div className="plan-commit-target"><FileCheck2 /><span><small>{initialValue ? '覆盖范围' : '新计划'}</small><strong>{rootTitle}</strong><em>{rootStartDate} — {rootDueDate || '弹性结束'}</em></span></div>
           <div className="plan-commit-stats">
             <span><strong>{blueprintStats.phases}</strong><small>结构项目</small></span>
             <span><strong>{executionTasks.length}</strong><small>执行规则</small></span>
             <span><strong>{draftMilestones.length}</strong><small>里程碑</small></span>
-            <span><strong>{dailyStudyMinutes}</strong><small>分钟 / 叶子项目（默认）</small></span>
+            <span><strong>{dailyStudyMinutes}</strong><small>分钟 / 叶子项目</small></span>
           </div>
           {initialValue ? <p className="plan-commit-notice"><AlertTriangle />只覆盖当前载入的根计划。被移出轨道的项目笔记会保留，仅清除其计划时限。</p>
             : <p className="plan-commit-notice is-safe"><Check />确认后才会创建结构化项目笔记；当前草稿尚未写入本地数据。</p>}
@@ -1755,17 +1795,17 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {/* ===== 生成计划等待弹窗 ===== */}
       {aiLoading && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="plan-ai-loading fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <motion.div
             ref={loadingDialogRef} role="dialog" aria-modal="true" aria-label="正在生成计划草图" tabIndex={-1}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 shadow-2xl px-10 py-8 flex flex-col items-center gap-5"
+            className="plan-ai-loading-dialog bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 shadow-2xl px-10 py-8 flex flex-col items-center gap-5"
           >
             <motion.div
               animate={{ y: [0, -10, 0], rotate: [0, -6, 6, 0] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-16 h-16 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg"
+              className="plan-ai-loading-tile w-16 h-16 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg"
             >
               <Brain className="w-9 h-9 text-white" />
             </motion.div>
@@ -1778,7 +1818,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                 {[0, 1, 2].map((i) => (
                   <motion.span
                     key={i}
-                    className="w-2 h-2 rounded-full bg-indigo-500"
+                    className="plan-ai-loading-dot w-2 h-2 rounded-full bg-indigo-500"
                     animate={{ y: [0, -6, 0] }}
                     transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
                   />

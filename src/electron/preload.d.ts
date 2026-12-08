@@ -416,6 +416,7 @@ interface ElectronApi {
       text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
     }>;
     readYoutubePlaylist(input: { url: string }): Promise<import('../services/youtubeUrls').YoutubePlaylistResult>;
+    readBilibiliPlaylist(input: { url: string }): Promise<import('../services/bilibiliUrls').BilibiliPlaylistResult>;
     cancelWebRead(jobId: string, token: string): Promise<void>;
     readWebEvidence(input: import('../services/textbook/webTypes').TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }>;
     list(projectNoteId: string): Promise<import('../services/textbook/generationTypes').TextbookJobSummary[]>;

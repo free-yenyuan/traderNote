@@ -65,7 +65,9 @@ import { basename, pathToFileUrl, detectLocalFileType } from "../services/localR
 import { openDocument, uploadTranscriptDocument } from "../services/documentRagClient";
 import { readPublicTextbookUrl } from "../services/textbook/jobClient";
 import { bindYoutubePlaylistVideos } from "../services/youtubePlaylistBinding";
+import { bindBilibiliPlaylistVideos } from "../services/bilibiliPlaylistBinding";
 import { isYoutubePlaylistUrl, YOUTUBE_PLAYLIST_MAX_VIDEOS } from "../services/youtubeUrls";
+import { BILIBILI_PLAYLIST_MAX_VIDEOS, isBilibiliPlaylistUrl } from "../services/bilibiliUrls";
 import { KnowledgePreview } from "./KnowledgePreview";
 import type { NoteSaveState } from '../services/ui/saveFeedback';
 import { NoteReferenceIndexStatus } from './NoteReferenceIndexStatus';
@@ -650,7 +652,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     if (!activeNote || !isActiveRef.current || !['http:', 'https:'].includes(parsed.protocol)
       || parsed.username || parsed.password) { showToast('只支持无账号凭据的公开链接'); return; }
     const key = normalizeResourceUrl(parsed.href);
-    if (resourcesRef.current.some(item => normalizeResourceUrl(item.url) === key
+    const expandingList = isYoutubePlaylistUrl(parsed.href) || isBilibiliPlaylistUrl(parsed.href);
+    if (!expandingList && resourcesRef.current.some(item => normalizeResourceUrl(item.url) === key
       || (item.sourceUrl && normalizeResourceUrl(item.sourceUrl) === key))) {
       showToast('该链接已绑定在当前笔记中'); return;
     }
@@ -688,6 +691,43 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         if (result.items.length) setResourceUrlDraft('');
       } catch (error) {
         setResourceError(error instanceof Error ? error.message : '播放列表读取失败');
+      } finally {
+        setPreparingVideoLink(false); setVideoLinkProgress('');
+      }
+      return;
+    }
+    if (isBilibiliPlaylistUrl(parsed.href)) {
+      setPreparingVideoLink(true); setVideoLinkProgress('读取分P…'); setResourceError(null);
+      try {
+        const result = await bindBilibiliPlaylistVideos({
+          url: parsed.href,
+          existingSourceUrls: resourcesRef.current.flatMap(item => item.sourceUrl ? [item.sourceUrl] : []),
+          concurrency: 3,
+          onProgress: progress => setVideoLinkProgress(`绑定 ${progress.completed}/${progress.total}…`),
+        });
+        if (result.items.length) {
+          const next = [...resourcesRef.current, ...result.items];
+          resourcesRef.current = next; setResources(next);
+          const note = latestNoteRef.current;
+          if (note) {
+            const updated = { ...note, content: latestContentRef.current, resources: next, updatedAt: new Date().toISOString() };
+            latestNoteRef.current = updated; onUpdateNote(updated);
+          }
+        }
+        const parts = [`B 站视频「${result.playlistTitle}」`];
+        if (result.items.length) parts.push(`已绑定 ${result.items.length} 个视频`);
+        if (result.skipped) parts.push(`跳过 ${result.skipped} 个已绑定视频`);
+        if (result.failures.length) parts.push(`${result.failures.length} 个视频字幕失败`);
+        if (result.truncated) parts.push(`仅处理前 ${BILIBILI_PLAYLIST_MAX_VIDEOS} 个视频`);
+        showToast(parts.join('，'));
+        if (result.failures.length) {
+          setResourceError(`部分视频未绑定：${result.failures.slice(0, 3).map(item => `${item.title}（${item.error}）`).join('；')}${result.failures.length > 3 ? '；…' : ''}`);
+        } else if (!result.items.length && !result.skipped) {
+          setResourceError('B 站视频中没有可用分集');
+        }
+        if (result.items.length) setResourceUrlDraft('');
+      } catch (error) {
+        setResourceError(error instanceof Error ? error.message : 'B 站视频列表读取失败');
       } finally {
         setPreparingVideoLink(false); setVideoLinkProgress('');
       }
@@ -1533,7 +1573,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 {note.noteType === 'project' && <div className="note-resource-link-add">
                   <input value={resourceUrlDraft} onChange={event => setResourceUrlDraft(event.target.value)}
                     onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void handleAddOnlineResource(); } }}
-                    aria-label="绑定视频、播放列表或网页链接" placeholder="粘贴 YouTube/Bilibili 视频链接或 YouTube 播放列表（需公开字幕）" />
+                    aria-label="绑定视频、播放列表或网页链接" placeholder="粘贴 YouTube/Bilibili 视频链接、YouTube 播放列表或 B 站分P/合集（需公开字幕）" />
                   <button type="button" disabled={!resourceUrlDraft.trim() || preparingVideoLink}
                     onClick={() => void handleAddOnlineResource()}>{preparingVideoLink ? (videoLinkProgress || '下载字幕…') : '绑定'}</button>
                 </div>}
@@ -1945,7 +1985,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
             ref={moreMenuRef}
             role="menu" aria-label="笔记更多功能"
             className="note-editor-more-menu fixed z-[100] min-w-[180px] rounded-lg border shadow-xl py-1 overflow-y-auto"
-            style={{ top: Math.max(8, Math.min(moreMenuPos.top, window.innerHeight - 280)), right: Math.min(moreMenuPos.right, Math.max(8, window.innerWidth - 188)), maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)', background: 'var(--ln-bg-elevated)', color: 'var(--ln-text-primary)', borderColor: 'var(--ln-border)' }}
+            style={{ top: Math.max(8, Math.min(moreMenuPos.top, window.innerHeight - 280)), right: Math.min(moreMenuPos.right, Math.max(8, window.innerWidth - 188)), maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' }}
             onKeyDown={handleMoreMenuKey}
             onBlur={(e) => {
               if (e.relatedTarget instanceof Node && (e.currentTarget.contains(e.relatedTarget) || moreBtnRef.current?.contains(e.relatedTarget))) return;

@@ -199,9 +199,9 @@ const bindingProject = { id: 'project-fixture', title: '概率论', noteType: 'p
 const bindingsPage = harness('DocumentsView', bindingServices, { notes: [bindingProject], getBindingScope: async () => 'fixture-scope',
   onSaveDocumentBindings: async () => { bindingWrites++; } });
 await drain(); bindingsPage.render();
-assert.ok(textContent(bindingsPage.tree).includes('已绑定 1 个项目 · 子项目继承'));
+assert.ok(textContent(bindingsPage.tree).includes('已绑定 1 个项目'));
 assert.ok(textContent(bindingsPage.tree).includes('直接绑定：概率论'));
-assert.ok(textContent(bindingsPage.tree).includes('未绑定项目 · 点击绑定'));
+assert.ok(textContent(bindingsPage.tree).includes('未绑定项目'));
 byLabel(bindingsPage.tree, '管理项目绑定：alpha.pdf').props.onClick(); bindingsPage.render();
 const organizer = component(bindingsPage.tree, 'DocumentCategoryDialog');
 assert.equal(organizer.props.bindingSection.props.document.id, 'alpha');

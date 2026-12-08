@@ -2,8 +2,17 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { WindowResizeHandles } from './components/WindowResizeHandles.tsx';
 import '@fontsource-variable/noto-serif-sc';
+import '@fontsource-variable/noto-sans-sc';
 import './index.css';
 import 'katex/dist/katex.min.css';
+import './styles/home.css';
+import './styles/shell.css';
+import './styles/editor.css';
+import './styles/review.css';
+import './styles/graph.css';
+import './styles/plan.css';
+import './styles/plan-builder.css';
+import './styles/documents.css';
 import { applyWindowTheme, normalizeWindowTheme } from './services/ui/windowAppearance';
 
 const initialTheme = normalizeWindowTheme((window as any).electronAPI?.appearance?.initialTheme);

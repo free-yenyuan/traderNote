@@ -27,10 +27,10 @@ import { useDialog } from './useDialog';
 type FilterStatus = 'all' | 'stored' | 'processing' | 'ready' | 'pending' | 'failed';
 type DocumentConfirmation = { kind: 'delete' | DocumentProcessingAction; document: UploadedDocument };
 const focusStyle = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ln-focus-ring)]';
-const iconButtonStyle = `inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--ln-text-secondary)] hover:bg-[var(--ln-bg-subtle)] hover:text-[var(--ln-accent)] transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-wait ${focusStyle}`;
-const secondaryButtonStyle = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--ln-border)] px-3 py-2 text-xs font-semibold text-[var(--ln-text-primary)] hover:bg-[var(--ln-bg-subtle)] transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle}`;
-const primaryButtonStyle = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ln-accent)] px-4 py-2 text-sm font-bold text-[var(--ln-bg-surface)] hover:bg-[var(--ln-accent-hover)] transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle}`;
-const destructiveButtonStyle = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ln-danger)] px-4 py-2 text-sm font-bold text-white hover:opacity-90 transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle}`;
+const iconButtonStyle = `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--ln-text-secondary)] hover:bg-[var(--ln-bg-subtle)] hover:text-[var(--ln-accent)] transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-wait ${focusStyle}`;
+const secondaryButtonStyle = `inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--ln-border-subtle)] px-3 py-2 text-xs font-medium text-[var(--ln-text-secondary)] hover:border-[var(--ln-border)] hover:bg-[var(--ln-bg-subtle)] hover:text-[var(--ln-text-primary)] transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle}`;
+const primaryButtonStyle = `inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-[var(--ln-text-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--ln-bg-app)] hover:brightness-105 transition-colors motion-reduce:transition-none disabled:opacity-45 ${focusStyle}`;
+const destructiveButtonStyle = `inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-[var(--ln-danger)] px-3.5 py-2 text-xs font-semibold text-[var(--ln-bg-app)] hover:brightness-105 transition-colors motion-reduce:transition-none disabled:opacity-45 ${focusStyle}`;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -136,7 +136,7 @@ export function DocumentPreviewDialog({
         aria-describedby={`${dialogId}-description`}
         aria-busy={busy}
         tabIndex={-1}
-        className={`flex w-full max-w-4xl max-h-[88dvh] flex-col overflow-hidden rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}
+        className={`documents-preview-dialog flex w-full max-w-4xl max-h-[88dvh] flex-col overflow-hidden rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-[var(--ln-border)] px-4 py-4 sm:px-5">
           <div className="mt-0.5 rounded-xl bg-[var(--ln-accent-soft)] p-2 text-[var(--ln-accent)]">
@@ -273,7 +273,7 @@ export function DocumentConfirmationDialog({ confirmation, busy, error, onClose,
       onMouseDown={(event) => { if (!busy && event.target === event.currentTarget) onClose(); }}>
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="document-confirm-title"
         aria-describedby="document-confirm-description" aria-busy={busy} tabIndex={-1}
-        className={`w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-5 text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}>
+        className={`documents-confirm-dialog w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-5 text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}>
         <h3 id="document-confirm-title" className="text-base font-bold">{deleting ? '删除这份资料？' : `${DOCUMENT_PROCESSING_LABELS[confirmation.kind as DocumentProcessingAction]}？`}</h3>
         <p className="mt-2 break-words text-sm font-semibold">{confirmation.document.fileName}</p>
         <p id="document-confirm-description" className="mt-2 text-xs leading-6 text-[var(--ln-text-secondary)]">
@@ -318,7 +318,7 @@ export function DocumentCategoryDialog({ document, categories, busy, error, onCl
   useEffect(() => { setDraft(document.category || ''); inputRef.current?.focus({ preventScroll: true }); }, [document.id, document.category]);
   return <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (!busy && event.target === event.currentTarget) onClose(); }}>
     <form ref={ref} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} tabIndex={-1}
-      className={`max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-5 text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}
+      className={`documents-category-dialog max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-5 text-[var(--ln-text-primary)] shadow-2xl ${focusStyle}`}
       onSubmit={(event) => { event.preventDefault(); void onSave(draft.trim() || undefined); }}>
       <div className="flex items-start gap-3">
         <span className="rounded-xl bg-[var(--ln-accent-soft)] p-2 text-[var(--ln-accent)]"><FolderPlus className="h-5 w-5" aria-hidden="true" /></span>
@@ -785,11 +785,11 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
   }, [categories.join('\u0000'), selectedCategory]);
 
   return (
-    <div className="flex-1 h-full overflow-y-auto bg-[var(--ln-bg-app)] text-[var(--ln-text-primary)]">
-      <div inert={Boolean(preview || confirmation || categoryDocument) || undefined} className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
+    <div className="documents-view flex-1 h-full overflow-y-auto bg-[var(--ln-bg-app)] text-[var(--ln-text-primary)]">
+      <div inert={Boolean(preview || confirmation || categoryDocument) || undefined} className="documents-shell mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
         {/* 头部 */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+        <div className="documents-header flex flex-wrap items-center justify-between gap-3">
+          <div className="documents-heading min-w-0">
             <h2 className="text-lg font-black">资料文档</h2>
             <p className="text-xs text-[var(--ln-text-secondary)] mt-1">上传后在独立后台进程解析、分块和向量化；论证图需另行确认，离开本页不会取消任务</p>
           </div>
@@ -798,22 +798,22 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
             onClick={handleUpload}
             disabled={busy || !available}
             aria-busy={busy}
-            className={primaryButtonStyle}
+            className={`documents-upload ${primaryButtonStyle}`}
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadCloud className="w-4 h-4" aria-hidden="true" />}
             {busy ? (uploadPhase === 'choosing' ? '正在选择…' : '正在导入…') : '上传资料'}
           </button>
         </div>
 
-        {!available && <p role="status" className="rounded-xl border border-[var(--ln-border)] p-3 text-xs text-[var(--ln-text-secondary)]">资料文档功能仅在桌面版可用，请在桌面应用中导入和管理资料。</p>}
+        {!available && <p role="status" className="documents-unavailable rounded-xl border border-[var(--ln-border)] p-3 text-xs text-[var(--ln-text-secondary)]">资料文档功能仅在桌面版可用，请在桌面应用中导入和管理资料。</p>}
 
-        <section aria-label="资料论证结构处理设置" aria-busy={knowledgeSettingsLoading || knowledgeBusy || knowledgeRunBusy} className="rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-3">
-          <div className="space-y-3">
-            <div>
-              <div className="text-xs font-bold">论证抽取模型 · v5.0.8</div>
-              <p className="mt-0.5 text-[11px] leading-5 text-[var(--ln-text-secondary)]">本机模型使用 Ollama；云端模型在确认生成时接收本资料批次及交接节点。选择模型不会开始处理；暂停抽取不影响检索已有论证图。</p>
+        <section aria-label="资料论证结构处理设置" aria-busy={knowledgeSettingsLoading || knowledgeBusy || knowledgeRunBusy} className="documents-settings rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-3">
+          <div className="documents-settings-head">
+            <div className="documents-settings-copy">
+              <div className="documents-settings-title"><Database className="h-4 w-4" aria-hidden="true" /><strong>论证抽取</strong><span className="documents-version">v5.0.8</span></div>
+              <p className="documents-settings-hint">本机模型使用 Ollama；云端模型在确认生成时接收本资料批次及交接节点。选择模型不会开始处理；暂停抽取不影响检索已有论证图。</p>
             </div>
-            <div role="group" aria-label="论证抽取模型" className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="论证抽取模型" className="documents-segments">
             {([
               ['off', '暂停抽取'],
               ['local-only', '本机模型'],
@@ -829,9 +829,7 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                   disabled={!knowledgeAvailable || !knowledgeSettingsReady || knowledgeSettingsLoading || knowledgeBusy || knowledgeRunBusy || actionIds.length > 0}
                   aria-pressed={active}
                   onClick={() => handleKnowledgeMode(mode)}
-                  className={`min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle} ${active
-                    ? 'bg-[var(--ln-accent)] text-[var(--ln-bg-surface)]'
-                    : 'bg-[var(--ln-bg-subtle)] text-[var(--ln-text-secondary)] hover:text-[var(--ln-accent)]'}`}
+                  className={`min-h-9 rounded-lg px-3 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusStyle}`}
                 >{label}</button>
               );
             })}
@@ -845,12 +843,17 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
             <button type="button" className={secondaryButtonStyle} disabled={!knowledgeAvailable || knowledgeSettingsLoading} onClick={() => void readKnowledgeSettings()}>重试读取设置</button>
           </div>}
           {knowledgeNotice && <p role="status" className="mt-2 text-xs text-[var(--ln-accent)]">{knowledgeNotice}</p>}
-          <p className="mt-2 text-xs text-[var(--ln-text-secondary)]">任务由应用后台队列运行，可以先查看其他笔记。完全退出应用会停止未完成任务，已保存批次保留；重新打开后由你继续，不会自动重发云端请求。</p>
-          <p className="mt-2 text-xs text-[var(--ln-text-secondary)]">按完整段落组成约3000～3999字一批，单批正文少于4000字，联合分块、标注、连线；尾部节点自动交接。每批1次请求，全文结束后必要时把断开单元分成小包局部补链。表格完整保留，本地校验、向量化并保存进度。</p>
+          <details className="documents-settings-details">
+            <summary>处理说明与后台队列</summary>
+            <div>
+              <p>任务由应用后台队列运行，可以先查看其他笔记。完全退出应用会停止未完成任务，已保存批次保留；重新打开后由你继续，不会自动重发云端请求。</p>
+              <p>按完整段落组成约3000～3999字一批，单批正文少于4000字，联合分块、标注、连线；尾部节点自动交接。每批1次请求，全文结束后必要时把断开单元分成小包局部补链。表格完整保留，本地校验、向量化并保存进度。</p>
+            </div>
+          </details>
         </section>
 
         {/* 状态过滤 chips */}
-        <div role="group" aria-label="按资料状态筛选" className="flex items-center gap-1.5 flex-wrap">
+        <div role="group" aria-label="按资料状态筛选" className="documents-filters flex items-center gap-1.5 flex-wrap">
           {([
             ['all', '全部'],
             ['ready', '已索引'],
@@ -864,11 +867,9 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
               key={value}
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={`min-h-11 px-3 py-2 rounded-lg text-xs transition-colors motion-reduce:transition-none ${focusStyle} ${filter === value
-                ? 'bg-[var(--ln-accent-soft)] text-[var(--ln-accent)]'
-                : 'text-[var(--ln-text-secondary)] hover:bg-[var(--ln-bg-subtle)]'}`}
+              className={`min-h-9 px-3 py-2 rounded-lg text-xs transition-colors motion-reduce:transition-none ${focusStyle}`}
             >
-              {label} {counts[value]}
+              {label} <span className="documents-filter-count">{counts[value]}</span>
             </button>
           ))}
           <span className="flex-1" />
@@ -876,7 +877,7 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
             type="button"
             onClick={() => refresh(true)}
             disabled={!available || listLoading}
-            className={iconButtonStyle}
+            className={`documents-refresh ${iconButtonStyle}`}
             title="刷新"
             ref={refreshButtonRef}
             aria-label="刷新资料列表"
@@ -906,114 +907,120 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
         </div>}
 
         {/* 分类资料库 */}
-        <div className="overflow-hidden rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
-          <aside aria-label="资料分类" className="border-b border-[var(--ln-border)] bg-[var(--ln-bg-subtle)] p-3 lg:border-b-0 lg:border-r">
-            <div className="mb-3 flex items-center gap-2 px-2 text-xs font-bold text-[var(--ln-text-primary)]"><FolderTree className="h-4 w-4 text-[var(--ln-accent)]" aria-hidden="true" />资料分类</div>
-            <nav className="space-y-1" aria-label="按分类筛选资料">
+        <div className="documents-library overflow-hidden rounded-2xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <aside aria-label="资料分类" className="documents-sidebar border-b border-[var(--ln-border)] bg-[var(--ln-bg-subtle)] p-3 lg:border-b-0 lg:border-r">
+            <div className="documents-sidebar-title mb-3 flex items-center gap-2 px-2 text-xs font-bold text-[var(--ln-text-primary)]"><FolderTree className="h-4 w-4 text-[var(--ln-accent)]" aria-hidden="true" />资料分类</div>
+            <nav className="documents-categories space-y-1" aria-label="按分类筛选资料">
               {[
                 ['__all__', '全部资料', documents.length],
                 ['__uncategorized__', '未分类', categoryCounts.get('__uncategorized__') || 0],
               ].map(([value, label, count]) => <button key={String(value)} type="button" aria-pressed={categoryFilter === value} onClick={() => setCategoryFilter(String(value))}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${focusStyle} ${categoryFilter === value ? 'bg-[var(--ln-accent-soft)] font-bold text-[var(--ln-accent)]' : 'text-[var(--ln-text-secondary)] hover:bg-[var(--ln-bg-surface)]'}`}>
-                <Folder className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{label}</span><span className="tabular-nums">{count}</span>
+                className={`documents-category-row flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${focusStyle}`}>
+                <Folder className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{label}</span><span className="documents-category-count tabular-nums">{count}</span>
               </button>)}
-              {!!categories.length && <div className="my-2 border-t border-[var(--ln-border)]" />}
+              {!!categories.length && <div className="documents-sidebar-divider my-2 border-t border-[var(--ln-border)]" />}
               {categories.map((category) => <button key={category} type="button" aria-pressed={categoryFilter === `category:${category}`} onClick={() => setCategoryFilter(`category:${category}`)} title={category}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${focusStyle} ${categoryFilter === `category:${category}` ? 'bg-[var(--ln-accent-soft)] font-bold text-[var(--ln-accent)]' : 'text-[var(--ln-text-secondary)] hover:bg-[var(--ln-bg-surface)]'}`}>
-                <Folder className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{category}</span><span className="tabular-nums">{categoryCounts.get(category) || 0}</span>
+                className={`documents-category-row flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${focusStyle}`}>
+                <Folder className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{category}</span><span className="documents-category-count tabular-nums">{categoryCounts.get(category) || 0}</span>
               </button>)}
             </nav>
-            <p className="mt-3 px-2 text-[10px] leading-4 text-[var(--ln-text-muted)]">点击卡片分类或绑定状态，统一整理分类与项目绑定。分类不会改变项目范围。</p>
+            <p className="documents-sidebar-note mt-3 px-2 text-[10px] leading-4 text-[var(--ln-text-muted)]">点击卡片分类或绑定状态，统一整理分类与项目绑定。分类不会改变项目范围。</p>
           </aside>
-          <section className="min-w-0 p-3 sm:p-4" aria-label="分类资料内容">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <label className="relative min-w-[14rem] flex-1"><span className="sr-only">搜索资料</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ln-text-muted)]" aria-hidden="true" />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索文件名或分类" className={`min-h-11 w-full rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-app)] pl-9 pr-3 text-sm text-[var(--ln-text-primary)] placeholder:text-[var(--ln-text-muted)] ${focusStyle}`} /></label>
-              <label className="relative"><span className="sr-only">资料排序</span><ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ln-text-muted)]" aria-hidden="true" />
+          <section className="documents-content min-w-0 p-3 sm:p-4" aria-label="分类资料内容">
+            <div className="documents-toolbar mb-4 flex flex-wrap items-center gap-2">
+              <label className="documents-search relative min-w-[14rem] flex-1"><span className="sr-only">搜索资料</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ln-text-muted)]" aria-hidden="true" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索文件名或分类" className={`documents-search-input min-h-11 w-full rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-app)] pl-9 pr-3 text-sm text-[var(--ln-text-primary)] placeholder:text-[var(--ln-text-muted)] ${focusStyle}`} /></label>
+              <label className="documents-sort relative"><span className="sr-only">资料排序</span><ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ln-text-muted)]" aria-hidden="true" />
                 <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className={`min-h-11 appearance-none rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-app)] py-2 pl-9 pr-8 text-xs text-[var(--ln-text-primary)] ${focusStyle}`}>
                   <option value="newest">最近上传</option><option value="name">名称排序</option><option value="size">文件大小</option>
                 </select></label>
             </div>
             {listLoading && documents.length === 0 ? (
-              <p role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-[var(--ln-text-secondary)]"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />正在读取资料列表…</p>
+              <p role="status" className="documents-loading flex items-center justify-center gap-2 py-16 text-sm text-[var(--ln-text-secondary)]"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />正在读取资料列表…</p>
             ) : !available || (listError && documents.length === 0) ? null : filtered.length === 0 ? (
-              <div className="py-12 text-center text-[var(--ln-text-secondary)]">
+              <div className="documents-empty py-12 text-center text-[var(--ln-text-secondary)]">
                 <FolderOpen className="mx-auto mb-3 h-10 w-10" aria-hidden="true" />
                 <p className="text-sm">{documents.length === 0 ? '还没有上传资料' : normalizedQuery ? '没有匹配的资料' : '当前状态下没有资料'}</p>
                 {documents.length === 0
-                  ? <p className="mt-1 text-xs">DOCX、PPTX、PDF、Markdown、TXT 和 SRT/VTT 字幕可建立索引；视频/音频本身保存为附件，请同时上传字幕或文字稿</p>
+                  ? <>
+                      <p className="mt-1 text-xs">DOCX、PPTX、PDF、Markdown、TXT 和 SRT/VTT 字幕可建立索引；视频/音频本身保存为附件，请同时上传字幕或文字稿</p>
+                      <button type="button" onClick={handleUpload} disabled={busy || !available} className={`${secondaryButtonStyle} mt-4`}>
+                        {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadCloud className="h-4 w-4" aria-hidden="true" />}
+                        上传第一份资料
+                      </button>
+                    </>
                   : <button type="button" className={`${secondaryButtonStyle} mt-3`} onClick={() => { setFilter('all'); setCategoryFilter('__all__'); setQuery(''); }}>查看全部资料</button>}
               </div>
             ) : (
-              <div aria-label="资料列表" aria-busy={listLoading} className="space-y-3">
+              <div aria-label="资料列表" aria-busy={listLoading} className="documents-list">
                 {visibleGroups.map(([group, groupDocuments]) => {
                   const groupLabel = group === '__uncategorized__' ? '未分类' : group;
                   const collapsed = collapsedCategories.includes(group);
-                  return <section key={group} className="overflow-hidden rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-app)]">
+                  return <section key={group} className="documents-group">
                     <button type="button" aria-expanded={!collapsed} onClick={() => setCollapsedCategories((items) => items.includes(group) ? items.filter((item) => item !== group) : [...items, group])}
-                      className={`flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left ${focusStyle}`}>
-                      <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--ln-accent)] transition-transform motion-reduce:transition-none ${collapsed ? '-rotate-90' : ''}`} aria-hidden="true" />
-                      <Folder className="h-4 w-4 shrink-0 text-[var(--ln-accent)]" aria-hidden="true" /><span className="min-w-0 flex-1 truncate text-xs font-bold">{groupLabel}</span><span className="text-[11px] tabular-nums text-[var(--ln-text-secondary)]">{groupDocuments.length} 份</span>
+                      className={`documents-group-toggle ${focusStyle}`}>
+                      <ChevronDown className={`documents-group-chevron transition-transform motion-reduce:transition-none ${collapsed ? '-rotate-90' : ''}`} aria-hidden="true" />
+                      <Folder className="documents-group-folder" aria-hidden="true" /><span className="documents-group-label">{groupLabel}</span><span className="documents-group-count">{groupDocuments.length} 份</span>
                     </button>
-                    {!collapsed && <div className="space-y-2 border-t border-[var(--ln-border)] p-2">{groupDocuments.map((doc) => (
+                    {!collapsed && <div className="documents-group-body">{groupDocuments.map((doc) => (
               <div
                 key={doc.id}
                 data-document-id={doc.id}
                 aria-busy={actionIds.includes(doc.id)}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-3 xl:grid-cols-[auto_minmax(0,1fr)_auto]"
+                className="documents-row"
               >
                 <FileIcon fileType={doc.fileType} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span title={doc.fileName} className="w-full text-sm font-semibold break-words">
+                <div className="documents-row-main">
+                  <div className="documents-name-row">
+                    <span title={doc.fileName} className="documents-file-name">
                       {doc.fileName}
                     </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--ln-bg-subtle)] text-[var(--ln-text-secondary)] uppercase">
+                    <span className="documents-file-type">
                       {doc.fileType}
                     </span>
-                    <span className="text-[10px] text-[var(--ln-text-secondary)]">{formatSize(doc.size)}</span>
+                    <span className="documents-file-size">{formatSize(doc.size)}</span>
                     <button type="button" onClick={() => { setNotice(''); setCategoryError(null); setCategoryDocument(doc); }} disabled={actionIds.includes(doc.id)} aria-label={`整理分类：${doc.fileName}`}
-                      className={`inline-flex min-h-8 items-center gap-1 rounded-lg bg-[var(--ln-accent-soft)] px-2 text-[10px] font-semibold text-[var(--ln-accent)] hover:bg-[var(--ln-bg-subtle)] ${focusStyle}`}><Folder className="h-3 w-3" aria-hidden="true" />{doc.category || '未分类'}</button>
+                      className={`documents-category-chip ${focusStyle}`}><Folder aria-hidden="true" />{doc.category || '未分类'}</button>
                     {onSaveDocumentBindings && <button type="button" onClick={() => { setNotice(''); setCategoryError(null); setCategoryDocument(doc); }} aria-label={`管理项目绑定：${doc.fileName}`}
-                      disabled={actionIds.includes(doc.id)} className={`inline-flex min-h-8 items-center rounded-lg border border-[var(--ln-border)] px-2 text-[10px] text-[var(--ln-text-secondary)] ${focusStyle}`}>
-                      {bindingProjects.get(doc.id)?.length ? `已绑定 ${bindingProjects.get(doc.id)!.length} 个项目 · 子项目继承` : '未绑定项目 · 点击绑定'}
+                      disabled={actionIds.includes(doc.id)} className={`documents-binding-chip ${focusStyle}`}>
+                      {bindingProjects.get(doc.id)?.length ? `已绑定 ${bindingProjects.get(doc.id)!.length} 个项目` : '未绑定项目'}
                     </button>}
                   </div>
-                  {onSaveDocumentBindings && !!bindingProjects.get(doc.id)?.length && <p className="mt-1 break-words text-[11px] text-[var(--ln-text-secondary)]">
+                  {onSaveDocumentBindings && !!bindingProjects.get(doc.id)?.length && <p className="documents-binding-list">
                     直接绑定：{bindingProjects.get(doc.id)!.map(note => note.title).join('、')}
                   </p>}
-                  <div className="flex items-center gap-2 mt-1 text-xs">
+                  <div className="documents-status-row">
                     {doc.status === 'ready' && (
-                      <span className="flex items-center gap-1 text-[var(--ln-accent)]"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{statusText(doc.status)} · {doc.chunkCount} 个分块{doc.needsReindex ? ' · 切分或定位版本较旧，建议重建' : ''}</span>
+                      <span className="documents-status is-ready"><CheckCircle2 aria-hidden="true" />{statusText(doc.status)} · {doc.chunkCount} 个分块{doc.needsReindex ? ' · 切分或定位版本较旧，建议重建' : ''}</span>
                     )}
                     {doc.status === 'stored' && (
-                      <span className="text-[var(--ln-text-secondary)]">{statusText(doc.status)} · 可用系统应用打开</span>
+                      <span className="documents-status is-stored">{statusText(doc.status)} · 可用系统应用打开</span>
                     )}
                     {doc.status === 'processing' && (
-                      <span className="text-[var(--ln-accent)] flex items-center gap-1">
-                        <Loader2 className="w-3 h-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {statusText(doc.status)}
+                      <span className="documents-status is-processing">
+                        <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> {statusText(doc.status)}
                         {doc.bodyIndexProgress?` · ${doc.bodyIndexProgress.completed}/${doc.bodyIndexProgress.total}块`:doc.chunkCount > 0 && ` · ${doc.chunkCount} 块`}
                       </span>
                     )}
                     {doc.status === 'pending' && (
-                      <span className="text-[var(--ln-text-secondary)]">{statusText(doc.status)}</span>
+                      <span className="documents-status is-pending">{statusText(doc.status)}</span>
                     )}
                     {doc.status === 'failed' && (
-                      <span className="text-[var(--ln-danger)] flex items-center gap-1">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{statusText(doc.status)}
+                      <span className="documents-status is-failed">
+                        <AlertCircle aria-hidden="true" />{statusText(doc.status)}
                       </span>
                     )}
                   </div>
                   {doc.status === 'ready' && (
-                    <p className={`mt-1 break-words text-[11px] ${doc.knowledgeStatus === 'failed' ? 'text-[var(--ln-danger)]' : 'text-[var(--ln-text-secondary)]'}`}>
+                    <p className={`documents-graph-status ${doc.knowledgeStatus === 'failed' ? 'is-danger' : ''}`}>
                       {knowledgeStatusText(doc)}
                     </p>
                   )}
                   {doc.status === 'failed' && doc.error && (
-                    <p className="break-words text-xs text-[var(--ln-danger)] mt-1">{doc.error}</p>
+                    <p className="documents-error">{doc.error}</p>
                   )}
-                  {jobByDoc.has(doc.id)&&<div className="mt-2 space-y-1 text-xs" role="status" aria-live="polite">
-                    <p className={jobByDoc.get(doc.id)!.status==='failed'?'text-[var(--ln-danger)]':'text-[var(--ln-text-secondary)]'}>
+                  {jobByDoc.has(doc.id)&&<div className="documents-job" role="status" aria-live="polite">
+                    <p className={jobByDoc.get(doc.id)!.status==='failed'?'is-danger':''}>
                       {jobByDoc.get(doc.id)!.status==='queued'?'论证图后台排队中：':documentJobActive(jobByDoc.get(doc.id)!)?'论证图后台处理中：':''}
                       {jobByDoc.get(doc.id)!.error||jobByDoc.get(doc.id)!.message}
                     </p>
@@ -1023,16 +1030,16 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                     </button>}
                   </div>}
                 </div>
-                <div className="col-span-2 ml-auto flex flex-wrap items-center justify-end gap-1 xl:col-span-1">
+                <div className="documents-row-actions">
                   {canProcessDocumentArgument(doc) && (
                     <button
                       type="button"
                       onClick={() => {const action=documentGraphAction(doc).action;if(action)requestConfirmation(doc,action);else setGraphDocument(doc);}}
                       disabled={!knowledgeAvailable || !knowledgeSettingsReady || knowledgeSettingsLoading || knowledgeBusy || activeJobDocIds.has(doc.id) || actionIds.includes(doc.id)}
-                      className={secondaryButtonStyle}
+                      className={`documents-action-secondary ${secondaryButtonStyle}`}
                       aria-label={`${documentGraphAction(doc).label}：${doc.fileName}`}
                     >
-                      <Database className="w-4 h-4" aria-hidden="true" />{documentGraphAction(doc).label}
+                      <Database aria-hidden="true" />{documentGraphAction(doc).label}
                     </button>
                   )}
                   {doc.status === 'failed' && doc.indexable && (
@@ -1044,7 +1051,7 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                       title="重试"
                       aria-label={`重试解析 ${doc.fileName}`}
                     >
-                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      <RefreshCw aria-hidden="true" />
                     </button>
                   )}
                   <button
@@ -1055,7 +1062,7 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                     title="查看资料详情与索引内容"
                     aria-label={`查看 ${doc.fileName} 的资料详情与索引内容`}
                   >
-                    {previewLoadingId === doc.id ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                    {previewLoadingId === doc.id ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Eye aria-hidden="true" />}
                   </button>
                   <button
                     type="button"
@@ -1065,17 +1072,17 @@ export const DocumentsView: React.FC<{ notes?: NoteItem[]; getBindingScope?: () 
                     title="用系统默认应用打开"
                     aria-label={`用系统默认应用打开 ${doc.fileName}`}
                   >
-                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <ExternalLink aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => requestConfirmation(doc, 'delete')}
                     disabled={actionIds.includes(doc.id) || knowledgeBusy || activeJobDocIds.has(doc.id) || previewLoadingId === doc.id}
-                    className={`${iconButtonStyle} hover:text-[var(--ln-danger)]`}
+                    className={`${iconButtonStyle} documents-delete-button`}
                     title="删除"
                     aria-label={`删除资料 ${doc.fileName}`}
                   >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <Trash2 aria-hidden="true" />
                   </button>
                 </div>
               </div>

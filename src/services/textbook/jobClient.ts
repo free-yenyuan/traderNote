@@ -11,6 +11,7 @@ type TextbookApi = { command(input: TextbookJobCommand): Promise<TextbookJobRepl
     text: string; title: string; format: string; finalUrl: string; transcriptUrl?: string;
   }>;
   readYoutubePlaylist?(input: { url: string }): Promise<import('../youtubeUrls').YoutubePlaylistResult>;
+  readBilibiliPlaylist?(input: { url: string }): Promise<import('../bilibiliUrls').BilibiliPlaylistResult>;
   supplement?(input: import('./supplement').TextbookSupplementRequest): Promise<import('./supplement').TextbookSupplementResult>;
   cancelWebRead?(jobId: string, token: string): Promise<void>;
   readWebEvidence?(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> };
@@ -65,6 +66,13 @@ export async function readYoutubePlaylist(input: { url: string }): Promise<impor
   const bridge = api();
   if (!bridge?.readYoutubePlaylist) throw new Error('播放列表读取接口不可用，请重启更新后的桌面应用');
   try { return await bridge.readYoutubePlaylist(input); }
+  catch (error) { throw new Error(safeTextbookWebError(error)); }
+}
+/** Expand a public Bilibili video into its multi-part/collection entries. */
+export async function readBilibiliPlaylist(input: { url: string }): Promise<import('../bilibiliUrls').BilibiliPlaylistResult> {
+  const bridge = api();
+  if (!bridge?.readBilibiliPlaylist) throw new Error('B 站视频列表读取接口不可用，请重启更新后的桌面应用');
+  try { return await bridge.readBilibiliPlaylist(input); }
   catch (error) { throw new Error(safeTextbookWebError(error)); }
 }
 export async function readTextbookWebEvidence(input: TextbookWebEvidenceRequest): Promise<{ text: string; nextCursor?: number }> {

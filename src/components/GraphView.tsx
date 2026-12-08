@@ -227,7 +227,7 @@ function KnowledgeGraphEdge({
   const edgePath = `M ${sourceX},${sourceY} C ${control1X},${control1Y} ${control2X},${control2Y} ${targetX},${targetY}`;
   const labelX = (sourceX + 3 * control1X + 3 * control2X + targetX) / 8;
   const labelY = (sourceY + 3 * control1Y + 3 * control2Y + targetY) / 8;
-  const stroke = relation === 'wiki' || relation === 'path' ? 'var(--ln-accent)' : 'var(--ln-text-faint)';
+  const stroke = relation === 'wiki' || relation === 'path' ? 'var(--ln-accent)' : 'var(--ln-text-muted)';
   const dashed = relation === 'co_project' || relation === 'membership';
   return (
     <>
@@ -337,7 +337,7 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
     return (
       <aside className="knowledge-graph-inspector">
         <div className="knowledge-graph-inspector-empty-mark"><Network /></div>
-        <span className="knowledge-graph-eyebrow">CURRENT VIEW</span>
+        <span className="knowledge-graph-eyebrow">当前视图</span>
         <h2>{selectedModel?.title || slice.title}</h2>
         <p>{selectedModel?.subtitle || slice.subtitle}</p>
         <div className="knowledge-graph-inspector-guide"><strong>如何浏览</strong><span>{mode === 'overview' ? '选择项目逐层查看下级项目与知识点；双击项目或知识节点打开对应笔记。' : mode === 'path' ? '在筛选中选择根项目，按路径查看学习阶段；双击项目或知识节点打开对应笔记。' : isDomainOverview ? '选择知识簇进入下一层；知识簇只是范围代理，不是项目节点。' : '选择知识点进入稳定邻域，项目范围由筛选控制；双击知识节点可直接打开笔记。'}</span></div>
@@ -353,7 +353,7 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
   return (
     <aside className="knowledge-graph-inspector">
       <div className="knowledge-graph-inspector-heading">
-        <div><span className="knowledge-graph-eyebrow">{isKnowledge ? 'KNOWLEDGE NODE' : 'PROJECT NODE'}</span><h2>{note.title}</h2></div>
+        <div><span className="knowledge-graph-eyebrow">{isKnowledge ? '知识点' : '项目'}</span><h2>{note.title}</h2></div>
         <span className={`knowledge-graph-type-badge is-${note.noteType}`}>{isKnowledge ? '知识点' : '项目'}</span>
       </div>
       <div className="knowledge-graph-inspector-tags">{note.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}{note.tags.length === 0 && <span>未设置标签</span>}</div>
@@ -406,7 +406,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [filtersVisible, setFiltersVisible] = useState(true);
+  const [filtersVisible, setFiltersVisible] = useState(() => typeof window === 'undefined' || window.innerWidth > 1440);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
   const uiId = useId();
@@ -578,9 +578,9 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
   const viewKey = `${mode}:${knowledgeScopeProjectId || 'root'}:${orphanScope}:${knowledgeCommunityId || 'all'}:${focusKnowledgeId || 'none'}:${projectScopeId || 'root'}:${pathRootId || 'none'}:${density}:${masteryFilter}:${elements.nodes.map((node) => node.id).join('|')}`;
 
   return (
-    <div className="knowledge-graph-page">
+    <div className="knowledge-graph-page" data-graph-mode={mode}>
       <header className="knowledge-graph-header">
-        <div className="knowledge-graph-heading"><span>KNOWLEDGE MAP</span><h1>知识图谱</h1><p>{modeCopy[mode].subtitle}</p></div>
+        <div className="knowledge-graph-heading"><h1>知识图谱</h1><p>{modeCopy[mode].subtitle}</p></div>
         <div className="knowledge-graph-search-wrap" onKeyDown={handleSearchKeyDown}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) { pendingSearchFocus.current = null; setSearchOpen(false); } }}>
           <Search />
@@ -651,7 +651,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
                 nodesConnectable={false}
                 edgesReconnectable={false}
                 fitView
-                fitViewOptions={{ padding: 0.24, duration: 420, minZoom: 0.48, maxZoom: 1.25 }}
+                fitViewOptions={{ padding: 0.14, duration: 420, minZoom: 0.55, maxZoom: 1.1 }}
                 minZoom={0.18}
                 maxZoom={2.1}
                 panOnDrag

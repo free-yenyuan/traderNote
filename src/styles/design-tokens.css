@@ -1,5 +1,5 @@
 /*
- * TraderNote · 静默生长 Design Tokens
+ * TraderNote · Terminal Graphite Design Tokens
  * Primitive → Semantic → Component。新工作台组件只消费语义/组件层。
  */
 
@@ -45,6 +45,11 @@
   /* Primitive · typography */
   --ln-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --ln-font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --ln-font-mono: "Cascadia Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ln-font-reading: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  /* Terminal UI: Inter for fintech/trading surfaces, JetBrains/Cascadia for data. */
+  --ln-font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ln-font-terminal: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", "Microsoft YaHei", monospace;
 
   /* Semantic · surface / text / state */
   --ln-bg-app: var(--ln-paper-50);
@@ -65,6 +70,10 @@
   --ln-focus-ring: rgba(47, 87, 67, 0.3);
   --ln-warning: var(--ln-amber-500);
   --ln-danger: var(--ln-red-500);
+  --ln-success: var(--ln-leaf-600);
+  --ln-info: #2b6cb0;
+  --ln-up: var(--ln-leaf-600);
+  --ln-down: var(--ln-red-500);
 
   /* Component · workspace */
   --ln-global-nav-width: 10.5rem;
@@ -85,29 +94,63 @@
 
 .dark {
   color-scheme: dark;
-  --ln-paper-0: #1c231e;
-  --ln-paper-50: #171c18;
-  --ln-paper-100: #222a24;
-  --ln-paper-200: #2d382f;
-  --ln-ink-950: #eff4f0;
-  --ln-ink-800: #d4ded6;
-  --ln-ink-650: #b2beb5;
-  --ln-ink-500: #8e9b91;
-  --ln-ink-350: #6f7d72;
-  --ln-leaf-50: #1f3024;
-  --ln-leaf-100: #263b2c;
-  --ln-leaf-300: #527b5d;
-  --ln-leaf-500: #78b786;
-  --ln-leaf-600: #86c692;
-  --ln-leaf-700: #9bd4a5;
-  --ln-bg-elevated: rgba(28, 35, 30, 0.94);
-  --ln-border: #3a463d;
-  --ln-border-subtle: #2c362e;
-  --ln-accent-hover: #b2e0b9;
-  --ln-focus-ring: rgba(155, 212, 165, 0.32);
-  --ln-input-bg: rgba(21, 28, 23, 0.74);
-  --ln-shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.2);
-  --ln-shadow-float: 0 20px 54px rgba(0, 0, 0, 0.34);
+  /* Dark base: blue-black surfaces, soft blue accent, market green/red. */
+  --ln-paper-0: #0b1220;
+  --ln-paper-50: #060a11;
+  --ln-paper-100: #0f1826;
+  --ln-paper-200: #142233;
+  --ln-ink-950: #e8f2fb;
+  --ln-ink-800: #c7d8e8;
+  --ln-ink-650: #a9bdd2;
+  --ln-ink-500: #8aa0b6;
+  --ln-ink-350: #6f879d;
+  --ln-leaf-50: #111a2b;
+  --ln-leaf-100: #16233a;
+  --ln-leaf-300: #5f7bc4;
+  --ln-leaf-500: #8aa9ff;
+  --ln-leaf-600: #aac0ff;
+  --ln-leaf-700: #8aa9ff;
+  --ln-amber-500: #e6b86a;
+  --ln-red-500: #e58f88;
+  --ln-bg-app: #060a11;
+  --ln-bg-surface: #0b1220;
+  --ln-bg-subtle: #0f1826;
+  --ln-bg-elevated: #142233;
+  --ln-text-primary: #e8f2fb;
+  --ln-text-secondary: #a9bdd2;
+  --ln-text-muted: #8aa0b6;
+  --ln-text-faint: #6f879d;
+  --ln-text-on-accent: #041014;
+  --ln-border: #24384c;
+  --ln-border-subtle: #172636;
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: #16233a;
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.34);
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+  --ln-success: #7fd6a6;
+  --ln-info: #8aa9ff;
+  --ln-up: #7fd6a6;
+  --ln-down: #e58f88;
+  --ln-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --ln-font-body: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ln-radius-sm: 4px;
+  --ln-radius-md: 6px;
+  --ln-radius-lg: 8px;
+  --ln-panel-bg: #0b1220;
+  --ln-panel-border: #172636;
+  --ln-card-bg: #0b1220;
+  --ln-card-border: #24384c;
+  --ln-card-radius: 8px;
+  --ln-card-shadow: none;
+  --ln-input-bg: #070d15;
+  --ln-input-border: #24384c;
+  --ln-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --ln-shadow-float: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --ln-accent-gradient-from: rgba(138, 169, 255, 0.10);
+  --ln-accent-gradient-to: rgba(138, 169, 255, 0.02);
 }
 
 /* User-selectable accents. The Agent updates data-accent through the same

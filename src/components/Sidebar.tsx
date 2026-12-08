@@ -32,6 +32,10 @@ interface SidebarProps {
   onDeleteProject?: (id: string) => void | Promise<void>;
   treeStateRef?: React.MutableRefObject<SidebarTreeSnapshot | null>;
   revealRevision?: number;
+  /** When true the tree sits inside the workspace navigation and the global rail owns collapsing. */
+  integrated?: boolean;
+  /** The note tree title is the notes entry; it opens the full editor view. */
+  onOpenNotesView?: () => void;
 }
 
 interface TreeNode {
@@ -235,7 +239,7 @@ export const countProjectDescendants = (notes: NoteItem[], projectId: string): n
 
 export const Sidebar: React.FC<SidebarProps> = ({
   notes, getNotes, activeNoteId, onSelectNote, onNewNote, onToggleFavorite, onDeleteProject,
-  treeStateRef, revealRevision = 0,
+  treeStateRef, revealRevision = 0, integrated = false, onOpenNotesView,
 }) => {
   const project = useRef<ReturnType<typeof createSidebarProjection> | null>(null);
   if (!project.current) project.current = createSidebarProjection();
@@ -246,6 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     try { return window.localStorage.getItem(NOTE_NAVIGATOR_COLLAPSED_KEY) === 'true'; }
     catch { return false; }
   });
+  const effectiveCollapsed = integrated ? false : isCollapsed;
   const [searchQuery, setSearchQuery] = useState("");
   const searchSource = searchQuery ? getNotes?.() || notes : notes;
   const directory = project.current(searchSource);
@@ -437,8 +442,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside ref={sidebarRef} className={`note-navigator ${isCollapsed ? 'is-collapsed' : ''}`} aria-label="项目与笔记导航">
-        <button
+      <aside ref={sidebarRef} className={`note-navigator${effectiveCollapsed ? ' is-collapsed' : ''}${integrated ? ' is-integrated' : ''}`} aria-label="项目与笔记导航">
+        {!integrated && <button
           type="button"
           className="note-navigator-expand"
           onClick={() => setIsCollapsed(false)}
@@ -448,14 +453,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title="展开笔记目录"
         >
           <PanelLeftOpen aria-hidden="true" />
-        </button>
+        </button>}
 
-        <div id={navigatorContentId} className="note-navigator-inner" inert={isCollapsed} aria-hidden={isCollapsed}>
+        <div id={navigatorContentId} className="note-navigator-inner" inert={effectiveCollapsed} aria-hidden={effectiveCollapsed}>
           <div className="note-navigator-head">
-            <strong>我的笔记</strong>
+            <button type="button" className="note-navigator-title" title="打开笔记" onClick={() => {
+              if (onOpenNotesView) { onOpenNotesView(); return; }
+              const target = (activeNoteId && notes.find(note => note.id === activeNoteId)) || notes[0];
+              if (target) onSelectNote(target.id);
+            }}><strong>笔记</strong></button>
             <div className="note-navigator-head-actions">
+              <button type="button" onClick={() => { const title = `新笔记本 ${projectCount + 1}`; onNewNote("project", undefined, title); }} aria-label="新建根项目" title="新建根项目"><Plus aria-hidden="true" /></button>
               <button type="button" onClick={() => setSearchOpen((open) => !open)} aria-label="搜索项目笔记" aria-expanded={searchControlsVisible} aria-controls={searchControlsId} title="搜索项目笔记"><Search aria-hidden="true" /></button>
-              <button type="button" onClick={() => setIsCollapsed(true)} aria-label="收起笔记目录" aria-expanded={true} aria-controls={navigatorContentId} title="收起笔记目录"><PanelLeftClose aria-hidden="true" /></button>
+              {!integrated && <button type="button" onClick={() => setIsCollapsed(true)} aria-label="收起笔记目录" aria-expanded={true} aria-controls={navigatorContentId} title="收起笔记目录"><PanelLeftClose aria-hidden="true" /></button>}
             </div>
           </div>
 
