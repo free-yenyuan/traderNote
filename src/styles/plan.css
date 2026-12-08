@@ -132,14 +132,7 @@
   white-space: normal;
 }
 
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-title-block p {
-  margin: 5px 0 0;
-  max-width: 760px;
-  color: var(--ln-text-secondary);
-  font: 400 13.5px/1.55 var(--ln-font-body);
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace.is-calendar-mode .plan-title-block > p {
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-title-block > p {
   display: none;
 }
 
@@ -187,6 +180,22 @@
   font-size: 11px;
 }
 
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line .plan-meta-milestone {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line .plan-meta-milestone:hover b {
+  color: var(--ln-accent);
+}
+
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > button {
   display: inline-flex;
   align-items: center;
@@ -217,7 +226,7 @@
   margin-top: 10px;
 }
 
-.loginote-app-shell[data-view="timeline"] .plan-workspace.is-calendar-mode .plan-condition-chips {
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-condition-chips {
   display: none;
 }
 
@@ -374,6 +383,12 @@
   font: 600 20px/1.2 var(--ln-font-body);
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-range {
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+  font-weight: 400;
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-nav {
@@ -790,7 +805,7 @@
 /* ------------------------------------------------------------------ day panel */
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-day-panel {
   position: absolute;
-  top: 82px;
+  top: 26px;
   right: 0;
   bottom: 0;
   z-index: 20;
@@ -1416,17 +1431,60 @@
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 6px 8px;
+  padding: 6px 8px 6px 18px;
   border: 1px solid var(--ln-border-subtle);
   border-radius: 6px;
   background: var(--ln-bg-surface);
   color: var(--ln-text-primary);
   text-align: left;
   cursor: pointer;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-structure {
+  padding-left: 8px;
+  border-color: color-mix(in srgb, var(--ln-accent) 18%, var(--ln-border));
+  background: color-mix(in srgb, var(--ln-accent) 6%, var(--ln-bg-surface));
+  box-shadow: inset 2px 0 0 var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-structure::before {
+  display: none;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-learn::before {
+  background: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-practice::before {
+  background: var(--ln-success);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-review::before {
+  background: var(--plan-violet);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-assessment::before {
+  background: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-complete {
+  opacity: 0.55;
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button small {
@@ -1450,27 +1508,6 @@
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-structure,
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-learn {
-  border-color: color-mix(in srgb, var(--ln-accent) 24%, var(--ln-border));
-  background: color-mix(in srgb, var(--ln-accent) 10%, var(--ln-bg-surface));
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-practice {
-  border-color: color-mix(in srgb, var(--ln-success) 24%, var(--ln-border));
-  background: color-mix(in srgb, var(--ln-success) 10%, var(--ln-bg-surface));
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-review {
-  border-color: color-mix(in srgb, var(--plan-violet) 26%, var(--ln-border));
-  background: color-mix(in srgb, var(--plan-violet) 11%, var(--ln-bg-surface));
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-week-board button.is-assessment {
-  border-color: color-mix(in srgb, var(--ln-warning) 26%, var(--ln-border));
-  background: color-mix(in srgb, var(--ln-warning) 10%, var(--ln-bg-surface));
 }
 
 /* ------------------------------------------------------------------ list view */

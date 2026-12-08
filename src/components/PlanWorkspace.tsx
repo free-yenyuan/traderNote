@@ -718,6 +718,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   const existingDateProject = existingStructureOptions.find((project) => project.key === structureProjectId);
   const existingDateParent = structureParentOptions.find((project) => project.id === (existingDateProject?.parentKey || structureEditor?.rootId));
   const selectedWeek = model.weeks[selectedWeekIndex] || model.weeks[0];
+  const currentWeekIndex = Math.max(0, model.weeks.findIndex((week) => dateRangeContains(today, week.startDate, week.endDate)));
   const scheduleWidth = getTimelineBoardWidth(timelineMetrics.viewportWidth, timelineMetrics.labelWidth, model.weeks.length, timelineZoom);
   const timelineKey = `${model.selectedPlan?.id}:${model.timelineStartDate}:${model.timelineEndDate}`;
   const effectiveZoom = Math.round((scheduleWidth - timelineMetrics.labelWidth) / Math.max(1, model.weeks.length) / PLAN_TIMELINE_BASE_WEEK_WIDTH * 100);
@@ -1054,6 +1055,42 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     </div>;
   };
 
+  const renderViewToolbar = () => {
+    const goMonth = (delta: number) => {
+      setCalendarMonth((current) => shiftMonthKey(current, delta));
+      setSelectedDay(null);
+    };
+    return <div className="plan-calendar-toolbar">
+      <div className="plan-calendar-month">
+        {view === 'calendar' ? <>
+          <h2>{monthTitle(calendarMonth)}</h2>
+          <div className="plan-calendar-nav">
+            <button type="button" aria-label="上个月" title="上个月" onClick={() => goMonth(-1)}><ChevronLeft /></button>
+            <button type="button" className="is-today" onClick={() => { setCalendarMonth(today.slice(0, 7)); setSelectedDay(today); setRailTab('tasks'); }}>今天</button>
+            <button type="button" aria-label="下个月" title="下个月" onClick={() => goMonth(1)}><ChevronRight /></button>
+          </div>
+        </> : view === 'week' ? <>
+          <h2>第 {selectedWeekIndex + 1} 周</h2>
+          {selectedWeek && <small className="plan-calendar-range">{selectedWeek.startDate.slice(5).replace('-', '.')} – {selectedWeek.endDate.slice(5).replace('-', '.')}</small>}
+          <div className="plan-calendar-nav">
+            <button type="button" aria-label="上一周" title="上一周" disabled={selectedWeekIndex <= 0} onClick={() => setSelectedWeekIndex((value) => Math.max(0, value - 1))}><ChevronLeft /></button>
+            <button type="button" className="is-today" onClick={() => setSelectedWeekIndex(currentWeekIndex)}>本周</button>
+            <button type="button" aria-label="下一周" title="下一周" disabled={selectedWeekIndex >= model.weeks.length - 1} onClick={() => setSelectedWeekIndex((value) => Math.min(model.weeks.length - 1, value + 1))}><ChevronRight /></button>
+          </div>
+        </> : <h2>全部安排</h2>}
+      </div>
+      <div className="plan-calendar-actions">
+        <nav className="plan-calendar-views" aria-label="计划视图">
+          <button type="button" className={view === 'calendar' ? 'is-active' : ''} aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>月历</button>
+          <button type="button" className={view === 'week' ? 'is-active' : ''} aria-pressed={view === 'week'} onClick={() => setView('week')}>周</button>
+          <button type="button" className={view === 'list' ? 'is-active' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
+        </nav>
+        <button type="button" className="plan-calendar-secondary" onClick={() => setAdjustOpen(true)}><SlidersHorizontal />调整计划</button>
+        <button type="button" className="plan-calendar-primary" onClick={() => { setTaskDate(selectedDay || today); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
+      </div>
+    </div>;
+  };
+
   const renderDayAgenda = (day: string, dismissible = false) => {
     const dayEvents = calendar.events.filter((event) => {
       const eventStart = event.rangeStart || event.startDate;
@@ -1121,31 +1158,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     const kindLabel = (kind: PlanCalendarEventKind) => kind === 'structure' ? '结构项目'
       : kind === 'milestone' ? '里程碑'
         : (tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[kind];
-    const goMonth = (delta: number) => {
-      setCalendarMonth((current) => shiftMonthKey(current, delta));
-      setSelectedDay(null);
-    };
     return <div className="plan-calendar-view">
-      <div className="plan-calendar-toolbar">
-        <div className="plan-calendar-month">
-          <h2>{monthTitle(calendarMonth)}</h2>
-          <div className="plan-calendar-nav">
-            <button type="button" aria-label="上个月" title="上个月" onClick={() => goMonth(-1)}><ChevronLeft /></button>
-            <button type="button" className="is-today" onClick={() => { setCalendarMonth(today.slice(0, 7)); setSelectedDay(today); setRailTab('tasks'); }}>今天</button>
-            <button type="button" aria-label="下个月" title="下个月" onClick={() => goMonth(1)}><ChevronRight /></button>
-          </div>
-        </div>
-        <div className="plan-calendar-actions">
-          <nav className="plan-calendar-views" aria-label="计划视图">
-            <button type="button" className="is-active" aria-current="page">月历</button>
-            <button type="button" aria-pressed={false} onClick={() => setView('week')}>周</button>
-            <button type="button" aria-pressed={false} onClick={() => setView('list')}>列表</button>
-          </nav>
-          <button type="button" className="plan-calendar-secondary" onClick={() => setAdjustOpen(true)}><SlidersHorizontal />调整计划</button>
-          <button type="button" className="plan-calendar-primary" onClick={() => { setTaskDate(selectedDay || today); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
-        </div>
-      </div>
-
       <div className="plan-calendar-weekdays" aria-hidden="true">
         {WEEKDAYS.map((day) => <span key={day.value} className={day.value === 0 || day.value === 6 ? 'is-weekend' : ''}>周{day.label}</span>)}
       </div>
@@ -1260,11 +1273,11 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
           </label>
           <h1>{workspaceTitle}</h1>
           <p>{workspaceSummary}</p>
-          {isCalendar && <div className="plan-calendar-summary-line">
+          <div className="plan-calendar-summary-line">
             <span><strong>{model.selectedPlan.progress}%</strong> 总体进度</span>
-            <span>下个里程碑 {nextMilestone ? <><b>{nextMilestone.title}</b><small>{formatDateLabel(nextMilestone.dueDate)}</small></> : <small>暂无</small>}</span>
+            <span>下个里程碑 {nextMilestone ? <button type="button" className="plan-meta-milestone" aria-label={`查看下一个里程碑：${nextMilestone.title}`} onClick={() => setMilestoneDetails([nextMilestone])}><b>{nextMilestone.title}</b><small>{formatDateLabel(nextMilestone.dueDate)}</small></button> : <small>暂无</small>}</span>
             <span>{formatDateLabel(model.selectedPlan.targetDate)} 结束{remainingDays !== null && <small>剩余 {remainingDays} 天</small>}</span>
-          </div>}
+          </div>
           <div className="plan-condition-chips" aria-label={model.isOverview ? '综合计划状态' : '当前计划条件'}>
             {model.isOverview ? <>
               <span>{model.scopeRoots.length} 个根项目</span>
@@ -1285,29 +1298,9 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
       </header>
 
       <div className={`plan-workspace-grid${isCalendar ? ' is-calendar' : ''}`}>
-        {!isCalendar && <div className="plan-overview-cards">
-          <article className="plan-progress-card">
-            <div className="plan-progress-ring" style={{ '--plan-progress': `${model.selectedPlan.progress * 3.6}deg` } as React.CSSProperties}><strong>{model.selectedPlan.progress}%</strong></div>
-            <div><span>总体进度</span><strong>{completedText}</strong><i><b style={{ width: `${model.selectedPlan.progress}%` }} /></i></div>
-          </article>
-          <article><Milestone /><div><span>下一个里程碑</span><strong>{nextMilestone
-            ? <button type="button" className="plan-milestone-open" aria-label={`查看下一个里程碑：${nextMilestone.title}`} onClick={() => setMilestoneDetails([nextMilestone])}>{nextMilestone.title}</button>
-            : '等待设定里程碑'}</strong><small>{nextMilestone ? `${model.isOverview ? `${nextMilestone.rootTitle} · ` : ''}预计 ${formatDateLabel(nextMilestone.dueDate)}` : '可在调整计划中补充验收节点'}</small></div><ArrowRight /></article>
-          <article><Target /><div><span>预计完成日期</span><strong>{formatDateLabel(model.selectedPlan.targetDate)}</strong><small>{remainingDays === null ? '尚未设置目标日' : `剩余 ${remainingDays} 天 · 按当前计划推进`}</small></div></article>
-        </div>}
         <main className="plan-main-panel">
+          {renderViewToolbar()}
           {isCalendar ? renderCalendar() : <>
-          <div className="plan-view-toolbar">
-            <nav aria-label="计划视图">
-              <button type="button" onClick={() => setView('calendar')}><CalendarDays />月历</button>
-              <button type="button" className={view === 'week' ? 'is-active' : ''} onClick={() => setView('week')}><CalendarRange />周视图</button>
-              <button type="button" className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')}><List />列表</button>
-            </nav>
-            <div className="plan-view-actions">
-              <button type="button" onClick={() => setAdjustOpen(true)}><SlidersHorizontal />调整计划</button>
-              <button type="button" className="is-primary" onClick={() => { setAddMode(null); setAddOpen(true); }}><Plus />添加任务</button>
-            </div>
-          </div>
           {view === 'week' ? renderWeek() : renderList()}
 
           <div className="plan-bottom-summary">

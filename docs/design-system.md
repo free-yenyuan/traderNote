@@ -303,9 +303,9 @@ Breakpoints:
 
 - The plan page is calendar-first, in the spirit of Notion Calendar: the month is the
   page, not a chart embedded in a dashboard. H1 28px / 600 sans, compact plan switcher and
-  a quiet `制定新计划` action. Week/list keep a 13.5px supporting line; month mode replaces
-  it with one 11.5px meta line (13px progress, next milestone, target date) and has no
-  separate stats band.
+  a quiet `制定新计划` action. The header is identical in month, week and list: no paragraph,
+  condition chips or overview cards; one 11.5px meta line holds the 13px progress, clickable
+  next milestone, target date and remaining days.
 - Plan rail: 360px on wide screens with two tabs. `当日任务` is the default: the selected
   day (today when nothing is selected) with all recurring tasks, one-off tasks, active
   structure projects and milestones, each with completion controls. `计划路线` holds the
@@ -313,8 +313,10 @@ Breakpoints:
   date updates the task tab; clicking a phase moves the month to its start; a milestone
   opens its detail. The rail hides below 1240px, where the same day agenda opens as a
   320px overlay instead.
-- Calendar toolbar: 48px tall. Month title 20px / 600, 28px prev/today/next controls,
-  a 30px `月历 / 周 / 列表` segmented switch, a quiet `调整计划` and one white `添加任务`.
+- Shared view toolbar: 48px tall. Month view shows the 20px month title plus prev/today/next;
+  week view shows `第 N 周` plus its date range and prev/this-week/next; list shows
+  `全部安排`. All three share the 30px `月历 / 周 / 列表` segmented switch, a quiet
+  `调整计划` and one white `添加任务`.
 - Month grid: 7 columns × 6 weeks, Monday first. Hairline cell borders, date number 11.5px
   top-right; today is a 22px accent circle. No cell cards, no weekend fill.
 - Month events show real ranges for structure: a 2px accent track from start to due, with a
@@ -327,8 +329,9 @@ Breakpoints:
 - Two primary event lanes are visible per week; the rest count into `+N`. Clicking a date
   updates the task rail; below 1240px the day agenda opens as a 320px overlay. Clicking an
   event opens its note or milestone detail.
-- Week/list views keep the same neutral tokens and 12–13px type; they are full-width
-  secondary views, not a fallback to the legacy dashboard.
+- Week/list views use the same header, meta line and toolbar, full width and 12–13px type.
+  Week cards are neutral surfaces with a 5px kind dot; structure cards use a thin accent
+  left cap. The legacy overview cards and condition chips do not return in these views.
 - Keep the plan page on the graphite surface scale: chrome 11.5–13px, event labels 11.5px,
   titles 13px+, never the old 8–9px timeline scale.
 
