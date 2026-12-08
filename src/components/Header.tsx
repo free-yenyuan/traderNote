@@ -26,6 +26,8 @@ interface WorkspaceNavigationProps {
   onOpenLearn: () => void;
   onOpenReview: () => void;
   onOpenPrivacy: () => void;
+  /** The note tree for workspace views that own a note navigator. */
+  noteNavigator?: React.ReactNode;
 }
 
 interface WorkspaceTopbarProps {
@@ -52,6 +54,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   onOpenLearn,
   onOpenReview,
   onOpenPrivacy,
+  noteNavigator,
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(() => {
     try {
@@ -100,7 +103,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   ];
 
   return (
-    <aside className={`workspace-navigation ${isExpanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="全局功能导航">
+    <aside className={`workspace-navigation ${isExpanded ? 'is-expanded' : 'is-collapsed'}${noteNavigator ? ' has-notes' : ''}`} aria-label="全局功能导航">
       <div className="workspace-nav-head">
         <button className="workspace-brand app-no-drag" onClick={() => onSelectView('home')} aria-label="返回 TraderNote 首页">
           <span className="workspace-brand-mark" aria-hidden="true"><LogiNoteLogoMark /></span>
@@ -147,6 +150,8 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
         ))}
         <CommunityEntry />
       </nav>
+
+      {noteNavigator && <div className="workspace-notes">{noteNavigator}</div>}
 
       <div className="workspace-nav-footer">
         <button type="button" className="workspace-nav-item" onClick={onOpenPrivacy} title="隐私与本地数据" aria-label="隐私与本地数据">

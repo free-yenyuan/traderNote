@@ -7,6 +7,7 @@ import './index.css';
 import 'katex/dist/katex.min.css';
 import './styles/home.css';
 import './styles/shell.css';
+import './styles/editor.css';
 import { applyWindowTheme, normalizeWindowTheme } from './services/ui/windowAppearance';
 
 const initialTheme = normalizeWindowTheme((window as any).electronAPI?.appearance?.initialTheme);

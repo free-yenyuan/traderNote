@@ -254,6 +254,41 @@
   box-shadow: 0 0 0 2px var(--ln-bg-surface);
 }
 
+.workspace-navigation.has-notes.is-expanded {
+  width: 260px;
+  min-width: 260px;
+}
+
+.workspace-navigation.has-notes .workspace-nav-list {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.workspace-notes {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  margin-top: 6px;
+  border-top: 1px solid var(--ln-border-subtle);
+}
+
+.workspace-notes .note-navigator {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border-right: 0;
+  background: transparent;
+}
+
+.workspace-notes .note-navigator-inner {
+  min-width: 0;
+  width: 100%;
+}
+
+.workspace-navigation.is-collapsed .workspace-notes {
+  display: none;
+}
+
 .workspace-nav-footer {
   display: flex;
   flex-direction: column;

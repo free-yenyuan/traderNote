@@ -3741,6 +3741,12 @@ export default function App() {
     }));
   }
 
+  const integrateNoteNavigator = currentView === 'editor' && shellPolicy.showGlobalHeader;
+  const noteNavigator = shellPolicy.showGlobalSidebar
+    ? React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision, integrated: integrateNoteNavigator })
+    : null;
+  const inlineNoteNavigator = shellPolicy.showGlobalSidebar && !integrateNoteNavigator ? noteNavigator : null;
+
   return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell, 'data-view': currentView,
     onKeyDownCapture: handleNoteEditingActivity, onPointerDownCapture: handleNoteEditingActivity, onScrollCapture: handleNoteEditingActivity },
     shellPolicy.showGlobalHeader && React.createElement(WorkspaceNavigation, {
@@ -3750,6 +3756,7 @@ export default function App() {
       onOpenLearn: handleOpenLearn,
       onOpenReview: () => handleEnterBubbleMode(),
       onOpenPrivacy: () => setIsPrivacyOpen(true),
+      noteNavigator: integrateNoteNavigator ? noteNavigator : undefined,
     }),
     React.createElement('div', { className: 'workspace-stage' },
       shellPolicy.showGlobalHeader
@@ -3767,7 +3774,7 @@ export default function App() {
       currentView !== 'settings' && React.createElement(ModelSettingsFeedback, { state: llmSaveState,
         onRetry: () => { void retryLlmSettingsSave().catch(() => {}); } }),
       React.createElement('div', { className: 'workspace-content' },
-        shellPolicy.showGlobalSidebar && React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision }),
+        inlineNoteNavigator,
         React.createElement('main', { className: 'flex-1 min-h-0 min-w-0 flex overflow-hidden relative' },
         React.createElement('div', { className: 'flex-1 min-h-0 min-w-0 flex overflow-hidden relative',
           'data-context-source': currentView, inert: contextNavigation.active, 'aria-hidden': contextNavigation.active,

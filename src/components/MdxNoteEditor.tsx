@@ -36,11 +36,30 @@ export type { MdxNoteEditorHandle } from './noteEditorHandle';
 import "@mdxeditor/editor/style.css";
 
 const StableMDXEditor = React.memo(MDXEditor);
+
+/** The upstream editor ships English chrome; translate the visible block-type labels only. */
+const translateEditorChrome = (key: string, defaultValue: string, interpolations?: Record<string, any>) => {
+  switch (key) {
+    case 'toolbar.blockTypeSelect.placeholder':
+      return '段落';
+    case 'toolbar.blockTypeSelect.selectBlockTypeTooltip':
+      return '选择段落样式';
+    case 'toolbar.blockTypes.paragraph':
+      return '正文';
+    case 'toolbar.blockTypes.quote':
+      return '引用';
+    case 'toolbar.blockTypes.heading':
+      return `标题 ${interpolations?.level ?? ''}`.trim();
+    default:
+      return defaultValue;
+  }
+};
+
 const ToolbarBusinessContext = createContext<React.ReactNode>(null);
 const ToolbarSourceSwitchContext = createContext<React.ReactNode>(null);
 function ToolbarBusinessContents() {
   const extra = useContext(ToolbarBusinessContext);
-  return extra ? <><Separator />{extra}</> : null;
+  return extra ? <><Separator /><div className="note-editor-business-tools">{extra}</div></> : null;
 }
 function ToolbarSourceSwitch() {
   const custom = useContext(ToolbarSourceSwitchContext);
@@ -256,6 +275,7 @@ export const MdxNoteEditor = forwardRef<MdxNoteEditorHandle, MdxNoteEditorProps>
         onChange={editorChange}
         plugins={plugins}
         contentEditableClassName={`mdxeditor-content-editable${darkMode ? ' dark' : ''}${textbookManifest ? ' mdxeditor-textbook-content' : ''}`}
+        translation={translateEditorChrome}
         spellCheck={false}
         trim={false}
       />
