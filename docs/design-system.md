@@ -244,12 +244,14 @@ Breakpoints:
 - Header: H1 30px / 600 sans, one supporting line 14px; the knowledge/project scope
   switch is a 30px segmented pill with an accent-soft active state.
 - Overview: four quiet stat cells in one bordered card; 11px labels, 22px tabular numbers.
+  Below 1100px the type steps down to 11.5/20px; below 980px the cells become a 2×2 grid and
+  below 700px a single column.
 - Strategy: a full-width three-cell segmented control, 34px tall, accent-soft active state,
   with the explanation below in 11px muted text.
 - Focus card: 20px radius, surface background, 24px padding; title 26px / 600 sans; meta
   chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines. The
-  card is capped to the carousel height and scrolls internally when its content is taller;
-  the thin scrollbar only appears when needed.
+  card keeps its natural height and the whole page scrolls; the card never scrolls internally
+  or clips its related map. The sticky action dock follows the page.
 - Carousel previews: 17% side cards at 55% opacity, no rotation; hidden below 1100px.
 - Action dock: sticky bottom bar, surface background, hairline, 14px radius; 简测 is a
   34px outlined button and 开始复习 is the single white primary action.
