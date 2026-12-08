@@ -3,9 +3,9 @@ import {
   ArrowRight,
   BookOpenText,
   CalendarClock,
-  CheckCircle2,
   CircleGauge,
   Network,
+  Plus,
 } from 'lucide-react';
 import type { NoteItem } from '../types';
 import { getUserProfile } from '../services/profile/profileStore';
@@ -52,36 +52,39 @@ const ProjectFocusCard: React.FC<{
   const actionLabel = !project ? (trading ? '制定训练计划' : '制定计划') : !launch || launch.actionDate > today ? (trading ? '查看训练计划' : '查看计划')
     : launch.mode === 'scene' ? '开始练习' : launch.mode === 'review' ? '去复习'
       : launch.mode === 'none' ? (trading ? '查看训练待办' : '查看待办') : trading ? '继续训练' : '继续学习';
-  const status = !project ? 'STANDBY' : progress >= 100 ? 'CLOSED' : 'ACTIVE';
-  const statusLive = status === 'ACTIVE';
+  const status = !project ? '未开始' : progress >= 100 ? '已完成' : '进行中';
+  const statusLive = status === '进行中';
   const homeTodos = vm.todos ?? [];
 
   return (
-    <section className="quiet-home-project-card" aria-labelledby="quiet-home-project-title">
-      <div className="quiet-home-panel-head">
-        <span className="quiet-home-panel-tag">
-          <BookOpenText aria-hidden="true" />{trading ? 'SESSION BRIEF / 今日训练' : 'SESSION BRIEF / 今日项目'}
+    <section className="quiet-home-project-card home-focus-card" aria-labelledby="quiet-home-project-title">
+      <div className="home-card-top">
+        <span className="home-card-label">
+          <BookOpenText aria-hidden="true" />{trading ? '今日训练' : '今日项目'}
         </span>
-        <span className={`quiet-home-status-chip${statusLive ? ' is-live' : ''}`}><i aria-hidden="true" />{status}</span>
+        <span className={`home-status${statusLive ? ' is-active' : ''}${status === '已完成' ? ' is-closed' : ''}`}>
+          <i aria-hidden="true" />{status}
+        </span>
       </div>
 
-      <div className="quiet-home-project-copy">
-        <h2 id="quiet-home-project-title">{project?.title || (trading ? '还没有训练项目' : '还没有学习项目')}</h2>
-        <p>
-          {project?.nextTask
-            ? `下一步：${project.nextTask}`
-            : project?.totalTasks && project.completedTasks === project.totalTasks
-              ? (trading ? '训练任务已经完成，可以回看记录或开始新的训练。' : '计划任务已经完成，可以回看笔记或开始新的项目。')
-              : project
-                ? (trading ? '当前没有可开始的训练任务，可在训练计划中查看和安排。' : '当前没有可开始的学习任务，可在计划中查看和安排。')
-                : (trading ? '创建一个训练项目，让目标、资料和复盘围绕同一条主线生长。' : '创建一个项目，让目标、资料和复盘围绕同一条主线生长。')}
-        </p>
-      </div>
+      <h2 id="quiet-home-project-title">{project?.title || (trading ? '还没有训练项目' : '还没有学习项目')}</h2>
+      <p className="home-next">
+        {project?.nextTask
+          ? project.nextTask
+          : project?.totalTasks && project.completedTasks === project.totalTasks
+            ? (trading ? '训练任务已经完成，可以回看记录或开始新的训练。' : '计划任务已经完成，可以回看笔记或开始新的项目。')
+            : project
+              ? (trading ? '当前没有可开始的训练任务，可在训练计划中查看和安排。' : '当前没有可开始的学习任务，可在计划中查看和安排。')
+              : (trading ? '创建一个训练项目，让目标、资料和复盘围绕同一条主线生长。' : '创建一个项目，让目标、资料和复盘围绕同一条主线生长。')}
+      </p>
 
-      <div className="quiet-home-progress-row">
-        <span className="quiet-home-progress-label">{trading ? '训练完成度' : '项目完成度'}</span>
+      <div className="home-progress-block">
+        <div className="home-progress-head">
+          <span>{trading ? '训练完成度' : '项目完成度'}</span>
+          <strong>{progress}%</strong>
+        </div>
         <span
-          className="quiet-home-progress-track"
+          className="home-progress-track"
           role="progressbar"
           aria-label={`${trading ? '训练' : '项目'}完成度`}
           aria-valuenow={progress}
@@ -90,23 +93,21 @@ const ProjectFocusCard: React.FC<{
         >
           <i style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </span>
-        <strong>{String(progress).padStart(2, '0')}<em>%</em></strong>
-      </div>
-
-      <div className="quiet-home-project-meta">
-        <span><CircleGauge aria-hidden="true" />{project?.totalTasks ? `${project.completedTasks} / ${project.totalTasks} 项完成` : (trading ? '尚无训练进度' : '尚无任务进度')}</span>
-        {project?.nearestDueDate && <span><CalendarClock aria-hidden="true" />{formatDueDate(project.nearestDueDate)}</span>}
+        <div className="home-progress-meta">
+          <span><CircleGauge aria-hidden="true" />{project?.totalTasks ? `${project.completedTasks} / ${project.totalTasks} 项完成` : (trading ? '尚无训练进度' : '尚无任务进度')}</span>
+          {project?.nearestDueDate && <span><CalendarClock aria-hidden="true" />{formatDueDate(project.nearestDueDate)}</span>}
+        </div>
       </div>
 
       {homeTodos.length > 0 && (
-        <div className="quiet-home-session-queue">
-          <div className="quiet-home-panel-head">
-            <span className="quiet-home-panel-tag">QUEUE / 今日队列</span>
-            <span className="quiet-home-queue-count">{homeTodos.length}</span>
+        <div className="home-queue">
+          <div className="home-queue-head">
+            <span>今日队列</span>
+            <em>{homeTodos.length} 项</em>
           </div>
           {homeTodos.slice(0, 3).map(todo => (
-            <div className="quiet-home-queue-row" key={`${todo.noteId}-${todo.taskId}-${todo.date}`}>
-              <i aria-hidden="true" />
+            <div className="home-task" key={`${todo.noteId}-${todo.taskId}-${todo.date}`}>
+              <i className={`home-task-dot is-${todo.priority}`} aria-hidden="true" />
               <span>{todo.text}</span>
               <em>{todo.priority === 'high' ? '高' : todo.priority === 'medium' ? '中' : '低'}</em>
             </div>
@@ -114,13 +115,15 @@ const ProjectFocusCard: React.FC<{
         </div>
       )}
 
-      <button
-        type="button"
-        className="quiet-home-primary-action"
-        onClick={() => project ? onContinueProject(project) : onOpenPlan()}
-      >
-        {actionLabel}<ArrowRight aria-hidden="true" />
-      </button>
+      <div className="home-focus-footer">
+        <button
+          type="button"
+          className="home-primary"
+          onClick={() => project ? onContinueProject(project) : onOpenPlan()}
+        >
+          {actionLabel}<ArrowRight aria-hidden="true" />
+        </button>
+      </div>
     </section>
   );
 };
@@ -163,120 +166,115 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [notes, readAttempt]);
   const workspaceTraining = notes.some(note => note.noteType === 'project' && note.projectRole !== 'reference' && isTradingProjectLike(note, notes));
 
-  if (!vm) return <div className="quiet-home-loading" role={loadError ? 'alert' : 'status'}>
-    {loadError || (workspaceTraining ? '正在整理今天的训练线索…' : '正在整理今天的学习线索…')}
-    {loadError && <button type="button" className="quiet-home-primary-action" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>}
+  if (!vm) return <div className="quiet-home-page quiet-home-loading" role={loadError ? 'alert' : 'status'}>
+    <i aria-hidden="true" />
+    <span>{loadError || (workspaceTraining ? '正在整理今天的训练线索…' : '正在整理今天的学习线索…')}</span>
+    {loadError && <button type="button" className="home-primary" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>}
   </div>;
   const focusNote = vm.focusProject ? notes.find(note => note.id === vm.focusProject!.noteId) : undefined;
   const traderHome = focusNote ? isTradingProjectLike(focusNote, notes) : false;
   const homeTraining = traderHome || (!vm.focusProject && workspaceTraining);
   const pad = (value: number) => String(value).padStart(2, '0');
-  const sessionDate = `${sessionNow.getFullYear()}.${pad(sessionNow.getMonth() + 1)}.${pad(sessionNow.getDate())} / ${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][sessionNow.getDay()]}`;
+  const sessionDate = `${sessionNow.getMonth() + 1}月${sessionNow.getDate()}日 · 周${['日', '一', '二', '三', '四', '五', '六'][sessionNow.getDay()]}`;
   const sessionTime = `${pad(sessionNow.getHours())}:${pad(sessionNow.getMinutes())}`;
 
   return (
     <main className="quiet-home-page">
-      {loadError && <div role="alert" className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3 rounded-xl border border-[var(--ln-border)] bg-[var(--ln-bg-surface)] p-3 text-sm text-[var(--ln-danger)]">
-        {loadError}<button type="button" className="quiet-home-review-action" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>
-      </div>}
-      <div className="quiet-home-decoration quiet-home-decoration-left" aria-hidden="true" />
-      <div className="quiet-home-decoration quiet-home-decoration-right" aria-hidden="true" />
+      <div className="home-shell">
+        {loadError && <div role="alert" className="home-alert">
+          <span>{loadError}</span>
+          <button type="button" onClick={() => setReadAttempt((attempt) => attempt + 1)}>重试读取</button>
+        </div>}
 
-      <div className="home-session-bar" aria-label={`${homeTraining ? '训练' : '学习'}会话 ${sessionDate} ${sessionTime}`}>
-        <span className="home-session-id"><i aria-hidden="true" /><span>TRADERNOTE / SESSION DESK</span></span>
-        <span className="home-session-date">{sessionDate}<b>{sessionTime}</b></span>
-        <span className="home-session-mode">{homeTraining ? 'TRAINING' : 'LEARNING'} MODE</span>
-      </div>
+        <header className="home-head">
+          <div className="home-head-copy">
+            <p className="home-date">{sessionDate}</p>
+            <h1>{homeTraining ? <>今天，只练<span className="home-nowrap">一个判读</span>。</> : <>今天，只推进<span className="home-nowrap">一个理解</span>。</>}</h1>
+            <p className="home-sub">{homeTraining ? '把注意力放在真正重要的市场结构上，让判断在长期训练中稳定下来。' : '把注意力放在真正重要的地方，让知识在时间里慢慢长成自己的样子。'}</p>
+          </div>
+          <div className="home-head-meta">
+            <span className="home-clock">{sessionTime}</span>
+            <span className="home-mode"><i aria-hidden="true" />{homeTraining ? '训练模式' : '学习模式'}</span>
+          </div>
+        </header>
 
-      <div className={`quiet-home-hero-grid${vm.focusProject ? '' : ' is-empty'}`}>
-        <div className="quiet-home-hero-copy">
-          <header className="quiet-home-hero">
-            <span className="quiet-home-kicker">TODAY / SESSION</span>
-            <h1>{homeTraining ? <>今天，只练<span className="quiet-home-nowrap">一个判读</span>。</> : <>今天，只推进<span className="quiet-home-nowrap">一个理解</span>。</>}</h1>
-            <p>{homeTraining ? '把注意力放在真正重要的市场结构上，' : '把注意力放在真正重要的地方，'}<br />{homeTraining ? '让判断在长期训练中，慢慢稳定下来。' : '让知识在时间里，慢慢长成自己的样子。'}</p>
-          </header>
-
-          <section className="home-plan-composer" aria-labelledby="home-plan-composer-title">
-            <label id="home-plan-composer-title" htmlFor="home-plan-goal" className="home-plan-composer-label">
-              <span aria-hidden="true">&gt;_</span> 新计划
-            </label>
-            <input id="home-plan-goal" type="text" value={planGoal}
-              aria-describedby="home-plan-composer-hint"
-              placeholder={homeTraining ? '描述训练目标，例如：三个月盘前判读与复盘…' : '描述学习目标，例如：三个月 Python 全栈学习…'}
-              onChange={event => setPlanGoal(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  onCreatePlan(planGoal.trim());
-                }
-              }} />
-            <button type="button" className="home-plan-composer-submit" onClick={() => onCreatePlan(planGoal.trim())}
-              aria-label="进入新计划创建" title="进入计划编辑器（Enter）">
-              <ArrowRight aria-hidden="true" />
-            </button>
-          </section>
-          <p id="home-plan-composer-hint" className="home-plan-composer-hint">
-            <kbd>ENTER</kbd> 创建 · 输入内容会成为新计划的顶层标题
-          </p>
-        </div>
-
-        {vm.focusProject && <ProjectFocusCard vm={vm} trading={homeTraining} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />}
-      </div>
-
-      <section className="home-telemetry" aria-label="今日概览">
-        <div className="home-telemetry-cell">
-          <span>STREAK</span>
-          <strong>{vm.streak}<em>天</em></strong>
-        </div>
-        <div className="home-telemetry-cell">
-          <span>TODAY</span>
-          <strong>{vm.todayMinutes}<em>/{vm.dailyGoalMinutes} 分钟</em></strong>
-        </div>
-        <div className="home-telemetry-cell">
-          <span>MASTERED</span>
-          <strong>{vm.masteredCount}<em>个概念</em></strong>
-        </div>
-        <div className="home-telemetry-cell">
-          <span>REVIEW</span>
-          <strong className={vm.reviewEchoes.length > 0 ? 'is-due' : ''}>{vm.reviewEchoes.length}<em>个待复习</em></strong>
-        </div>
-      </section>
-
-      <div className="quiet-home-side-stack quiet-home-bottom-grid">
-        <section className="quiet-home-capacity" aria-label={homeTraining ? '个人本周训练容量' : '个人本周学习容量'}>
-          <button
-            type="button"
-            onClick={onOpenPlan}
-            aria-label={`查看本周${homeTraining ? '训练' : '学习'}安排，已安排 ${capacity.scheduledMinutes} 分钟，个人周预算 ${capacity.budgetMinutes ?? '待确认'} 分钟${capacity.percent === null ? '' : `，已使用 ${capacity.percent}%`}`}
-          >
-            <span className="quiet-home-capacity-icon"><CalendarClock aria-hidden="true" /></span>
-            <span className="quiet-home-capacity-copy">
-              <strong>{homeTraining ? '本周训练安排' : '本周学习安排'}</strong>
-              <small>{homeTraining ? '全部训练计划共享个人周预算' : '全部计划共享个人周预算'}</small>
-            </span>
-            <span className="quiet-home-capacity-metric">
-              <strong>{capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟</strong>
-              <span>
-                <i aria-hidden="true"><b className={capacity.percent !== null && capacity.percent > 100 ? 'is-overload' : ''} style={{ width: `${Math.min(100, capacity.percent ?? 0)}%` }} /></i>
-                <em>{capacity.percent === null ? '待确认' : `${capacity.percent}%`}</em>
-              </span>
-            </span>
-            <ArrowRight aria-hidden="true" />
+        <section className="home-capture" aria-labelledby="home-plan-composer-title">
+          <span className="home-capture-icon"><Plus aria-hidden="true" /></span>
+          <label id="home-plan-composer-title" htmlFor="home-plan-goal" className="home-sr-only">新计划</label>
+          <input id="home-plan-goal" type="text" value={planGoal}
+            aria-describedby="home-plan-composer-hint"
+            placeholder={homeTraining ? '描述训练目标，例如：三个月盘前判读与复盘…' : '描述学习目标，例如：三个月 Python 全栈学习…'}
+            onChange={event => setPlanGoal(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                onCreatePlan(planGoal.trim());
+              }
+            }} />
+          <kbd className="home-capture-kbd">Enter</kbd>
+          <button type="button" className="home-capture-submit" onClick={() => onCreatePlan(planGoal.trim())}
+            aria-label="创建新计划" title="创建新计划（Enter）">
+            创建计划<ArrowRight aria-hidden="true" />
           </button>
+          <p id="home-plan-composer-hint" className="home-sr-only">按 Enter 创建计划，输入内容会成为新计划的顶层标题。</p>
         </section>
 
-        <HomeReviewEchoCard vm={vm} onOpenReview={onOpenReview} />
-      </div>
+        <div className="home-grid">
+          <ProjectFocusCard vm={vm} trading={homeTraining} onContinueProject={onContinueProject} onOpenPlan={onOpenPlan} />
 
-      <button type="button" className="quiet-home-profile-link" onClick={onOpenProfile}>
-        <span className="quiet-home-profile-icon"><Network aria-hidden="true" /></span>
-        <span>
-          <strong>{homeTraining ? '训练画像' : '学习画像'}</strong>
-          <small>{homeAbilitySummary(vm)}</small>
-        </span>
-        <span className="quiet-home-profile-status"><CheckCircle2 aria-hidden="true" />展开画像</span>
-        <ArrowRight aria-hidden="true" />
-      </button>
+          <aside className="home-rail">
+            <section className="home-overview" aria-label="今日概览">
+              <div className="home-card-head">
+                <h2>今日概览</h2>
+              </div>
+              <div className="home-stats">
+                <div className="home-stat">
+                  <span>连续学习</span>
+                  <strong>{vm.streak}<em>天</em></strong>
+                </div>
+                <div className="home-stat">
+                  <span>今日专注</span>
+                  <strong>{vm.todayMinutes}<em>/{vm.dailyGoalMinutes} 分钟</em></strong>
+                </div>
+                <div className="home-stat">
+                  <span>已掌握</span>
+                  <strong>{vm.masteredCount}<em>个概念</em></strong>
+                </div>
+                <div className="home-stat">
+                  <span>待复习</span>
+                  <strong className={vm.reviewEchoes.length > 0 ? 'is-due' : ''}>{vm.reviewEchoes.length}<em>个</em></strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="home-weekly"
+                onClick={onOpenPlan}
+                aria-label={`查看本周${homeTraining ? '训练' : '学习'}安排，已安排 ${capacity.scheduledMinutes} 分钟，个人周预算 ${capacity.budgetMinutes ?? '待确认'} 分钟${capacity.percent === null ? '' : `，已使用 ${capacity.percent}%`}`}
+              >
+                <span className="home-weekly-copy">
+                  <strong>本周安排</strong>
+                  <small>{capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟</small>
+                </span>
+                <span className="home-weekly-bar"><i className={capacity.percent !== null && capacity.percent > 100 ? 'is-overload' : ''} style={{ width: `${Math.min(100, capacity.percent ?? 0)}%` }} /></span>
+                <span className="home-weekly-value">{capacity.percent === null ? '待确认' : `${capacity.percent}%`}</span>
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </section>
+
+            <HomeReviewEchoCard vm={vm} onOpenReview={onOpenReview} />
+          </aside>
+        </div>
+
+        <button type="button" className="home-profile" onClick={onOpenProfile}>
+          <span className="home-profile-icon"><Network aria-hidden="true" /></span>
+          <span className="home-profile-copy">
+            <strong>{homeTraining ? '训练画像' : '学习画像'}</strong>
+            <small>{homeAbilitySummary(vm)}</small>
+          </span>
+          <span className="home-profile-action">展开画像</span>
+          <ArrowRight aria-hidden="true" />
+        </button>
+      </div>
     </main>
   );
 };
