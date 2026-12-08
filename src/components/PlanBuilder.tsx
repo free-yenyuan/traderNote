@@ -1364,7 +1364,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
     <div ref={builderRef} className="plan-builder flex-1 flex flex-col bg-[#FFFDF7] dark:bg-slate-950">
       {/* ===== Title Bar ===== */}
       <div className="plan-builder-header p-4 flex-shrink-0 space-y-3">
-        <div className="plan-builder-kicker"><span>{initialValue ? 'PLAN EDITOR' : 'PLAN COMPOSER'}</span><p>{onReviewPortfolio ? '正在编辑组合中的一个计划；返回总览后统一确认，当前不会单独保存。' : initialValue ? '已载入当前根计划；保存时只覆盖这一计划，其他计划保持不变。' : '先形成可审核蓝图，再写入项目、任务与里程碑。'}</p></div>
+        <div className="plan-builder-kicker"><span>{initialValue ? '编辑计划' : '新建计划'}</span><p>{onReviewPortfolio ? '正在编辑组合中的一个计划；返回总览后统一确认，当前不会单独保存。' : initialValue ? '已载入当前根计划；保存时只覆盖这一计划，其他计划保持不变。' : '先形成可审核蓝图，再写入项目、任务与里程碑。'}</p></div>
         {draftSaveError && <p role="alert">草图暂存失败，请不要关闭页面；可重试本地暂存。<button type="button" onClick={() => { try { saveManualPlanDraft(draftStorageKey, draftBase.current, recoverableDraftValue); setDraftSaveError(false); } catch { setDraftSaveError(true); } }}>重试</button></p>}
         {conflictingDraft && !conflictDismissed && <p className="plan-draft-conflict" role="status">原计划已更新，当前显示最新版本；旧草图已保留。
           <button type="button" onClick={() => { applyDraft(conflictingDraft); setConflictDismissed(true); }}>导入旧草图继续调整</button>
@@ -1755,7 +1755,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {libraryOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => setLibraryOpen(false)}>
         <section ref={libraryDialogRef} tabIndex={-1} className="plan-commit-dialog plan-library-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-library-title" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>LOCAL MATERIALS</span><h2 id="plan-library-title">从资料库选择</h2><p>选择已入库的资料，随计划绑定到根项目；不会重复上传或移动原文件。</p></div><button type="button" aria-label="关闭资料库选择" onClick={() => setLibraryOpen(false)}><X /></button></header>
+          <header><div><span>本地资料</span><h2 id="plan-library-title">从资料库选择</h2><p>选择已入库的资料，随计划绑定到根项目；不会重复上传或移动原文件。</p></div><button type="button" aria-label="关闭资料库选择" onClick={() => setLibraryOpen(false)}><X /></button></header>
           <div className="plan-library-toolbar"><Search aria-hidden="true" /><input type="search" value={libraryQuery} onChange={event => setLibraryQuery(event.target.value)} placeholder="搜索资料名称或格式…" aria-label="搜索资料库" /></div>
           {libraryError && <p className="plan-library-error" role="alert">{libraryError}</p>}
           <div className="plan-library-body">
@@ -1775,13 +1775,13 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {commitConfirmOpen && <div className="plan-commit-backdrop" role="presentation" onMouseDown={() => { if (!commitSavingRef.current) setCommitConfirmOpen(false); }}>
         <section ref={commitDialogRef} tabIndex={-1} className="plan-commit-dialog" role="dialog" aria-modal="true" aria-busy={commitSaving} aria-labelledby="plan-commit-title" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>FINAL REVIEW</span><h2 id="plan-commit-title">确认写入{tradingPlan ? '训练' : '学习'}计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
+          <header><div><span>写入前确认</span><h2 id="plan-commit-title">确认写入{tradingPlan ? '训练' : '学习'}计划</h2><p>这是唯一会更新项目笔记与计划数据的步骤。</p></div><button type="button" disabled={commitSaving} aria-label="关闭确认窗口" onClick={() => setCommitConfirmOpen(false)}><X /></button></header>
           <div className="plan-commit-target"><FileCheck2 /><span><small>{initialValue ? '覆盖范围' : '新计划'}</small><strong>{rootTitle}</strong><em>{rootStartDate} — {rootDueDate || '弹性结束'}</em></span></div>
           <div className="plan-commit-stats">
             <span><strong>{blueprintStats.phases}</strong><small>结构项目</small></span>
             <span><strong>{executionTasks.length}</strong><small>执行规则</small></span>
             <span><strong>{draftMilestones.length}</strong><small>里程碑</small></span>
-            <span><strong>{dailyStudyMinutes}</strong><small>分钟 / 叶子项目（默认）</small></span>
+            <span><strong>{dailyStudyMinutes}</strong><small>分钟 / 叶子项目</small></span>
           </div>
           {initialValue ? <p className="plan-commit-notice"><AlertTriangle />只覆盖当前载入的根计划。被移出轨道的项目笔记会保留，仅清除其计划时限。</p>
             : <p className="plan-commit-notice is-safe"><Check />确认后才会创建结构化项目笔记；当前草稿尚未写入本地数据。</p>}
@@ -1795,17 +1795,17 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
 
       {/* ===== 生成计划等待弹窗 ===== */}
       {aiLoading && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="plan-ai-loading fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <motion.div
             ref={loadingDialogRef} role="dialog" aria-modal="true" aria-label="正在生成计划草图" tabIndex={-1}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 shadow-2xl px-10 py-8 flex flex-col items-center gap-5"
+            className="plan-ai-loading-dialog bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 shadow-2xl px-10 py-8 flex flex-col items-center gap-5"
           >
             <motion.div
               animate={{ y: [0, -10, 0], rotate: [0, -6, 6, 0] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-16 h-16 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg"
+              className="plan-ai-loading-tile w-16 h-16 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg"
             >
               <Brain className="w-9 h-9 text-white" />
             </motion.div>
@@ -1818,7 +1818,7 @@ export const PlanBuilder: React.FC<PlanBuilderProps> = ({ onBatchCreate, initial
                 {[0, 1, 2].map((i) => (
                   <motion.span
                     key={i}
-                    className="w-2 h-2 rounded-full bg-indigo-500"
+                    className="plan-ai-loading-dot w-2 h-2 rounded-full bg-indigo-500"
                     animate={{ y: [0, -6, 0] }}
                     transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
                   />

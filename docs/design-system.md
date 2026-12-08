@@ -335,6 +335,37 @@ Breakpoints:
 - Keep the plan page on the graphite surface scale: chrome 11.5–13px, event labels 11.5px,
   titles 13px+, never the old 8–9px timeline scale.
 
+### 6.10 Plan composer
+
+- The new-plan page shares the plan workspace's graphite surfaces and soft-blue accent.
+  Header kicker 11.5px (`新建计划` / `编辑计划`), the plan title is a 24px / 600 borderless
+  input inside a 12px-radius title card, and the condition summary is 11.5px with a quiet
+  `调整条件` control.
+- Materials card: 12px description, 32px outlined/tonal buttons, 34px video-link input.
+  The AI draft action is accent-soft; `放弃草图` is ghost and `检查并确认写入` is the single
+  white primary. Counts and draft state stay 11.5px faint.
+- Composer: 200px palette + flexible timeline + 300px inspector, 14px outer radius. Palette
+  title 18px, cards 13/11px, kind icons in accent/warning tint. Timeline toolbar 14px title,
+  11.5px counts, neutral zoom controls. Inspector title 15px, labels 11.5px, inputs 12.5px,
+  unit suffixes 10.5px.
+- Timeline blocks: 44–46px tall, 12px titles and 10px metadata; project blocks use an
+  accent-soft fill, execution blocks a muted warning fill. Selection is a 1px accent outline,
+  not a coloured shadow.
+- Conditions dialog: 14px radius surface, 15px title, 12.5px inputs and 28px weekday pills;
+  same accent-soft active states. AI dialog: neutral header/body, dark input fields, white
+  primary navigation; no indigo fills.
+- Commit and library dialogs: 14px radius surface, faint 11px kickers (`写入前确认`,
+  `本地资料`), 18px titles, 13px target card, four quiet stat tiles, 11.5px notices and 34px
+  footer buttons; the confirming action is the single white primary. Library rows are inset
+  surfaces with 12.5/11px text. The generating overlay uses a 52px accent-soft tile,
+  13px message and accent dots, not indigo.
+- Responsive: below 1080px the palette becomes a horizontal strip above the timeline and
+  the inspector stays at 272px; below 900px the composer stacks palette, timeline and
+  inspector, with the inspector fields on a two-column grid. The action row hides the draft
+  autosave note before it wraps.
+- No uppercase English kickers (`PLAN COMPOSER`, `PLAN MODULES`, `PROPERTIES`,
+  `FINAL REVIEW`); use `新建计划`, `计划模块`, `属性`, `写入前确认`.
+
 ---
 
 ## 7. Motion and state
@@ -379,6 +410,7 @@ Breakpoints:
 | `src/styles/review.css` | Review hub, picker controls, project scope and review tokens. |
 | `src/styles/graph.css` | Knowledge graph chrome, canvas nodes, inspector and path layout. |
 | `src/styles/plan.css` | Calendar-first plan workspace, month grid, day panel and legacy views. |
+| `src/styles/plan-builder.css` | New-plan composer, conditions dialog, timeline blocks and AI dialog. |
 | `src/components/CommandPalette.css` | Command palette surface and interaction. |
 
 Load order in `src/main.tsx`:
@@ -392,6 +424,7 @@ Load order in `src/main.tsx`:
 7. `review.css`
 8. `graph.css`
 9. `plan.css`
+10. `plan-builder.css`
 
 Scoping rules:
 
