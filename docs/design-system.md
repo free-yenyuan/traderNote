@@ -317,11 +317,13 @@ Breakpoints:
   a 30px `月历 / 周 / 列表` segmented switch, a quiet `调整计划` and one white `添加任务`.
 - Month grid: 7 columns × 6 weeks, Monday first. Hairline cell borders, date number 11.5px
   top-right; today is a 22px accent circle. No cell cards, no weekend fill.
-- Month events show due dates, not Gantt ranges. Structure items are a single accent pill
-  on the due date; one-off execution tasks are neutral pills with a 5px kind dot; milestones
-  are violet pills with a glyph. Recurring work becomes a muted `N 项周期` line at the day
-  cell's bottom-left, with the full list in the task rail. Completed events fade to 46%;
-  overdue items carry a 2px danger inset; adjacent-month events stay hidden.
+- Month events show real ranges for structure: a 2px accent track from start to due, with a
+  left start cap, a right due cap and a small title tag at the first and last visible week.
+  Middle weeks are unlabeled continuation. One-off execution tasks are neutral pills with a
+  5px kind dot; milestones are violet pills with a glyph. Recurring work becomes a muted
+  `N 项周期` line at the day cell's bottom-left, with the full list in the task rail.
+  Completed events fade to 46%; overdue items carry a 2px danger inset; adjacent-month
+  events stay hidden.
 - Two primary event lanes are visible per week; the rest count into `+N`. Clicking a date
   updates the task rail; below 1240px the day agenda opens as a 320px overlay. Clicking an
   event opens its note or milestone detail.

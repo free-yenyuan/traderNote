@@ -284,12 +284,12 @@ function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): {
   const events: PlanCalendarEvent[] = [];
 
   model.structureDueItems.forEach((item) => {
-    if (item.dueDate < start || item.dueDate > end) return;
+    if (item.startDate > end || item.dueDate < start) return;
     events.push({
       id: `calendar-structure-${item.id}`,
       title: item.title,
       kind: 'structure',
-      startDate: item.dueDate,
+      startDate: item.startDate,
       endDate: item.dueDate,
       rangeStart: item.startDate,
       rangeEnd: item.dueDate,
@@ -1176,16 +1176,18 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             })}
             {layout.segments.map((segment) => {
               const outsideMonth = segment.startDate.slice(0, 7) !== calendarMonth && segment.endDate.slice(0, 7) !== calendarMonth;
+              const showTitle = !segment.continuesLeft || !segment.continuesRight;
               return <button type="button" key={segment.id}
                 className={`plan-calendar-event is-${segment.kind}${segment.completed ? ' is-complete' : ''}${segment.continuesLeft ? ' is-continue-left' : ''}${segment.continuesRight ? ' is-continue-right' : ''}${outsideMonth ? ' is-outside-month' : ''}${!segment.completed && segment.kind !== 'milestone' && segment.endDate < today && !segment.task?.recurrence ? ' is-overdue' : ''}`}
                 style={{ '--event-start': segment.startCol, '--event-span': segment.endCol - segment.startCol + 1, '--event-lane': segment.lane } as React.CSSProperties}
-                title={`${kindLabel(segment.kind)} · ${segment.title}${segment.projectTitle ? ` · ${segment.projectTitle}` : ''}${segment.minutes ? ` · ${segment.minutes} 分钟` : ''}`}
+                title={`${kindLabel(segment.kind)} · ${segment.title}${segment.structure ? ` · ${segment.startDate.slice(5)} — ${segment.endDate.slice(5)}` : ''}${segment.projectTitle ? ` · ${segment.projectTitle}` : ''}${segment.minutes ? ` · ${segment.minutes} 分钟` : ''}`}
+                aria-label={`${kindLabel(segment.kind)}：${segment.title}${segment.structure ? `，${segment.startDate} 至 ${segment.endDate}` : ''}`}
                 onClick={() => {
                   if (segment.kind === 'milestone' && segment.milestone) setMilestoneDetails([segment.milestone]);
                   else if (segment.noteId) onSelectNoteByTitle(segment.noteId, segment.title);
                 }}>
                 {segment.kind === 'milestone' ? <Milestone aria-hidden="true" /> : null}
-                <span>{segment.title}</span>
+                {showTitle ? <span>{segment.title}</span> : null}
               </button>;
             })}
           </div>;
