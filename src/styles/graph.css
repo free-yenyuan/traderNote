@@ -961,6 +961,10 @@
     grid-template-columns: 200px minmax(0, 1fr);
   }
 
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace.is-filter-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .loginote-app-shell[data-view="graph"] .knowledge-graph-inspector {
     display: none;
   }
