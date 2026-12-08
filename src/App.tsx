@@ -3741,8 +3741,10 @@ export default function App() {
     }));
   }
 
+  const noteSelectionVisible = currentView === 'editor' || contextNavigation.active;
+  const noteNavigatorId = noteSelectionVisible ? (contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId) : null;
   const noteNavigator = shellPolicy.showGlobalHeader
-    ? React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: contextNavigation.active ? contextNavigation.pages[contextNavigation.cursor].noteId : activeNoteId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision, integrated: true, onOpenNotesView: () => setCurrentView('editor') })
+    ? React.createElement(Sidebar, { notes, getNotes: getQuickCheckNotes, activeNoteId: noteNavigatorId, onSelectNote: handleSelectNote, onNewNote: handleNewNote, onDeleteNote: handleDeleteNote, onToggleFavorite: handleToggleFavorite, onTogglePin: handleTogglePin, onDeleteProject: handleDeleteProject, settings, treeStateRef: sidebarTreeStateRef, revealRevision: sidebarRevealRevision, integrated: true, onOpenNotesView: () => setCurrentView('editor') })
     : null;
 
   return withQuickCheck(React.createElement('div', { className: 'app-frame loginote-app-shell min-h-screen flex text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-indigo-100 selection:text-indigo-900', 'data-shell': shellPolicy.shell, 'data-view': currentView,
@@ -3755,6 +3757,7 @@ export default function App() {
       onOpenReview: () => handleEnterBubbleMode(),
       onOpenPrivacy: () => setIsPrivacyOpen(true),
       noteNavigator: noteNavigator ?? undefined,
+      noteOpen: noteSelectionVisible,
     }),
     React.createElement('div', { className: 'workspace-stage' },
       shellPolicy.showGlobalHeader

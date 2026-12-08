@@ -256,6 +256,10 @@ Breakpoints:
 - Reduced motion: disable entry animations, spinners and transforms; keep state changes.
 - Every interactive control needs hover, focus-visible, active and disabled treatment.
 - Active navigation and selected rows use the same accent-soft treatment across the app.
+- **One selection at a time.** When a note is open (full editor or context preview), the
+  note-tree row owns the selected state and workspace navigation items render inactive.
+  When no note is open, the current workspace item is active and the note tree clears its
+  active/selected state.
 
 ---
 

@@ -27,6 +27,8 @@ interface WorkspaceNavigationProps {
   onOpenPrivacy: () => void;
   /** The note tree for workspace views that own a note navigator. */
   noteNavigator?: React.ReactNode;
+  /** A note is open; the tree row owns selection instead of a workspace item. */
+  noteOpen?: boolean;
 }
 
 interface WorkspaceTopbarProps {
@@ -54,6 +56,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   onOpenReview,
   onOpenPrivacy,
   noteNavigator,
+  noteOpen = false,
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(() => {
     try {
@@ -128,7 +131,7 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
             <span className="workspace-nav-group-label" aria-hidden="true">{group.label}</span>
             {group.items.map((item) => {
               const Icon = item.icon;
-              const selected = item.active(currentView);
+              const selected = !noteOpen && item.active(currentView);
               return (
                 <button
                   key={item.id}
@@ -158,9 +161,9 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
         </button>
         <button
           type="button"
-          className={`workspace-nav-item${currentView === 'settings' ? ' is-active' : ''}${settingsHasUpdate ? ' has-update' : ''}`}
+          className={`workspace-nav-item${!noteOpen && currentView === 'settings' ? ' is-active' : ''}${settingsHasUpdate ? ' has-update' : ''}`}
           onClick={() => onSelectView('settings')}
-          aria-current={currentView === 'settings' ? 'page' : undefined}
+          aria-current={!noteOpen && currentView === 'settings' ? 'page' : undefined}
           aria-label={settingsHasUpdate ? '设置（有新版本）' : '设置'}
           title={settingsHasUpdate ? '设置：有新版本可更新' : '设置'}
         >

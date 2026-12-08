@@ -1985,7 +1985,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
             ref={moreMenuRef}
             role="menu" aria-label="笔记更多功能"
             className="note-editor-more-menu fixed z-[100] min-w-[180px] rounded-lg border shadow-xl py-1 overflow-y-auto"
-            style={{ top: Math.max(8, Math.min(moreMenuPos.top, window.innerHeight - 280)), right: Math.min(moreMenuPos.right, Math.max(8, window.innerWidth - 188)), maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)', background: 'var(--ln-bg-elevated)', color: 'var(--ln-text-primary)', borderColor: 'var(--ln-border)' }}
+            style={{ top: Math.max(8, Math.min(moreMenuPos.top, window.innerHeight - 280)), right: Math.min(moreMenuPos.right, Math.max(8, window.innerWidth - 188)), maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' }}
             onKeyDown={handleMoreMenuKey}
             onBlur={(e) => {
               if (e.relatedTarget instanceof Node && (e.currentTarget.contains(e.relatedTarget) || moreBtnRef.current?.contains(e.relatedTarget))) return;
