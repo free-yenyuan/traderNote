@@ -357,8 +357,14 @@
 .loginote-app-shell[data-view="bubble"] .review-focus-card {
   width: min(48rem, 64%);
   min-height: 360px;
+  max-height: calc(100% + 2px);
   z-index: 4;
   padding: 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ln-text-muted) 28%, transparent) transparent;
   border: 1px solid var(--ln-border-subtle);
   border-radius: 20px;
   background: var(--ln-bg-surface);

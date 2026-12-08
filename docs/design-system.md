@@ -247,7 +247,9 @@ Breakpoints:
 - Strategy: a full-width three-cell segmented control, 34px tall, accent-soft active state,
   with the explanation below in 11px muted text.
 - Focus card: 20px radius, surface background, 24px padding; title 26px / 600 sans; meta
-  chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines.
+  chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines. The
+  card is capped to the carousel height and scrolls internally when its content is taller;
+  the thin scrollbar only appears when needed.
 - Carousel previews: 17% side cards at 55% opacity, no rotation; hidden below 1100px.
 - Action dock: sticky bottom bar, surface background, hairline, 14px radius; 简测 is a
   34px outlined button and 开始复习 is the single white primary action.
