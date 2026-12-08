@@ -303,8 +303,12 @@ Breakpoints:
 - The plan page is calendar-first, in the spirit of Notion Calendar: the month is the
   page, not a chart embedded in a dashboard. H1 28px / 600 sans, compact plan switcher and
   a quiet `制定新计划` action. Week/list keep a 13.5px supporting line; month mode replaces
-  it with one 11.5px meta line (13px progress, next milestone, target date, weekly budget)
-  and has no separate stats band.
+  it with one 11.5px meta line (13px progress, next milestone, target date) and has no
+  separate stats band.
+- Plan rail: 300px on wide screens. It keeps the workspace from reading as a generic
+  calendar: current phase (progress + outcome), phase route with status dots, pending
+  milestones and the weekly load/adjust link. Clicking a phase moves the month to its start;
+  clicking a milestone opens its detail. The rail hides below 1240px.
 - Calendar toolbar: 48px tall. Month title 20px / 600, 28px prev/today/next controls,
   a 30px `月历 / 周 / 列表` segmented switch, a quiet `调整计划` and one white `添加任务`.
 - Month grid: 7 columns × 6 weeks, Monday first. Hairline cell borders, date number 11.5px

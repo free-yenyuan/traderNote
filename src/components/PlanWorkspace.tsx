@@ -219,6 +219,8 @@ interface PlanCalendarEvent {
   kind: PlanCalendarEventKind;
   startDate: string;
   endDate: string;
+  rangeStart?: string;
+  rangeEnd?: string;
   completed: boolean;
   rootTitle: string;
   projectTitle?: string;
@@ -289,6 +291,8 @@ function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): {
       kind: 'structure',
       startDate: item.dueDate,
       endDate: item.dueDate,
+      rangeStart: item.startDate,
+      rangeEnd: item.dueDate,
       completed: item.completed,
       rootTitle: item.rootTitle,
       projectTitle: item.path.join(' > '),
@@ -893,6 +897,11 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     || displayMilestones.find((item) => !item.completed);
   const pendingMilestones = displayMilestones.filter(item => !item.completed);
   const summaryMilestones = (pendingMilestones.length ? pendingMilestones : displayMilestones).slice(0, 6);
+  const railCurrentPhase = model.isOverview ? activeOverviewPhase : model.currentPhase;
+  const railPhasePool = model.isOverview && activeOverviewPhase
+    ? model.phases.filter((phase) => phase.rootId === activeOverviewPhase.rootId)
+    : model.phases;
+  const railPhases = railPhasePool.slice(0, 6);
   const resolvedMilestoneDetails = milestoneDetails.map((detail) => (
     displayMilestones.find((milestone) => milestone.rootId === detail.rootId && milestone.id === detail.id) || detail
   ));
@@ -1048,7 +1057,11 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     const kindLabel = (kind: PlanCalendarEventKind) => kind === 'structure' ? '结构项目'
       : kind === 'milestone' ? '里程碑'
         : (tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[kind];
-    const selectedEvents = (selectedDay ? calendar.events.filter((event) => dateRangeContains(selectedDay, event.startDate, event.endDate)) : [])
+    const selectedEvents = (selectedDay ? calendar.events.filter((event) => {
+      const eventStart = event.rangeStart || event.startDate;
+      const eventEnd = event.rangeEnd || event.endDate;
+      return dateRangeContains(selectedDay, eventStart, eventEnd);
+    }) : [])
       .sort((a, b) => {
         const priority = (kind: PlanCalendarEventKind) => kind === 'milestone' ? 2 : kind === 'structure' ? 1 : 0;
         return priority(a.kind) - priority(b.kind) || a.startDate.localeCompare(b.startDate);
@@ -1242,10 +1255,6 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <span><strong>{model.selectedPlan.progress}%</strong> 总体进度</span>
             <span>下个里程碑 {nextMilestone ? <><b>{nextMilestone.title}</b><small>{formatDateLabel(nextMilestone.dueDate)}</small></> : <small>暂无</small>}</span>
             <span>{formatDateLabel(model.selectedPlan.targetDate)} 结束{remainingDays !== null && <small>剩余 {remainingDays} 天</small>}</span>
-            <button type="button" onClick={onOpenLearningSettings} aria-label={`调整个人周预算，当前为 ${capacity.budgetMinutes ?? '待确认'} 分钟`}>
-              {model.isOverview ? `${model.scopeRoots.length} 个计划` : `${selectedWeekMinutes} 分钟 / 周`}
-              <em>调整</em>
-            </button>
           </div>}
           <div className="plan-condition-chips" aria-label={model.isOverview ? '综合计划状态' : '当前计划条件'}>
             {model.isOverview ? <>
@@ -1359,6 +1368,52 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
           </div>
           </>}
         </main>
+
+        {isCalendar && <aside className="plan-rail" aria-label="计划路线">
+          <header><strong>计划路线</strong><span>阶段与里程碑</span></header>
+          <section className="plan-rail-current">
+            <span>当前阶段</span>
+            <strong>{railCurrentPhase?.title || '等待阶段安排'}</strong>
+            {railCurrentPhase && <small>{model.isOverview ? `${railCurrentPhase.rootTitle} · ` : ''}{railCurrentPhase.startDate.slice(5)} – {railCurrentPhase.endDate.slice(5)} · {phaseStatus(railCurrentPhase)}</small>}
+            <div className="plan-rail-progress"><i><b style={{ width: `${railCurrentPhase?.progress || 0}%` }} /></i><em>{railCurrentPhase?.progress || 0}%</em></div>
+            {railCurrentPhase && <p>{railCurrentPhase.outcome}</p>}
+          </section>
+
+          <section className="plan-rail-section">
+            <header><strong>阶段路线</strong><span>{railPhasePool.length}</span></header>
+            <div className="plan-rail-phases">
+              {railPhases.map((phase) => {
+                const active = phase.projectId === railCurrentPhase?.projectId;
+                return <button type="button" key={`${phase.rootId}-${phase.projectId}`}
+                  className={`plan-rail-phase${active ? ' is-active' : ''}${phase.completed ? ' is-complete' : ''}`}
+                  title={`${phase.title} · ${phase.outcome}`}
+                  onClick={() => { setCalendarMonth(phase.startDate.slice(0, 7)); setSelectedDay(null); }}>
+                  <i />
+                  <span><strong>{phase.title}</strong><small>{phase.startDate.slice(5)} – {phase.endDate.slice(5)} · {phaseStatus(phase)}</small></span>
+                  <em>{phase.progress}%</em>
+                </button>;
+              })}
+              {railPhasePool.length > railPhases.length && <small className="plan-rail-more">另有 {railPhasePool.length - railPhases.length} 个阶段</small>}
+            </div>
+          </section>
+
+          <section className="plan-rail-section">
+            <header><strong>待验收里程碑</strong><span>{pendingMilestones.length}</span></header>
+            <div className="plan-rail-milestones">
+              {pendingMilestones.slice(0, 4).map((milestone) => <button type="button" key={`${milestone.rootId}-${milestone.id}`}
+                onClick={() => { setCalendarMonth(milestone.dueDate.slice(0, 7)); setSelectedDay(null); setMilestoneDetails([milestone]); }}>
+                <Milestone />
+                <span><strong>{milestone.title}</strong><small>{model.isOverview ? `${milestone.rootTitle} · ` : ''}{formatDateLabel(milestone.dueDate)}</small></span>
+              </button>)}
+              {pendingMilestones.length === 0 && <p>暂无待验收里程碑</p>}
+            </div>
+          </section>
+
+          <footer>
+            <div><span>本周负荷</span><strong>{capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟</strong></div>
+            <button type="button" onClick={onOpenLearningSettings}>调整</button>
+          </footer>
+        </aside>}
 
         {!isCalendar && <aside className="plan-week-agenda">
           <header>
