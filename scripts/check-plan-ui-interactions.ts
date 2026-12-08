@@ -1302,7 +1302,9 @@ const calendarModel = buildPlanWorkspaceModel([calendarRoot], calendarRoot.id, c
 const calendarWeek = calendarModel.weeks.find(week => week.startDate <= calendarToday && week.endDate >= calendarToday)!;
 const calendarAgenda = buildExecutionAgendaOccurrences(calendarModel.tasks, calendarWeek.startDate, calendarWeek.endDate, calendarToday);
 assert.equal(calendarAgenda.length, 7);
-assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-rail')), /140/);
+find(calendarWorkspace.tree, node => node.type === 'button' && textContent(node) === '计划路线' && Boolean(node.props.onClick)).props.onClick();
+calendarWorkspace.render();
+assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-rail-route')), /140/);
 const calendarRoutineDots = all(calendarWorkspace.tree).filter(node => typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-routines'));
 assert.ok(calendarRoutineDots.length > 0, 'recurring work is summarized as routine dots instead of a wall of pills');
 const todayLabel = `${Number(calendarToday.slice(5, 7))} 月 ${Number(calendarToday.slice(8, 10))} 日`;
@@ -1310,7 +1312,7 @@ const todayCell = find(calendarWorkspace.tree, node => node.type === 'button'
   && typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-day')
   && String(node.props['aria-label'] || '').startsWith(todayLabel));
 todayCell.props.onClick(); calendarWorkspace.render();
-const calendarChecks = all(calendarWorkspace.tree).filter(node => node.props.task?.id === 'daily-ui');
+const calendarChecks = all(byClass(calendarWorkspace.tree, 'plan-rail')).filter(node => node.props.task?.id === 'daily-ui');
 assert.equal(calendarChecks.length, 1, 'the day panel shows the selected occurrence');
 assert.equal(calendarChecks[0].props.task.completed, true);
 await calendarChecks[0].props.onToggle(); calendarWorkspace.render();

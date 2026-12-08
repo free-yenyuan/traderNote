@@ -165,7 +165,8 @@ Rules:
 | Review workspace | max 1120px |
 | Graph filter panel | 220px (200px ≤1280px) |
 | Graph inspector | 310px (280px ≤1280px) |
-| Plan day panel | 320px (overlay) |
+| Plan day panel | 320px (overlay below 1240px) |
+| Plan task rail | 360px |
 | Command palette | 640px |
 
 Breakpoints:
@@ -305,22 +306,25 @@ Breakpoints:
   a quiet `制定新计划` action. Week/list keep a 13.5px supporting line; month mode replaces
   it with one 11.5px meta line (13px progress, next milestone, target date) and has no
   separate stats band.
-- Plan rail: 300px on wide screens. It keeps the workspace from reading as a generic
-  calendar: current phase (progress + outcome), phase route with status dots, pending
-  milestones and the weekly load/adjust link. Clicking a phase moves the month to its start;
-  clicking a milestone opens its detail. The rail hides below 1240px.
+- Plan rail: 360px on wide screens with two tabs. `当日任务` is the default: the selected
+  day (today when nothing is selected) with all recurring tasks, one-off tasks, active
+  structure projects and milestones, each with completion controls. `计划路线` holds the
+  current phase, phase route, pending milestones and weekly load/adjust link. Clicking a
+  date updates the task tab; clicking a phase moves the month to its start; a milestone
+  opens its detail. The rail hides below 1240px, where the same day agenda opens as a
+  320px overlay instead.
 - Calendar toolbar: 48px tall. Month title 20px / 600, 28px prev/today/next controls,
   a 30px `月历 / 周 / 列表` segmented switch, a quiet `调整计划` and one white `添加任务`.
 - Month grid: 7 columns × 6 weeks, Monday first. Hairline cell borders, date number 11.5px
   top-right; today is a 22px accent circle. No cell cards, no weekend fill.
 - Month events show due dates, not Gantt ranges. Structure items are a single accent pill
   on the due date; one-off execution tasks are neutral pills with a 5px kind dot; milestones
-  are violet pills with a glyph. Recurring work becomes a small repeat glyph + count at the
-  day cell's top-left, with the full list in the day panel. Completed events fade to 46%;
+  are violet pills with a glyph. Recurring work becomes a muted `N 项周期` line at the day
+  cell's bottom-left, with the full list in the task rail. Completed events fade to 46%;
   overdue items carry a 2px danger inset; adjacent-month events stay hidden.
 - Two primary event lanes are visible per week; the rest count into `+N`. Clicking a date
-  opens a 320px day panel over the grid (below the toolbar) with the day's events, completion
-  controls and `添加任务`. Clicking an event opens its note or milestone detail.
+  updates the task rail; below 1240px the day agenda opens as a 320px overlay. Clicking an
+  event opens its note or milestone detail.
 - Week/list views keep the same neutral tokens and 12–13px type; they are full-width
   secondary views, not a fallback to the legacy dashboard.
 - Keep the plan page on the graphite surface scale: chrome 11.5–13px, event labels 11.5px,

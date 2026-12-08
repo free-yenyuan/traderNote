@@ -256,7 +256,7 @@
   display: grid;
   flex: 1 1 auto;
   min-height: 0;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   background: var(--ln-bg-app);
@@ -597,24 +597,26 @@
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines {
   position: absolute;
-  top: 7px;
   left: 9px;
+  bottom: 7px;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines svg {
-  width: 9px;
-  height: 9px;
-  color: var(--ln-text-faint);
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ln-text-muted);
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines em {
-  color: var(--ln-text-faint);
-  font-size: 10px;
+  color: var(--ln-text-muted);
+  font-size: 11px;
   font-style: normal;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------------ calendar events */
@@ -980,10 +982,64 @@
   grid-row: 1;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
   border-left: 1px solid var(--ln-border-subtle);
   background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px 0;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail-tabs button {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font: 500 12px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail-tabs button:hover {
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail-tabs button.is-active {
+  color: var(--ln-text-primary);
+  border-bottom-color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail-route {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-day-panel-inline {
+  position: static;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-left: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-day-panel-overlay {
+  display: none;
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail > header {
@@ -1859,6 +1915,10 @@
 
   .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-rail {
     display: none;
+  }
+
+  .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-day-panel-overlay {
+    display: flex;
   }
 }
 

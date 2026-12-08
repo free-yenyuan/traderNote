@@ -627,6 +627,8 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   const today = useToday();
   const [calendarMonth, setCalendarMonth] = useState(() => localDate().slice(0, 7));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [railTab, setRailTab] = useState<'tasks' | 'route'>('tasks');
+  const agendaDay = selectedDay || today;
   useEffect(() => {
     if (view !== 'calendar') setSelectedDay(null);
   }, [view]);
@@ -1052,20 +1054,73 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     </div>;
   };
 
+  const renderDayAgenda = (day: string, dismissible = false) => {
+    const dayEvents = calendar.events.filter((event) => {
+      const eventStart = event.rangeStart || event.startDate;
+      const eventEnd = event.rangeEnd || event.endDate;
+      return dateRangeContains(day, eventStart, eventEnd);
+    }).sort((a, b) => {
+      const priority = (kind: PlanCalendarEventKind) => kind === 'milestone' ? 2 : kind === 'structure' ? 1 : 0;
+      return priority(a.kind) - priority(b.kind) || a.startDate.localeCompare(b.startDate);
+    });
+    return <>
+      <header>
+        <div><span>{weekdayLabel(day)}</span><h3>{formatDateLabel(day)}</h3></div>
+        {dismissible && <button type="button" onClick={() => setSelectedDay(null)} aria-label="关闭当日安排"><X /></button>}
+      </header>
+      <div className="plan-day-panel-actions">
+        <span>{dayEvents.length ? `${dayEvents.length} 项安排` : '暂无安排'}</span>
+        <button type="button" onClick={() => { setTaskDate(day); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
+      </div>
+      <div className="plan-day-panel-list">
+        {dayEvents.length ? dayEvents.map((event) => {
+          if (event.structure) {
+            const item = event.structure;
+            return <article className={`plan-day-event is-structure${item.completed ? ' is-complete' : ''}`} key={event.id}>
+              <button type="button" className={`plan-day-check${item.completed ? ' is-complete' : ''}`} disabled={completionBusy}
+                onClick={() => completeProject(item.projectId, !item.completed, item.title)}
+                aria-label={item.completed ? `将${item.title}标记为未完成` : `完成${item.title}`}>
+                {item.completed ? <Check /> : <Circle />}
+              </button>
+              <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(item.projectId, item.title)}>
+                <span className="plan-day-event-kind">结构项目</span>
+                <strong>{item.title}</strong>
+                <small>{model.isOverview ? `${item.rootTitle} · ` : ''}{item.startDate.slice(5).replace('-', '.')} — {item.dueDate.slice(5).replace('-', '.')}{item.completed ? ' · 已完成' : ''}</small>
+              </button>
+            </article>;
+          }
+          if (event.milestone) {
+            const milestone = event.milestone;
+            return <article className={`plan-day-event is-milestone${milestone.completed ? ' is-complete' : ''}`} key={event.id}>
+              <span className="plan-day-event-icon"><Milestone /></span>
+              <button type="button" className="plan-day-event-main" onClick={() => setMilestoneDetails([milestone])}>
+                <span className="plan-day-event-kind">里程碑</span>
+                <strong>{milestone.title}</strong>
+                <small>{model.isOverview ? `${milestone.rootTitle} · ` : ''}{milestone.completed ? '已完成' : '待验收'}</small>
+              </button>
+            </article>;
+          }
+          const task = event.task;
+          if (!task) return null;
+          const recurring = Boolean(task.recurrence && task.recurrence.frequency !== 'none');
+          return <article className={`plan-day-event is-${task.kind}${task.completed ? ' is-complete' : ''}`} key={event.id}>
+            <TaskCheck task={task} disabled={taskCompletionDisabled(task)} onToggle={() => completeTask(task)} />
+            <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>
+              <span className="plan-day-event-kind">{(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}</span>
+              <strong>{task.taskText}</strong>
+              <small>{model.isOverview ? `${task.rootTitle} · ` : ''}{task.estimatedMinutes} 分钟{recurring ? ` · ${executionRecurrenceLabel(task)}` : ''}{task.completed ? ' · 已完成' : ''}</small>
+            </button>
+          </article>;
+        }) : <div className="plan-day-panel-empty"><CalendarDays /><strong>这一天还没有安排</strong><span>添加任务，或选择其他日期。</span></div>}
+      </div>
+    </>;
+  };
+
   const renderCalendar = () => {
     const weeks = Array.from({ length: 6 }, (_, index) => calendar.days.slice(index * 7, index * 7 + 7));
     const kindLabel = (kind: PlanCalendarEventKind) => kind === 'structure' ? '结构项目'
       : kind === 'milestone' ? '里程碑'
         : (tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[kind];
-    const selectedEvents = (selectedDay ? calendar.events.filter((event) => {
-      const eventStart = event.rangeStart || event.startDate;
-      const eventEnd = event.rangeEnd || event.endDate;
-      return dateRangeContains(selectedDay, eventStart, eventEnd);
-    }) : [])
-      .sort((a, b) => {
-        const priority = (kind: PlanCalendarEventKind) => kind === 'milestone' ? 2 : kind === 'structure' ? 1 : 0;
-        return priority(a.kind) - priority(b.kind) || a.startDate.localeCompare(b.startDate);
-      });
     const goMonth = (delta: number) => {
       setCalendarMonth((current) => shiftMonthKey(current, delta));
       setSelectedDay(null);
@@ -1076,7 +1131,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
           <h2>{monthTitle(calendarMonth)}</h2>
           <div className="plan-calendar-nav">
             <button type="button" aria-label="上个月" title="上个月" onClick={() => goMonth(-1)}><ChevronLeft /></button>
-            <button type="button" className="is-today" onClick={() => { setCalendarMonth(today.slice(0, 7)); setSelectedDay(today); }}>今天</button>
+            <button type="button" className="is-today" onClick={() => { setCalendarMonth(today.slice(0, 7)); setSelectedDay(today); setRailTab('tasks'); }}>今天</button>
             <button type="button" aria-label="下个月" title="下个月" onClick={() => goMonth(1)}><ChevronRight /></button>
           </div>
         </div>
@@ -1107,15 +1162,15 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
               const routines = calendar.events.filter((event) => event.routine && event.startDate === day);
               return <button type="button" key={day}
                 className={`plan-calendar-day${inMonth ? '' : ' is-outside'}${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}${isWeekendDate(day) ? ' is-weekend' : ''}`}
-                onClick={() => setSelectedDay(day)}
+                onClick={() => { setSelectedDay(day); setRailTab('tasks'); }}
                 aria-label={`${formatDateLabel(day)} ${weekdayLabel(day)}${routines.length ? `，${routines.length} 项周期任务` : ''}`}
                 title={routines.length ? `${routines.length} 项周期任务：${routines.map((routine) => routine.title).join('、')}` : undefined}
                 aria-pressed={isSelected}>
                 <span className="plan-calendar-day-number">{Number(day.slice(8, 10))}</span>
                 {overflow > 0 && inMonth && <span className="plan-calendar-overflow">+{overflow}</span>}
                 {inMonth && routines.length > 0 && <span className="plan-calendar-routines" aria-hidden="true">
-                  <Repeat2 />
-                  <em>{routines.length}</em>
+                  <i />
+                  <em>{routines.length} 项周期</em>
                 </span>}
               </button>;
             })}
@@ -1137,56 +1192,8 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
         })}
       </div>
 
-      {selectedDay && <aside className="plan-day-panel" aria-label={`${formatDateLabel(selectedDay)}安排`}>
-        <header>
-          <div><span>{weekdayLabel(selectedDay)}</span><h3>{formatDateLabel(selectedDay)}</h3></div>
-          <button type="button" onClick={() => setSelectedDay(null)} aria-label="关闭当日安排"><X /></button>
-        </header>
-        <div className="plan-day-panel-actions">
-          <span>{selectedEvents.length ? `${selectedEvents.length} 项安排` : '暂无安排'}</span>
-          <button type="button" onClick={() => { setTaskDate(selectedDay); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
-        </div>
-        <div className="plan-day-panel-list">
-          {selectedEvents.length ? selectedEvents.map((event) => {
-            if (event.structure) {
-              const item = event.structure;
-              return <article className={`plan-day-event is-structure${item.completed ? ' is-complete' : ''}`} key={event.id}>
-                <button type="button" className={`plan-day-check${item.completed ? ' is-complete' : ''}`} disabled={completionBusy}
-                  onClick={() => completeProject(item.projectId, !item.completed, item.title)}
-                  aria-label={item.completed ? `将${item.title}标记为未完成` : `完成${item.title}`}>
-                  {item.completed ? <Check /> : <Circle />}
-                </button>
-                <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(item.projectId, item.title)}>
-                  <span className="plan-day-event-kind">结构项目</span>
-                  <strong>{item.title}</strong>
-                  <small>{model.isOverview ? `${item.rootTitle} · ` : ''}{item.startDate.slice(5).replace('-', '.')} — {item.dueDate.slice(5).replace('-', '.')}{item.completed ? ' · 已完成' : ''}</small>
-                </button>
-              </article>;
-            }
-            if (event.milestone) {
-              const milestone = event.milestone;
-              return <article className={`plan-day-event is-milestone${milestone.completed ? ' is-complete' : ''}`} key={event.id}>
-                <span className="plan-day-event-icon"><Milestone /></span>
-                <button type="button" className="plan-day-event-main" onClick={() => setMilestoneDetails([milestone])}>
-                  <span className="plan-day-event-kind">里程碑</span>
-                  <strong>{milestone.title}</strong>
-                  <small>{model.isOverview ? `${milestone.rootTitle} · ` : ''}{milestone.completed ? '已完成' : '待验收'}</small>
-                </button>
-              </article>;
-            }
-            const task = event.task;
-            if (!task) return null;
-            const recurring = Boolean(task.recurrence && task.recurrence.frequency !== 'none');
-            return <article className={`plan-day-event is-${task.kind}${task.completed ? ' is-complete' : ''}`} key={event.id}>
-              <TaskCheck task={task} disabled={taskCompletionDisabled(task)} onToggle={() => completeTask(task)} />
-              <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>
-                <span className="plan-day-event-kind">{(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}</span>
-                <strong>{task.taskText}</strong>
-                <small>{model.isOverview ? `${task.rootTitle} · ` : ''}{task.estimatedMinutes} 分钟{recurring ? ` · ${executionRecurrenceLabel(task)}` : ''}{task.completed ? ' · 已完成' : ''}</small>
-              </button>
-            </article>;
-          }) : <div className="plan-day-panel-empty"><CalendarDays /><strong>这一天还没有安排</strong><span>添加任务，或选择其他日期。</span></div>}
-        </div>
+      {selectedDay && <aside className="plan-day-panel plan-day-panel-overlay" aria-label={`${formatDateLabel(selectedDay)}安排`}>
+        {renderDayAgenda(selectedDay, true)}
       </aside>}
     </div>;
   };
@@ -1369,8 +1376,14 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
           </>}
         </main>
 
-        {isCalendar && <aside className="plan-rail" aria-label="计划路线">
-          <header><strong>计划路线</strong><span>阶段与里程碑</span></header>
+        {isCalendar && <aside className="plan-rail" aria-label="计划任务与路线">
+          <div className="plan-rail-tabs" role="tablist" aria-label="侧栏视图">
+            <button type="button" role="tab" aria-selected={railTab === 'tasks'} className={railTab === 'tasks' ? 'is-active' : ''} onClick={() => setRailTab('tasks')}>当日任务</button>
+            <button type="button" role="tab" aria-selected={railTab === 'route'} className={railTab === 'route' ? 'is-active' : ''} onClick={() => setRailTab('route')}>计划路线</button>
+          </div>
+          {railTab === 'tasks' ? <div className="plan-day-panel plan-day-panel-inline" role="tabpanel" aria-label="当日任务">
+            {renderDayAgenda(agendaDay)}
+          </div> : <div className="plan-rail-route" role="tabpanel" aria-label="计划路线">
           <section className="plan-rail-current">
             <span>当前阶段</span>
             <strong>{railCurrentPhase?.title || '等待阶段安排'}</strong>
@@ -1413,6 +1426,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <div><span>本周负荷</span><strong>{capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟</strong></div>
             <button type="button" onClick={onOpenLearningSettings}>调整</button>
           </footer>
+          </div>}
         </aside>}
 
         {!isCalendar && <aside className="plan-week-agenda">
