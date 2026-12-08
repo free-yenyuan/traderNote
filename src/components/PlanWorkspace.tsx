@@ -207,7 +207,7 @@ const TaskCheck: React.FC<{
   </button>
 );
 
-const CALENDAR_MAX_LANES = 3;
+const CALENDAR_MAX_LANES = 2;
 const CALENDAR_DAY_MS = 86_400_000;
 const MONTH_NAMES = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 
@@ -225,6 +225,7 @@ interface PlanCalendarEvent {
   noteId?: string;
   projectId?: string;
   minutes?: number;
+  routine?: boolean;
   task?: PlanWorkspaceTask;
   structure?: PlanWorkspaceStructureDueItem;
   milestone?: PlanWorkspaceMilestone;
@@ -281,12 +282,12 @@ function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): {
   const events: PlanCalendarEvent[] = [];
 
   model.structureDueItems.forEach((item) => {
-    if (item.startDate > end || item.dueDate < start) return;
+    if (item.dueDate < start || item.dueDate > end) return;
     events.push({
       id: `calendar-structure-${item.id}`,
       title: item.title,
       kind: 'structure',
-      startDate: item.startDate,
+      startDate: item.dueDate,
       endDate: item.dueDate,
       completed: item.completed,
       rootTitle: item.rootTitle,
@@ -322,7 +323,7 @@ function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): {
         id: `calendar-task-${task.noteId}-${task.id}`,
         title: task.taskText,
         kind: task.kind,
-        startDate: taskStart,
+        startDate: taskEnd,
         endDate: taskEnd,
         completed: task.completed,
         rootTitle: task.rootTitle,
@@ -356,6 +357,7 @@ function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): {
         projectTitle: task.projectTitle,
         noteId: task.noteId,
         minutes: task.estimatedMinutes,
+        routine: true,
         task: occurrenceTask,
       });
       const next = new Date(`${occurrence}T00:00:00Z`);
@@ -1056,18 +1058,6 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
       setSelectedDay(null);
     };
     return <div className="plan-calendar-view">
-      <div className="plan-calendar-stats">
-        <span><strong>{model.selectedPlan.progress}%</strong> 总体进度</span>
-        <span><Milestone />{nextMilestone ? nextMilestone.title : '暂无里程碑'}{nextMilestone && <small>{formatDateLabel(nextMilestone.dueDate)}</small>}</span>
-        <span><Target />{formatDateLabel(model.selectedPlan.targetDate)}{remainingDays !== null && <small>剩余 {remainingDays} 天</small>}</span>
-        <span className="plan-calendar-stats-tail">
-          <button type="button" onClick={onOpenLearningSettings} aria-label={`调整个人周预算，当前为 ${capacity.budgetMinutes ?? '待确认'} 分钟`}>
-            {model.isOverview ? `${model.scopeRoots.length} 个计划` : `${selectedWeekMinutes} 分钟 / 周`}
-            <em>调整</em>
-          </button>
-        </span>
-      </div>
-
       <div className="plan-calendar-toolbar">
         <div className="plan-calendar-month">
           <h2>{monthTitle(calendarMonth)}</h2>
@@ -1094,20 +1084,26 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
 
       <div className="plan-calendar-grid" role="group" aria-label={`${monthTitle(calendarMonth)}计划月历`}>
         {weeks.map((week) => {
-          const layout = layoutCalendarWeek(calendar.events, week[0], week[6]);
+          const layout = layoutCalendarWeek(calendar.events.filter((event) => !event.routine), week[0], week[6]);
           return <div className="plan-calendar-week" key={week[0]} style={{ '--calendar-lanes': layout.lanes } as React.CSSProperties}>
             {week.map((day, index) => {
               const inMonth = day.slice(0, 7) === calendarMonth;
               const isToday = day === today;
               const isSelected = day === selectedDay;
               const overflow = layout.overflow.get(index) || 0;
+              const routines = calendar.events.filter((event) => event.routine && event.startDate === day);
               return <button type="button" key={day}
                 className={`plan-calendar-day${inMonth ? '' : ' is-outside'}${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}${isWeekendDate(day) ? ' is-weekend' : ''}`}
                 onClick={() => setSelectedDay(day)}
-                aria-label={`${formatDateLabel(day)} ${weekdayLabel(day)}`}
+                aria-label={`${formatDateLabel(day)} ${weekdayLabel(day)}${routines.length ? `，${routines.length} 项周期任务` : ''}`}
+                title={routines.length ? `${routines.length} 项周期任务：${routines.map((routine) => routine.title).join('、')}` : undefined}
                 aria-pressed={isSelected}>
                 <span className="plan-calendar-day-number">{Number(day.slice(8, 10))}</span>
-                {overflow > 0 && <span className="plan-calendar-overflow">+{overflow}</span>}
+                {overflow > 0 && inMonth && <span className="plan-calendar-overflow">+{overflow}</span>}
+                {inMonth && routines.length > 0 && <span className="plan-calendar-routines" aria-hidden="true">
+                  <Repeat2 />
+                  <em>{routines.length}</em>
+                </span>}
               </button>;
             })}
             {layout.segments.map((segment) => {
@@ -1242,6 +1238,15 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
           </label>
           <h1>{workspaceTitle}</h1>
           <p>{workspaceSummary}</p>
+          {isCalendar && <div className="plan-calendar-summary-line">
+            <span><strong>{model.selectedPlan.progress}%</strong> 总体进度</span>
+            <span>下个里程碑 {nextMilestone ? <><b>{nextMilestone.title}</b><small>{formatDateLabel(nextMilestone.dueDate)}</small></> : <small>暂无</small>}</span>
+            <span>{formatDateLabel(model.selectedPlan.targetDate)} 结束{remainingDays !== null && <small>剩余 {remainingDays} 天</small>}</span>
+            <button type="button" onClick={onOpenLearningSettings} aria-label={`调整个人周预算，当前为 ${capacity.budgetMinutes ?? '待确认'} 分钟`}>
+              {model.isOverview ? `${model.scopeRoots.length} 个计划` : `${selectedWeekMinutes} 分钟 / 周`}
+              <em>调整</em>
+            </button>
+          </div>}
           <div className="plan-condition-chips" aria-label={model.isOverview ? '综合计划状态' : '当前计划条件'}>
             {model.isOverview ? <>
               <span>{model.scopeRoots.length} 个根项目</span>

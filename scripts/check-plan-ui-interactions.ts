@@ -1302,12 +1302,9 @@ const calendarModel = buildPlanWorkspaceModel([calendarRoot], calendarRoot.id, c
 const calendarWeek = calendarModel.weeks.find(week => week.startDate <= calendarToday && week.endDate >= calendarToday)!;
 const calendarAgenda = buildExecutionAgendaOccurrences(calendarModel.tasks, calendarWeek.startDate, calendarWeek.endDate, calendarToday);
 assert.equal(calendarAgenda.length, 7);
-assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-calendar-stats')), /140/);
-const calendarEventPills = () => all(calendarWorkspace.tree).filter(node => node.type === 'button'
-  && typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-event')
-  && textContent(node).includes('每天计算一题'));
-assert.ok(calendarEventPills().length > 0, 'the month grid expands recurring work into day events');
-assert.equal(calendarEventPills().filter(node => node.props.className.includes('is-complete')).length, 1, 'one completed day cannot dim the entire recurring rule');
+assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-calendar-summary-line')), /140/);
+const calendarRoutineDots = all(calendarWorkspace.tree).filter(node => typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-routines'));
+assert.ok(calendarRoutineDots.length > 0, 'recurring work is summarized as routine dots instead of a wall of pills');
 const todayLabel = `${Number(calendarToday.slice(5, 7))} 月 ${Number(calendarToday.slice(8, 10))} 日`;
 const todayCell = find(calendarWorkspace.tree, node => node.type === 'button'
   && typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-day')

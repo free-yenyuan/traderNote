@@ -139,6 +139,79 @@
   font: 400 13.5px/1.55 var(--ln-font-body);
 }
 
+.loginote-app-shell[data-view="timeline"] .plan-workspace.is-calendar-mode .plan-title-block > p {
+  display: none;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 7px;
+  color: var(--ln-text-muted);
+  font: 400 11.5px/1.5 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > span {
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > span + span::before,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > span + button::before {
+  content: '·';
+  margin-right: 4px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line strong {
+  color: var(--ln-text-primary);
+  font: 600 13px/1 var(--ln-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line b {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--ln-text-secondary);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line small {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ln-text-faint);
+  font: 400 11.5px/1.5 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line > button:hover {
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-summary-line em {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-muted);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-condition-chips {
   gap: 6px;
   margin-top: 10px;
@@ -515,10 +588,32 @@
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-overflow {
   position: absolute;
-  left: 9px;
+  right: 9px;
   bottom: 6px;
   color: var(--ln-text-faint);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines svg {
+  width: 9px;
+  height: 9px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-routines em {
+  color: var(--ln-text-faint);
+  font-size: 10px;
+  font-style: normal;
   font-variant-numeric: tabular-nums;
 }
 
@@ -569,8 +664,7 @@
   outline-offset: 1px;
 }
 
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-structure,
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-learn {
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-structure {
   background: color-mix(in srgb, var(--ln-accent) 17%, var(--ln-bg-app));
   border-color: color-mix(in srgb, var(--ln-accent) 24%, transparent);
   color: var(--ln-accent);
@@ -585,22 +679,42 @@
   background: var(--ln-accent);
 }
 
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-practice {
-  background: color-mix(in srgb, var(--ln-success) 15%, var(--ln-bg-app));
-  border-color: color-mix(in srgb, var(--ln-success) 23%, transparent);
-  color: var(--ln-success);
-}
-
-.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-review {
-  background: color-mix(in srgb, var(--plan-violet) 16%, var(--ln-bg-app));
-  border-color: color-mix(in srgb, var(--plan-violet) 25%, transparent);
-  color: var(--plan-violet);
-}
-
+/* Execution work stays quiet in the month: a neutral pill plus a kind dot. */
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-learn,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-practice,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-review,
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-assessment {
-  background: color-mix(in srgb, var(--ln-warning) 15%, var(--ln-bg-app));
-  border-color: color-mix(in srgb, var(--ln-warning) 25%, transparent);
-  color: var(--ln-warning);
+  background: var(--ln-bg-subtle);
+  border-color: var(--ln-border-subtle);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-learn::before,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-practice::before,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-review::before,
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-assessment::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-learn::before {
+  background: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-practice::before {
+  background: var(--ln-success);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-review::before {
+  background: var(--plan-violet);
+}
+
+.loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-assessment::before {
+  background: var(--ln-warning);
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-milestone {
@@ -619,7 +733,7 @@
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-outside-month {
-  opacity: 0.5;
+  display: none;
 }
 
 .loginote-app-shell[data-view="timeline"] .plan-workspace .plan-calendar-event.is-continue-left {

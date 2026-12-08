@@ -301,24 +301,24 @@ Breakpoints:
 ### 6.9 Learning plan
 
 - The plan page is calendar-first, in the spirit of Notion Calendar: the month is the
-  page, not a chart embedded in a dashboard. H1 28px / 600 sans, supporting line 13.5px,
-  a compact plan switcher and 11.5px condition chips.
-- Compact stats strip above the calendar: 34px tall, 11.5px labels, 14px tabular values.
-  It replaces the three large overview cards in month mode; the cards remain for week/list.
+  page, not a chart embedded in a dashboard. H1 28px / 600 sans, compact plan switcher and
+  a quiet `制定新计划` action. Week/list keep a 13.5px supporting line; month mode replaces
+  it with one 11.5px meta line (13px progress, next milestone, target date, weekly budget)
+  and has no separate stats band.
 - Calendar toolbar: 48px tall. Month title 20px / 600, 28px prev/today/next controls,
   a 30px `月历 / 周 / 列表` segmented switch, a quiet `调整计划` and one white `添加任务`.
 - Month grid: 7 columns × 6 weeks, Monday first. Hairline cell borders, date number 11.5px
   top-right; today is a 22px accent circle. No cell cards, no weekend fill.
-- Events: 19px tall pills with 5px radius and 11.5px labels. Structure ranges use accent,
-  learning tasks use accent, practice uses success, review uses violet, assessment uses
-  warning, milestones use a stronger violet with a milestone glyph. Completed events fade
-  to 46%; overdue events carry a 2px danger inset. Multi-day ranges continue across weeks
-  with flattened inner corners; hidden overflow becomes `+N` in the day cell.
-- Three event lanes are visible per week; the rest count into `+N`. Clicking a date opens a
-  320px day panel over the grid (below the toolbar) with the day's events, completion
+- Month events show due dates, not Gantt ranges. Structure items are a single accent pill
+  on the due date; one-off execution tasks are neutral pills with a 5px kind dot; milestones
+  are violet pills with a glyph. Recurring work becomes a small repeat glyph + count at the
+  day cell's top-left, with the full list in the day panel. Completed events fade to 46%;
+  overdue items carry a 2px danger inset; adjacent-month events stay hidden.
+- Two primary event lanes are visible per week; the rest count into `+N`. Clicking a date
+  opens a 320px day panel over the grid (below the toolbar) with the day's events, completion
   controls and `添加任务`. Clicking an event opens its note or milestone detail.
-- Week/list views keep the same neutral tokens and 12–13px type; they are secondary views,
-  not a fallback to the legacy dashboard.
+- Week/list views keep the same neutral tokens and 12–13px type; they are full-width
+  secondary views, not a fallback to the legacy dashboard.
 - Keep the plan page on the graphite surface scale: chrome 11.5–13px, event labels 11.5px,
   titles 13px+, never the old 8–9px timeline scale.
 
