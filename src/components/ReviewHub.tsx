@@ -507,9 +507,7 @@ export const ReviewHub: React.FC<ReviewHubProps> = ({ allNotes, onEnterReview, l
   return (
     <div className="review-picker-page">
       <header className="review-picker-heading">
-        <div className="review-picker-title-mark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
         <div>
-          <span>REVIEW STUDIO</span>
           <h1>{scope === 'knowledge' ? (tradingReview ? '开始一次规则/案例复习' : '开始一次知识点复习') : (tradingReview ? '开始一次训练复习' : '开始一次项目复习')}</h1>
           <p>{scope === 'knowledge' ? '从需要巩固的知识中抽取一个，先回忆，再验证。' : '先自由复述项目全貌，再由苏格拉底式追问逐轮深入。'}</p>
         </div>

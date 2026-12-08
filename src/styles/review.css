@@ -1,0 +1,1108 @@
+/*
+ * TraderNote · Review workspace
+ * The review hub follows the same quiet surface, type and spacing language
+ * as the home and editor. The full-screen review conversation is the next
+ * migration target.
+ */
+
+.dark .loginote-app-shell[data-view="bubble"],
+.dark .loginote-app-shell[data-view="review"] {
+  --ln-bg-app: #0a0b0d;
+  --ln-bg-surface: #101216;
+  --ln-bg-subtle: #16191f;
+  --ln-bg-elevated: #16191f;
+  --ln-text-primary: #f4f5f7;
+  --ln-text-secondary: #a5abb5;
+  --ln-text-muted: #8a909b;
+  --ln-text-faint: #6f7682;
+  --ln-border: rgba(255, 255, 255, 0.1);
+  --ln-border-subtle: rgba(255, 255, 255, 0.06);
+  --ln-panel-bg: #101216;
+  --ln-panel-border: rgba(255, 255, 255, 0.06);
+  --ln-card-bg: #16191f;
+  --ln-card-border: rgba(255, 255, 255, 0.08);
+  --ln-input-bg: #0a0b0d;
+  --ln-input-border: rgba(255, 255, 255, 0.1);
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: rgba(138, 169, 255, 0.12);
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.34);
+  --ln-text-on-accent: #0a1020;
+  --ln-success: #7fd6a6;
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+  --ln-font-body: "Noto Sans SC Variable", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --ln-font-ui: var(--ln-font-body);
+  --ln-font-display: var(--ln-font-body);
+}
+
+/* ------------------------------------------------------------------ page */
+.loginote-app-shell[data-view="bubble"] .review-picker-page {
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  padding: 32px 48px 12px;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse 62% 46% at 50% -10%, rgba(138, 169, 255, 0.07), transparent 70%),
+    var(--ln-bg-app);
+  color: var(--ln-text-primary);
+  font-family: var(--ln-font-body);
+}
+
+/* ------------------------------------------------------------------ header */
+.loginote-app-shell[data-view="bubble"] .review-picker-heading {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+  margin: 0 0 20px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-heading h1 {
+  margin: 0;
+  color: var(--ln-text-primary);
+  font: 600 30px/1.35 var(--ln-font-display);
+  letter-spacing: -0.015em;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-heading p {
+  margin: 8px 0 0;
+  color: var(--ln-text-secondary);
+  font: 400 14px/1.6 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-scope-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 999px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-scope-switch button {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font: 500 12px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-scope-switch button:hover {
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-scope-switch button.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-scope-switch svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ------------------------------------------------------------------ stats */
+.loginote-app-shell[data-view="bubble"] .review-pool-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div {
+  min-width: 0;
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-left: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div:first-child {
+  border-left: 0;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div.is-amber > svg {
+  color: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div.is-ink > svg {
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div.is-mixed > svg {
+  color: var(--ln-accent-muted);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats > div > span {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 3px 6px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats small {
+  grid-column: 1 / -1;
+  color: var(--ln-text-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats strong {
+  color: var(--ln-text-primary);
+  font: 600 22px/1.2 var(--ln-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-pool-stats em {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ strategy */
+.loginote-app-shell[data-view="bubble"] .review-strategy-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-surface);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font: 500 12px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs button + button {
+  border-left: 0;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs button.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-tabs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-explain {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ln-text-faint);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-strategy-explain svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ln-text-faint);
+}
+
+/* ------------------------------------------------------------------ random controller */
+.loginote-app-shell[data-view="bubble"] .review-random-controller {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 12px;
+  background: var(--ln-bg-surface);
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > div > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > div > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller strong {
+  color: var(--ln-text-primary);
+  font: 500 12px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller small {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > button {
+  min-height: 30px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  font: 600 11.5px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > button:hover {
+  background: color-mix(in srgb, var(--ln-accent) 18%, transparent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller > button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-random-controller.is-rolling > div > svg {
+  animation: flow-result-spin 0.85s linear infinite;
+}
+
+/* ------------------------------------------------------------------ carousel */
+.loginote-app-shell[data-view="bubble"] .review-carousel {
+  width: 100%;
+  min-height: 380px;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 0;
+  overflow: hidden;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card {
+  width: min(48rem, 64%);
+  min-height: 360px;
+  z-index: 4;
+  padding: 24px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 20px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card.is-ready:hover {
+  border-color: var(--ln-accent-muted);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card-index {
+  top: 24px;
+  right: 24px;
+  color: var(--ln-text-faint);
+  font: 500 10.5px/1 var(--ln-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card h2 {
+  margin: 0 48px 0 0;
+  color: var(--ln-text-primary);
+  font: 600 26px/1.35 var(--ln-font-display);
+  letter-spacing: -0.01em;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card-meta small,
+.loginote-app-shell[data-view="bubble"] .review-focus-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card-meta small {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card-meta span svg {
+  width: 12px;
+  height: 12px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-focus-card > p {
+  max-width: none;
+  margin: 14px 0 0;
+  color: var(--ln-text-secondary);
+  font: 400 14px/1.75 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card {
+  width: 17%;
+  min-height: 180px;
+  top: 50%;
+  padding: 14px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 12px;
+  background: var(--ln-bg-surface);
+  opacity: 0.55;
+  filter: none;
+  transform: translateY(-50%);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card.is-previous {
+  left: 0;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card.is-next {
+  right: 0;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card:hover {
+  border-color: var(--ln-accent-muted);
+  opacity: 1;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card small {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card strong {
+  color: var(--ln-text-secondary);
+  font: 600 13px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-preview-card span {
+  color: var(--ln-text-muted);
+  font-size: 10.5px;
+}
+
+/* ------------------------------------------------------------------ related map */
+.loginote-app-shell[data-view="bubble"] .review-related-map {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-map > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ln-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-map > div:first-child svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-map > div:first-child small {
+  margin-left: auto;
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph {
+  height: 140px;
+  margin-top: 6px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph path {
+  stroke: color-mix(in srgb, var(--ln-accent) 45%, var(--ln-border));
+  stroke-width: 1.25;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph path.is-project {
+  stroke: var(--ln-border);
+  stroke-dasharray: 4 3;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-center {
+  min-width: 0;
+  max-width: 220px;
+  padding: 8px 12px;
+  overflow: visible;
+  border: 1px solid var(--ln-accent-muted);
+  border-radius: 8px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+  font: 600 12px/1.4 var(--ln-font-body);
+  text-overflow: ellipsis;
+  white-space: normal;
+  box-shadow: none;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph > span {
+  padding: 4px 8px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 6px;
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph > span::after {
+  width: 5px;
+  height: 5px;
+  background: var(--ln-accent);
+  box-shadow: 0 0 0 2px var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph > span.is-project::after {
+  background: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-graph > span > svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-related-empty {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  color: var(--ln-text-faint);
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ empty */
+.loginote-app-shell[data-view="bubble"] .review-picker-empty {
+  width: min(100%, 720px);
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px dashed var(--ln-border);
+  border-radius: 20px;
+  background: var(--ln-bg-surface);
+  text-align: center;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-empty > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-empty h2 {
+  margin: 0;
+  color: var(--ln-text-primary);
+  font: 600 18px/1.4 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-empty p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------------ sticky dock */
+.loginote-app-shell[data-view="bubble"] .review-picker-actions {
+  width: 100%;
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 4px;
+  background: linear-gradient(to top, var(--ln-bg-app) 72%, transparent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ln-border);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-picker-dots i.is-active {
+  width: 14px;
+  border-radius: 2px;
+  background: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-dock {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 14px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary > svg {
+  width: 16px;
+  height: 16px;
+  justify-self: center;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary.is-ready > svg {
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary > span {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary small {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ln-text-primary);
+  font: 600 12.5px/1.3 var(--ln-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-entry-summary em {
+  grid-column: 1 / -1;
+  color: var(--ln-text-muted);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+.loginote-app-shell[data-view="bubble"] .quick-check-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loginote-app-shell[data-view="bubble"] .quick-check-entry {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 11.5px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .quick-check-entry:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .quick-check-entry svg {
+  width: 13px;
+  height: 13px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-knowledge-start {
+  min-width: 120px;
+  min-height: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ln-text-primary);
+  color: var(--ln-bg-app);
+  font: 600 12.5px/1 var(--ln-font-body);
+  cursor: pointer;
+  transition: background 150ms ease, opacity 150ms ease;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-knowledge-start:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-knowledge-start:disabled {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-muted);
+  cursor: not-allowed;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-knowledge-start svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ------------------------------------------------------------------ project scope */
+.loginote-app-shell[data-view="bubble"] .review-project-workspace {
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-browser,
+.loginote-app-shell[data-view="bubble"] .review-project-detail {
+  min-height: 0;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 16px;
+  background: var(--ln-bg-surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child {
+  min-height: 48px;
+  gap: 8px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child strong {
+  font: 600 13px/1.2 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-browser > div:first-child span {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree {
+  padding: 8px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row {
+  min-height: 34px;
+  grid-template-columns: 16px 14px minmax(0, 1fr) auto;
+  gap: 6px;
+  padding-right: 8px;
+  border-radius: 7px;
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row.is-selected {
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row > svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row > span:nth-of-type(2) {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-tree-row em {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(230, 184, 106, 0.1);
+  color: var(--ln-warning);
+  font-size: 9.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-detail {
+  padding: 20px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-placeholder > svg {
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 10px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-placeholder h2 {
+  margin: 12px 0 0;
+  font: 600 20px/1.35 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-placeholder p {
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-detail-head > span {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-detail-head h2 {
+  margin: 6px 0 0;
+  font: 600 22px/1.3 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-detail-head p {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-secondary);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-head svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-head strong {
+  font: 600 12.5px/1.25 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-head small,
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-head > em {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-stats {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-stats > div {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-stats small {
+  color: var(--ln-text-muted);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-stats strong {
+  color: var(--ln-accent);
+  font: 600 13px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-list {
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-list strong {
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-mastery-list em {
+  font-size: 10px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-question-head {
+  margin-top: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-question-head svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-question-head strong {
+  font: 600 13px/1.2 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-question-head > span {
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-questions {
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button {
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button:hover,
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button.is-selected {
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-questions > button strong {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-start {
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--ln-text-primary);
+  color: var(--ln-bg-app);
+  font: 600 12.5px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-start:hover {
+  background: #ffffff;
+}
+
+.loginote-app-shell[data-view="bubble"] .review-project-start svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 1100px) {
+  .loginote-app-shell[data-view="bubble"] .review-picker-page {
+    padding: 24px 28px 12px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-preview-card {
+    display: none;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-focus-card {
+    width: min(100%, 760px);
+  }
+}
+
+@media (max-width: 980px) {
+  .loginote-app-shell[data-view="bubble"] .review-picker-heading {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-scope-switch {
+    justify-self: start;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats > div:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--ln-border-subtle);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-project-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-project-browser {
+    max-height: 260px;
+  }
+}
+
+@media (max-width: 700px) {
+  .loginote-app-shell[data-view="bubble"] .review-picker-page {
+    padding: 20px 16px 8px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-picker-heading h1 {
+    font-size: 24px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats > div {
+    border-left: 0;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-pool-stats > div + div {
+    border-top: 1px solid var(--ln-border-subtle);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-strategy-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-focus-card {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-focus-card h2 {
+    font-size: 21px;
+  }
+
+  .loginote-app-shell[data-view="bubble"] .review-entry-dock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="bubble"] .quick-check-review-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loginote-app-shell[data-view="bubble"] .review-focus-card,
+  .loginote-app-shell[data-view="bubble"] .review-preview-card {
+    transition: none;
+  }
+}

@@ -1,7 +1,8 @@
 # TraderNote · Workspace UI System
 
 Status: active · Last updated: 2026-12-08  
-Scope: app shell, home, command search, note editor. Other views migrate incrementally.
+Scope: app shell, home, command search, note editor, review hub. Other views migrate
+incrementally.
 
 This document is the source of truth for the modern workspace layer. It does not replace
 `src/styles/design-tokens.css`; it explains how the shell and page-specific layers use those
@@ -161,6 +162,7 @@ Rules:
 | Note tree inside navigation | 240px content width |
 | Editor inspector | 320px |
 | Note reading column | max 760px |
+| Review workspace | max 1120px |
 | Command palette | 640px |
 
 Breakpoints:
@@ -232,7 +234,23 @@ Breakpoints:
 - **Editor primary action**: the next learning action stays a white button only where it is
   the single main action. Inline tools (简测, 关联) are tonal or text.
 
-### 6.5 Buttons
+### 6.5 Review hub
+
+- Page: max 1120px, 32–48px padding, app background with one soft accent glow.
+- Header: H1 30px / 600 sans, one supporting line 14px; the knowledge/project scope
+  switch is a 30px segmented pill with an accent-soft active state.
+- Overview: four quiet stat cells in one bordered card; 11px labels, 22px tabular numbers.
+- Strategy: a full-width three-cell segmented control, 34px tall, accent-soft active state,
+  with the explanation below in 11px muted text.
+- Focus card: 20px radius, surface background, 24px padding; title 26px / 600 sans; meta
+  chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines.
+- Carousel previews: 17% side cards at 55% opacity, no rotation; hidden below 1100px.
+- Action dock: sticky bottom bar, surface background, hairline, 14px radius; 简测 is a
+  34px outlined button and 开始复习 is the single white primary action.
+- Project scope: 280px project browser + detail card; tree rows 34px; the detail ends in
+  one white primary button.
+
+### 6.6 Buttons
 
 | Variant | Use | Style |
 |---|---|---|
@@ -241,7 +259,7 @@ Breakpoints:
 | Ghost | Toolbar and icon actions | Transparent, hairline on hover, 28–32px |
 | Text link | Follow-up navigation | Accent text, 12px / 600, arrow moves 2px on hover |
 
-### 6.6 Inputs
+### 6.7 Inputs
 
 - Height 32–40px; 8–10px radius; app background; hairline border.
 - Focus: border becomes accent, 3–4px soft accent ring.
@@ -288,6 +306,7 @@ Breakpoints:
 | `src/styles/home.css` | Home scoped system (`.quiet-home-page`) and home shell tokens. |
 | `src/styles/shell.css` | Global navigation, topbar, shell tokens and the integrated note tree. |
 | `src/styles/editor.css` | Note editor chrome, toolbar, reading column and inspector. |
+| `src/styles/review.css` | Review hub, picker controls, project scope and review tokens. |
 | `src/components/CommandPalette.css` | Command palette surface and interaction. |
 
 Load order in `src/main.tsx`:
@@ -298,6 +317,7 @@ Load order in `src/main.tsx`:
 4. `home.css`
 5. `shell.css`
 6. `editor.css`
+7. `review.css`
 
 Scoping rules:
 
@@ -351,7 +371,9 @@ Before marking a view as migrated:
 
 ## 12. Known open work
 
-- Reader, flow, review, plan and mobile prototype still use the legacy visual layer.
+- Reader, flow, plan and mobile prototype still use the legacy visual layer.
+- The full-screen Socratic review conversation still uses the legacy visual layer; the
+  review hub is migrated.
 - The `学习` workspace shortcut is hidden for now; native scripts that enter the learning
   queue through that button will need the remaining project/scene entry path.
 - MDXEditor's format tooltips are still English; the visible block-type control and its
