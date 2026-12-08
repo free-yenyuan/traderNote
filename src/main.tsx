@@ -12,6 +12,7 @@ import './styles/review.css';
 import './styles/graph.css';
 import './styles/plan.css';
 import './styles/plan-builder.css';
+import './styles/documents.css';
 import { applyWindowTheme, normalizeWindowTheme } from './services/ui/windowAppearance';
 
 const initialTheme = normalizeWindowTheme((window as any).electronAPI?.appearance?.initialTheme);

@@ -366,6 +366,31 @@ Breakpoints:
 - No uppercase English kickers (`PLAN COMPOSER`, `PLAN MODULES`, `PROPERTIES`,
   `FINAL REVIEW`); use `新建计划`, `计划模块`, `属性`, `写入前确认`.
 
+### 6.11 Material library
+
+- The documents page uses the graphite surfaces and soft-blue accent. Title 24px / 600 and
+  description 12px muted; `上传资料` is the page's only 36px white primary. Content is capped
+  at 1200px with 30px side padding.
+- Extractor settings: 12px-radius surface, 13.5px title with a 10px version pill, 11.5px hint
+  and a 28px segmented control. The active segment is accent-soft with an accent-muted border;
+  long queue/extraction notes live in a collapsed `处理说明与后台队列` details block.
+- Status filters are 30px text chips with 10px tabular counts; active uses accent-soft. The
+  refresh icon is 30px.
+- Library: 200px category rail + flexible content, 14px radius. Category rows are 30px / 12px
+  with an accent-soft active state. The content toolbar uses 34px search and sort controls.
+  Groups are flat sections with a 32px header and hairline-divided rows — no nested row cards.
+  File names 13px, format/size 9.5–10.5px, category/binding chips 20px, status 11.5px, graph
+  note 10.5px. Ready is success green, processing accent, failed danger, stored/pending muted.
+  Actions are 30px icon buttons plus a 28px secondary graph action; below 1280px the actions
+  move under the row content.
+- Dialogs: preview 14px radius, 18px title, 13px stats and 12px chunk text; the category dialog
+  uses 28px category chips; destructive confirmation uses the danger fill with dark text.
+  Dialog buttons stay 32–36px and the confirming action is white except deletion.
+- Responsive: 1180px reduces the category rail to 180px; 900px stacks the rail above the
+  content as wrapping category chips and makes search full width.
+- Uppercase is reserved for file-format codes in chips (`PDF`, `DOCX`); chrome labels remain
+  Chinese sentence case.
+
 ---
 
 ## 7. Motion and state
@@ -411,6 +436,7 @@ Breakpoints:
 | `src/styles/graph.css` | Knowledge graph chrome, canvas nodes, inspector and path layout. |
 | `src/styles/plan.css` | Calendar-first plan workspace, month grid, day panel and legacy views. |
 | `src/styles/plan-builder.css` | New-plan composer, conditions dialog, timeline blocks and AI dialog. |
+| `src/styles/documents.css` | Material library, category rail, document rows and document dialogs. |
 | `src/components/CommandPalette.css` | Command palette surface and interaction. |
 
 Load order in `src/main.tsx`:
@@ -425,6 +451,7 @@ Load order in `src/main.tsx`:
 8. `graph.css`
 9. `plan.css`
 10. `plan-builder.css`
+11. `documents.css`
 
 Scoping rules:
 
