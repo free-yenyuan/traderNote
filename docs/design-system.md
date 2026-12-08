@@ -179,8 +179,10 @@ Breakpoints:
 - 232px expanded; brand row 52px tall so it aligns with the topbar.
 - Brand: 30px mark, 13.5px wordmark, 10.5px subtitle. Collapse control 28px, inside the
   brand row.
-- Two groups: `工作区` (首页 / 学习 / 复习) and `探索` (图谱 / 计划 / 资料); 10.5px muted
-  group labels. There is no separate `笔记` item: the note tree is the notes entry.
+- Two groups: `工作区` (首页 / 复习) and `探索` (图谱 / 计划 / 资料); 10.5px muted
+  group labels. There is no separate `笔记` item: the note tree is the notes entry. The
+  `学习` workspace shortcut is temporarily removed; the learning queue remains reachable
+  through the existing project/scene flows.
 - On every workspace view the rail is 260px and embeds the note list below the groups. The
   note tree is not a second column: it is part of the same navigation, with its own `笔记`
   header button, new/search actions and "新建根项目" footer. The header button opens the
@@ -350,6 +352,8 @@ Before marking a view as migrated:
 ## 12. Known open work
 
 - Reader, flow, review, plan and mobile prototype still use the legacy visual layer.
+- The `学习` workspace shortcut is hidden for now; native scripts that enter the learning
+  queue through that button will need the remaining project/scene entry path.
 - MDXEditor's format tooltips are still English; the visible block-type control and its
   options are translated to Chinese in `MdxNoteEditor.tsx`.
 - The light theme has the new layout but has not been visually audited on every page.

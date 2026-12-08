@@ -2052,7 +2052,6 @@ export default function App() {
       setSyncStatus(p => ({ ...p, isSyncing: false, statusText: "仅桌面版支持本地数据目录" }));
     }
   };
-  const handleOpenLearn = () => { setCurrentView("learn"); };
   const handleEnterBubbleMode = (request?: AgentReviewLaunchRequest) => {
     if (!allowWorkspaceNavigation()) return;
     const validRequest = normalizeAgentReviewLaunchRequest(request);
@@ -3753,7 +3752,6 @@ export default function App() {
       currentView,
       training: shellTraining,
       onSelectView: setCurrentView,
-      onOpenLearn: handleOpenLearn,
       onOpenReview: () => handleEnterBubbleMode(),
       onOpenPrivacy: () => setIsPrivacyOpen(true),
       noteNavigator: noteNavigator ?? undefined,

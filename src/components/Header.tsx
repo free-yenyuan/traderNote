@@ -1,7 +1,6 @@
 import React, { useSyncExternalStore } from 'react';
 import type { SyncStatus, ViewMode } from '../types';
 import {
-  BookOpen,
   CalendarRange,
   Clock3,
   FolderOpen,
@@ -22,7 +21,6 @@ interface WorkspaceNavigationProps {
   currentView: ViewMode;
   training?: boolean;
   onSelectView: (view: ViewMode) => void;
-  onOpenLearn: () => void;
   onOpenReview: () => void;
   onOpenPrivacy: () => void;
   /** The note tree for workspace views that own a note navigator. */
@@ -52,7 +50,6 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
   currentView,
   training = false,
   onSelectView,
-  onOpenLearn,
   onOpenReview,
   onOpenPrivacy,
   noteNavigator,
@@ -88,7 +85,6 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
       label: '工作区',
       items: [
         { id: 'home', label: '首页', icon: Home, active: (view) => view === 'home' || view === 'profile' || view === 'profile-evidence', action: () => onSelectView('home') },
-        { id: 'learn', label: training ? '训练' : '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
         { id: 'review', label: '复习', icon: Clock3, active: (view) => view === 'bubble' || view === 'review', action: onOpenReview },
       ],
     },
