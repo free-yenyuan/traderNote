@@ -1,0 +1,474 @@
+/*
+ * TraderNote · Workspace shell
+ * Navigation and command bar share the Home surface language:
+ * neutral graphite, soft blue, one sans family and 4 / 8 spacing.
+ */
+
+:root {
+  --shell-font: "Noto Sans SC Variable", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --ln-global-nav-width: 14.5rem;
+  --ln-global-nav-compact-width: 4.25rem;
+  --ln-workspace-topbar-height: 3.25rem;
+}
+
+.workspace-navigation,
+.workspace-topbar {
+  --ln-font-body: var(--shell-font);
+  --ln-font-ui: var(--shell-font);
+  font-family: var(--shell-font);
+}
+
+.dark .workspace-navigation,
+.dark .workspace-topbar {
+  --ln-bg-app: #0a0b0d;
+  --ln-bg-surface: #101216;
+  --ln-bg-subtle: #16191f;
+  --ln-bg-elevated: #16191f;
+  --ln-text-primary: #f4f5f7;
+  --ln-text-secondary: #a5abb5;
+  --ln-text-muted: #8a909b;
+  --ln-text-faint: #6f7682;
+  --ln-border: rgba(255, 255, 255, 0.1);
+  --ln-border-subtle: rgba(255, 255, 255, 0.06);
+  --ln-panel-bg: #101216;
+  --ln-panel-border: rgba(255, 255, 255, 0.06);
+  --ln-card-bg: #101216;
+  --ln-card-border: rgba(255, 255, 255, 0.1);
+  --ln-input-bg: #0a0b0d;
+  --ln-input-border: rgba(255, 255, 255, 0.1);
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: rgba(138, 169, 255, 0.12);
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.35);
+  --ln-text-on-accent: #0a1020;
+  --ln-success: #7fd6a6;
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+}
+
+/* ------------------------------------------------------------------ navigation */
+.workspace-navigation {
+  padding: 0 10px 12px;
+  border-right: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+  backdrop-filter: none;
+}
+
+.workspace-navigation.is-expanded {
+  width: var(--ln-global-nav-width);
+  min-width: var(--ln-global-nav-width);
+  padding-inline: 10px;
+}
+
+.workspace-navigation.is-collapsed {
+  width: var(--ln-global-nav-compact-width);
+  min-width: var(--ln-global-nav-compact-width);
+  padding: 0 8px 12px;
+}
+
+.workspace-nav-head {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 4px;
+}
+
+.workspace-brand {
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ln-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.workspace-brand:hover {
+  background: var(--ln-bg-subtle);
+}
+
+.workspace-brand-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-app);
+  color: var(--ln-accent);
+}
+
+.workspace-brand-mark .loginote-logo-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.workspace-brand-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.workspace-brand-name {
+  color: var(--ln-text-primary);
+  font: 600 13.5px/1.2 var(--shell-font);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.workspace-brand-sub {
+  margin-top: 2px;
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.workspace-nav-toggle {
+  position: static;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ln-text-faint);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.workspace-nav-toggle:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.workspace-nav-toggle svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+
+.workspace-nav-list {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.workspace-nav-list::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-nav-group-label {
+  display: block;
+  padding: 0 10px 6px;
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.workspace-nav-item {
+  position: relative;
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 13px/1 var(--shell-font);
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.workspace-nav-item:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.workspace-nav-item.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+  font-weight: 600;
+}
+
+.workspace-nav-item.is-active::before {
+  content: none;
+}
+
+.workspace-nav-item.is-active .workspace-nav-icon {
+  color: var(--ln-accent);
+}
+
+.workspace-nav-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  color: var(--ln-text-faint);
+  stroke-width: 1.8;
+  transition: color 150ms ease;
+}
+
+.workspace-nav-item:hover .workspace-nav-icon {
+  color: var(--ln-text-secondary);
+}
+
+.workspace-nav-item.has-update::after {
+  top: 6px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 0 2px var(--ln-bg-surface);
+}
+
+.workspace-nav-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln-border-subtle);
+}
+
+.workspace-local-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 10px 2px;
+  color: var(--ln-text-faint);
+  font-size: 10.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.workspace-local-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--ln-success);
+  box-shadow: 0 0 0 3px rgba(127, 214, 166, 0.1);
+}
+
+.workspace-navigation.is-collapsed .workspace-nav-head {
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-navigation.is-collapsed .workspace-brand {
+  width: 100%;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.workspace-navigation.is-collapsed .workspace-brand-copy,
+.workspace-navigation.is-collapsed .workspace-nav-group-label,
+.workspace-navigation.is-collapsed .workspace-local-note {
+  display: none;
+}
+
+.workspace-navigation.is-collapsed .workspace-nav-list {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.workspace-navigation.is-collapsed .workspace-nav-toggle {
+  width: 28px;
+  height: 24px;
+}
+
+.workspace-navigation.is-collapsed .workspace-nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.workspace-navigation.is-collapsed .workspace-nav-item.is-active::before {
+  content: none;
+}
+
+/* ------------------------------------------------------------------ topbar */
+.workspace-topbar {
+  gap: 12px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+  backdrop-filter: none;
+}
+
+.workspace-search {
+  width: min(420px, 44vw);
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 9px;
+  background: var(--ln-bg-app);
+  color: var(--ln-text-faint);
+  font: 400 12.5px/1 var(--shell-font);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.workspace-search:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
+  box-shadow: none;
+}
+
+.workspace-search:focus-visible {
+  border-color: var(--ln-accent);
+  outline: 2px solid var(--ln-focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.workspace-search > svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: var(--ln-text-faint);
+  transition: color 160ms ease;
+}
+
+.workspace-search:hover > svg {
+  color: var(--ln-text-muted);
+}
+
+.workspace-search-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-search kbd {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--ln-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ln-text-faint);
+  font: 500 9.5px/1 var(--ln-font-mono);
+}
+
+.workspace-topbar-actions {
+  gap: 10px;
+}
+
+.workspace-local-status {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font: 500 11.5px/1 var(--shell-font);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.workspace-local-status:hover {
+  border-color: var(--ln-border-subtle);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
+}
+
+.workspace-local-status svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.workspace-brand:focus-visible,
+.workspace-nav-toggle:focus-visible,
+.workspace-nav-item:focus-visible,
+.workspace-search:focus-visible,
+.workspace-local-status:focus-visible {
+  outline: 2px solid var(--ln-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1200px) {
+  .workspace-search {
+    width: min(340px, 42vw);
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace-search {
+    width: min(300px, 40vw);
+  }
+
+  .workspace-local-status span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-search {
+    width: min(220px, 46vw);
+  }
+
+  .workspace-search kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-navigation,
+  .workspace-brand,
+  .workspace-nav-toggle,
+  .workspace-nav-item,
+  .workspace-nav-icon,
+  .workspace-search,
+  .workspace-search > svg,
+  .workspace-local-status {
+    transition: none;
+  }
+}

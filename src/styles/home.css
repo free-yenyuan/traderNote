@@ -1154,7 +1154,4 @@
   --ln-font-terminal: var(--ln-font-mono);
 }
 
-.loginote-app-shell[data-view="home"] .workspace-nav-item.is-active {
-  background: rgba(138, 169, 255, 0.1);
-  color: #b9cbff;
-}
+

@@ -94,7 +94,7 @@
 
 .dark {
   color-scheme: dark;
-  /* OLED trading base: blue-black surfaces, cyan data accent, market green/red. */
+  /* Dark base: blue-black surfaces, soft blue accent, market green/red. */
   --ln-paper-0: #0b1220;
   --ln-paper-50: #060a11;
   --ln-paper-100: #0f1826;
@@ -104,14 +104,14 @@
   --ln-ink-650: #a9bdd2;
   --ln-ink-500: #8aa0b6;
   --ln-ink-350: #6f879d;
-  --ln-leaf-50: #06222c;
-  --ln-leaf-100: #0a2d3a;
-  --ln-leaf-300: #2f8ca6;
-  --ln-leaf-500: #4fd8ff;
-  --ln-leaf-600: #7be4ff;
-  --ln-leaf-700: #4fd8ff;
-  --ln-amber-500: #f2b84b;
-  --ln-red-500: #ff6b78;
+  --ln-leaf-50: #111a2b;
+  --ln-leaf-100: #16233a;
+  --ln-leaf-300: #5f7bc4;
+  --ln-leaf-500: #8aa9ff;
+  --ln-leaf-600: #aac0ff;
+  --ln-leaf-700: #8aa9ff;
+  --ln-amber-500: #e6b86a;
+  --ln-red-500: #e58f88;
   --ln-bg-app: #060a11;
   --ln-bg-surface: #0b1220;
   --ln-bg-subtle: #0f1826;
@@ -123,17 +123,17 @@
   --ln-text-on-accent: #041014;
   --ln-border: #24384c;
   --ln-border-subtle: #172636;
-  --ln-accent: #4fd8ff;
-  --ln-accent-hover: #7be4ff;
-  --ln-accent-soft: #06222c;
-  --ln-accent-muted: #2f8ca6;
-  --ln-focus-ring: rgba(79, 216, 255, 0.34);
-  --ln-warning: #f2b84b;
-  --ln-danger: #ff6b78;
-  --ln-success: #31e0a6;
-  --ln-info: #62b8ff;
-  --ln-up: #31e0a6;
-  --ln-down: #ff6b78;
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: #16233a;
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.34);
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+  --ln-success: #7fd6a6;
+  --ln-info: #8aa9ff;
+  --ln-up: #7fd6a6;
+  --ln-down: #e58f88;
   --ln-font-display: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --ln-font-body: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --ln-radius-sm: 4px;
@@ -149,8 +149,8 @@
   --ln-input-border: #24384c;
   --ln-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.32);
   --ln-shadow-float: 0 24px 64px rgba(0, 0, 0, 0.55);
-  --ln-accent-gradient-from: rgba(79, 216, 255, 0.10);
-  --ln-accent-gradient-to: rgba(79, 216, 255, 0.02);
+  --ln-accent-gradient-from: rgba(138, 169, 255, 0.10);
+  --ln-accent-gradient-to: rgba(138, 169, 255, 0.02);
 }
 
 /* User-selectable accents. The Agent updates data-accent through the same

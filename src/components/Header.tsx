@@ -77,52 +77,74 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
     });
   };
 
-  const items: NavigationItem[] = [
-    { id: 'home', label: '首页', icon: Home, active: (view) => view === 'home' || view === 'profile' || view === 'profile-evidence', action: () => onSelectView('home') },
-    { id: 'notes', label: '笔记', icon: FileText, active: (view) => view === 'editor', action: () => onSelectView('editor') },
-    { id: 'learn', label: training ? '训练' : '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
-    { id: 'review', label: '复习', icon: Clock3, active: (view) => view === 'bubble' || view === 'review', action: onOpenReview },
-    { id: 'graph', label: '图谱', icon: Network, active: (view) => view === 'graph', action: () => onSelectView('graph') },
-    { id: 'plan', label: '计划', icon: CalendarRange, active: (view) => view === 'timeline' || view === 'plan', action: () => onSelectView('timeline') },
-    { id: 'documents', label: '资料', icon: FolderOpen, active: (view) => view === 'documents', action: () => onSelectView('documents') },
+  const groups: { id: string; label: string; items: NavigationItem[] }[] = [
+    {
+      id: 'workspace',
+      label: '工作区',
+      items: [
+        { id: 'home', label: '首页', icon: Home, active: (view) => view === 'home' || view === 'profile' || view === 'profile-evidence', action: () => onSelectView('home') },
+        { id: 'notes', label: '笔记', icon: FileText, active: (view) => view === 'editor', action: () => onSelectView('editor') },
+        { id: 'learn', label: training ? '训练' : '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
+        { id: 'review', label: '复习', icon: Clock3, active: (view) => view === 'bubble' || view === 'review', action: onOpenReview },
+      ],
+    },
+    {
+      id: 'explore',
+      label: '探索',
+      items: [
+        { id: 'graph', label: '图谱', icon: Network, active: (view) => view === 'graph', action: () => onSelectView('graph') },
+        { id: 'plan', label: '计划', icon: CalendarRange, active: (view) => view === 'timeline' || view === 'plan', action: () => onSelectView('timeline') },
+        { id: 'documents', label: '资料', icon: FolderOpen, active: (view) => view === 'documents', action: () => onSelectView('documents') },
+      ],
+    },
   ];
 
   return (
     <aside className={`workspace-navigation ${isExpanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="全局功能导航">
-      <button className="workspace-brand app-no-drag" onClick={() => onSelectView('home')} aria-label="返回 TraderNote 首页">
-        <span className="workspace-brand-mark" aria-hidden="true"><LogiNoteLogoMark /></span>
-        <span className="workspace-brand-name">TraderNote</span>
-      </button>
-      <button
-        type="button"
-        className="workspace-nav-toggle app-no-drag"
-        onClick={toggleExpanded}
-        aria-label={isExpanded ? '收起全局导航' : '展开全局导航'}
-        aria-expanded={isExpanded}
-        title={isExpanded ? '收起导航' : '展开导航'}
-      >
-        {isExpanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
-      </button>
+      <div className="workspace-nav-head">
+        <button className="workspace-brand app-no-drag" onClick={() => onSelectView('home')} aria-label="返回 TraderNote 首页">
+          <span className="workspace-brand-mark" aria-hidden="true"><LogiNoteLogoMark /></span>
+          <span className="workspace-brand-copy">
+            <span className="workspace-brand-name">TraderNote</span>
+            <span className="workspace-brand-sub">{training ? '训练工作台' : '学习工作台'}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="workspace-nav-toggle app-no-drag"
+          onClick={toggleExpanded}
+          aria-label={isExpanded ? '收起全局导航' : '展开全局导航'}
+          aria-expanded={isExpanded}
+          title={isExpanded ? '收起导航' : '展开导航'}
+        >
+          {isExpanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+        </button>
+      </div>
 
       <nav className="workspace-nav-list">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const selected = item.active(currentView);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`workspace-nav-item${selected ? ' is-active' : ''}`}
-              aria-current={selected ? 'page' : undefined}
-              aria-label={item.label}
-              title={item.label}
-              onClick={item.action}
-            >
-              <Icon className="workspace-nav-icon" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        {groups.map((group) => (
+          <div className="workspace-nav-group" key={group.id} role="group" aria-label={group.label}>
+            <span className="workspace-nav-group-label" aria-hidden="true">{group.label}</span>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const selected = item.active(currentView);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`workspace-nav-item${selected ? ' is-active' : ''}`}
+                  aria-current={selected ? 'page' : undefined}
+                  aria-label={item.label}
+                  title={item.label}
+                  onClick={item.action}
+                >
+                  <Icon className="workspace-nav-icon" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
         <CommunityEntry />
       </nav>
 
@@ -142,10 +164,9 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
           <Settings className="workspace-nav-icon" />
           <span>设置</span>
         </button>
-        <div className="workspace-terminal-signature" aria-label="本地优先">
-          <span className="workspace-terminal-dot" aria-hidden="true" />
-          <strong>LOCAL FIRST</strong>
-          <small>数据留在本机</small>
+        <div className="workspace-local-note" aria-label="本地优先，数据留在本机">
+          <span className="workspace-local-dot" aria-hidden="true" />
+          <span>本地优先 · 数据留在本机</span>
         </div>
       </div>
     </aside>
@@ -171,10 +192,11 @@ export const WorkspaceTopbar: React.FC<WorkspaceTopbarProps> = ({
         type="button"
         className="workspace-search app-no-drag"
         onClick={onOpenCommandPalette}
-        aria-label="搜索笔记或选择快捷操作"
+        aria-label="搜索笔记、命令或页面"
+        aria-haspopup="dialog"
       >
         <Search aria-hidden="true" />
-        <span>搜索笔记或选择快捷操作…</span>
+        <span className="workspace-search-label">搜索笔记、命令或页面…</span>
         <kbd>{searchShortcut}</kbd>
       </button>
 
@@ -183,6 +205,7 @@ export const WorkspaceTopbar: React.FC<WorkspaceTopbarProps> = ({
           type="button"
           className="workspace-local-status app-no-drag"
           onClick={onTriggerSync}
+          aria-label={syncStatus.isSyncing ? '正在整理本地数据' : '本地优先，打开本地数据目录'}
           title={syncStatus.statusText || '打开本地数据目录'}
         >
           <ShieldCheck aria-hidden="true" />
