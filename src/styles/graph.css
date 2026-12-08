@@ -1,0 +1,1007 @@
+/*
+ * TraderNote · Knowledge graph
+ * A quiet graph workspace: neutral chrome, soft-blue data, and a
+ * readable canvas. Mock data is not persisted; the view is exercised
+ * through the existing seeded projects and graph modes.
+ */
+
+.dark .loginote-app-shell[data-view="graph"] {
+  --ln-bg-app: #0a0b0d;
+  --ln-bg-surface: #101216;
+  --ln-bg-subtle: #16191f;
+  --ln-bg-elevated: #16191f;
+  --ln-text-primary: #f4f5f7;
+  --ln-text-secondary: #a5abb5;
+  --ln-text-muted: #8a909b;
+  --ln-text-faint: #6f7682;
+  --ln-border: rgba(255, 255, 255, 0.1);
+  --ln-border-subtle: rgba(255, 255, 255, 0.06);
+  --ln-panel-bg: #101216;
+  --ln-panel-border: rgba(255, 255, 255, 0.06);
+  --ln-card-bg: #16191f;
+  --ln-card-border: rgba(255, 255, 255, 0.08);
+  --ln-input-bg: #0a0b0d;
+  --ln-input-border: rgba(255, 255, 255, 0.1);
+  --ln-accent: #8aa9ff;
+  --ln-accent-hover: #aac0ff;
+  --ln-accent-soft: rgba(138, 169, 255, 0.12);
+  --ln-accent-muted: #5f7bc4;
+  --ln-focus-ring: rgba(138, 169, 255, 0.34);
+  --ln-text-on-accent: #0a1020;
+  --ln-success: #7fd6a6;
+  --ln-warning: #e6b86a;
+  --ln-danger: #e58f88;
+  --ln-font-body: "Noto Sans SC Variable", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --ln-font-ui: var(--ln-font-body);
+  --ln-font-display: var(--ln-font-body);
+}
+
+/* ------------------------------------------------------------------ page + header */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-page {
+  background: var(--ln-bg-app);
+  color: var(--ln-text-primary);
+  font-family: var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-header {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 460px);
+  grid-template-areas:
+    "heading search"
+    "stats mode";
+  gap: 14px 24px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-heading h1 {
+  margin: 0;
+  color: var(--ln-text-primary);
+  font: 600 30px/1.35 var(--ln-font-display);
+  letter-spacing: -0.015em;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-heading p {
+  margin: 6px 0 0;
+  color: var(--ln-text-secondary);
+  font: 400 14px/1.6 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 9px;
+  background: var(--ln-bg-surface);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap:focus-within {
+  border-color: var(--ln-accent);
+  box-shadow: 0 0 0 3px var(--ln-focus-ring);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap > input {
+  font: 400 13px/1.4 var(--ln-font-body);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap > input::placeholder {
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap > button {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap > button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results {
+  top: calc(100% + 8px);
+  padding: 6px;
+  border: 1px solid var(--ln-border);
+  border-radius: 12px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results > button {
+  min-height: 36px;
+  border-radius: 7px;
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results > button:hover {
+  background: var(--ln-bg-subtle);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results > button > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results strong {
+  font-size: 12.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results small {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-search-results > p {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-stats > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 16px;
+  border-left: 1px solid var(--ln-border-subtle);
+  color: var(--ln-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-stats > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-stats svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-stats strong {
+  color: var(--ln-text-primary);
+  font: 600 16px/1 var(--ln-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ mode row */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row {
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row button {
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ln-text-muted);
+  font: 500 12.5px/1 var(--ln-font-body);
+  white-space: nowrap;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row button.is-active {
+  border-color: transparent;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row > button {
+  border: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row > button.is-active {
+  border-color: var(--ln-accent-muted);
+  background: var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-layout-popover {
+  border: 1px solid var(--ln-border);
+  border-radius: 10px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-layout-popover strong {
+  color: var(--ln-text-primary);
+  font: 600 12px/1.2 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-layout-popover button {
+  min-height: 28px;
+  border-radius: 6px;
+  font: 500 11.5px/1 var(--ln-font-body);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-layout-popover small {
+  color: var(--ln-text-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ workspace */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-workspace {
+  grid-template-columns: 220px minmax(0, 1fr) 310px;
+  border-top: 0;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-workspace.is-filter-hidden {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel {
+  padding: 16px 14px;
+  border-right: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section + section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel h2 {
+  margin: 0 0 8px 4px;
+  color: var(--ln-text-muted);
+  font: 600 12px/1.2 var(--ln-font-body);
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section:first-child > button {
+  min-height: 42px;
+  padding: 6px;
+  border-radius: 8px;
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section:first-child > button:hover {
+  background: var(--ln-bg-subtle);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section:first-child > button.is-active {
+  border-color: transparent;
+  background: var(--ln-accent-soft);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-range-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-range-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section:first-child strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel section:first-child small {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel label {
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel label input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .relation-swatch {
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .relation-swatch.is-co_project {
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--ln-text-muted) 0 4px, transparent 4px 7px);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ln-text-muted);
+  font: 500 12.5px/1 var(--ln-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button span {
+  min-width: 0;
+  flex: 1;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button small {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-filters button.is-active small {
+  color: var(--ln-accent);
+}
+
+/* ------------------------------------------------------------------ canvas */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-panel {
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head {
+  min-height: 52px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head nav {
+  gap: 3px;
+  color: var(--ln-text-faint);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head nav svg {
+  width: 12px;
+  height: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head nav button {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head h2 {
+  margin: 4px 0 0;
+  font: 600 15px/1.35 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-head p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-hidden-count {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-hidden-count.is-aggregated {
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow {
+  background-color: var(--ln-bg-app);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 0.6px, transparent 0.6px);
+  background-size: 22px 22px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow__controls-button {
+  width: 30px;
+  height: 30px;
+  border-bottom-color: var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow__controls-button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-flow-wrap .react-flow__minimap {
+  width: 124px;
+  height: 78px;
+  margin: 0 0 44px;
+  overflow: hidden;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-legend {
+  min-height: 38px;
+  gap: 14px;
+  padding: 0 16px;
+  border-top: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-muted);
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-legend em {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-page[data-graph-mode="path"] .react-flow__minimap {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ graph nodes */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node {
+  --kg-orbit-size: 3.5rem;
+  --kg-orbit-radius: 1.75rem;
+  --kg-edge-gap: 0.2rem;
+  width: 10rem;
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-project,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-aggregate {
+  --kg-orbit-size: 4.1rem;
+  --kg-orbit-radius: 2.05rem;
+  width: 12.2rem;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-orbit {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--ln-border);
+  background: var(--ln-bg-surface);
+  transition: transform 160ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-orbit::before {
+  display: none;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node:hover .knowledge-graph-node-orbit {
+  transform: translateY(-2px);
+  border-color: var(--ln-accent-muted);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-selected .knowledge-graph-node-orbit {
+  border-color: var(--ln-accent);
+  box-shadow: 0 0 0 3px var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-core {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-core svg {
+  width: 16px;
+  height: 16px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-project .knowledge-graph-node-orbit,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-aggregate .knowledge-graph-node-orbit {
+  width: 4.1rem;
+  height: 4.1rem;
+  border-style: solid;
+  border-width: 1px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-project .knowledge-graph-node-core,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-aggregate .knowledge-graph-node-core {
+  width: 3rem;
+  height: 3rem;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-community .knowledge-graph-node-orbit {
+  border-color: var(--ln-accent-muted);
+  box-shadow: 0 0 0 4px var(--ln-accent-soft);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-community .knowledge-graph-node-core {
+  background: var(--ln-accent);
+  color: var(--ln-text-on-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-community .knowledge-graph-node-core strong {
+  font: 600 16px/1 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.mastery-mastered .knowledge-graph-node-core,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-selected .knowledge-graph-node-core {
+  background: var(--ln-accent);
+  color: var(--ln-text-on-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-title {
+  margin-top: 9px;
+  font: 600 16px/1.35 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-project .knowledge-graph-node-title,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-aggregate .knowledge-graph-node-title {
+  font-size: 17px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node-meta {
+  margin-top: 3px;
+  color: var(--ln-text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-region {
+  border: 1px dashed var(--ln-border);
+  border-radius: 14px;
+  background: rgba(138, 169, 255, 0.025);
+  color: var(--ln-text-faint);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-region.tone-1 {
+  border-color: rgba(230, 184, 106, 0.35);
+  background: rgba(230, 184, 106, 0.035);
+  color: var(--ln-warning);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-region.tone-2 {
+  border-color: var(--ln-border);
+  background: rgba(127, 214, 166, 0.025);
+  color: var(--ln-success);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-region-title {
+  top: -10px;
+  padding: 4px 8px;
+  border: 1px solid var(--ln-border);
+  border-radius: 6px;
+  background: var(--ln-bg-surface);
+  font: 600 13px/1 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-node.is-region > small {
+  top: 12px;
+  left: 14px;
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-edge-label {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ inspector */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector {
+  width: 310px;
+  padding: 16px;
+  border-left: 1px solid var(--ln-border-subtle);
+  background: var(--ln-bg-surface);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-empty-mark {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-empty-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-eyebrow {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector > h2,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-heading h2 {
+  margin: 6px 0 0;
+  font: 600 20px/1.35 var(--ln-font-display);
+  letter-spacing: -0.01em;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-guide {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 10px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-guide strong {
+  display: block;
+  color: var(--ln-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-guide span {
+  display: block;
+  margin-top: 4px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-type-badge {
+  display: none;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-empty-line {
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-project-stats strong {
+  font: 600 15px/1 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-project-stats span {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-card > div:last-child > span {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-card > div:last-child > strong {
+  font: 600 14px/1.25 var(--ln-font-display);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-mastery-card > div:last-child > small {
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status {
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status > strong {
+  font-size: 13px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status > p {
+  margin: 5px 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status > small {
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status-layers > div > span {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status-layers > div > .mastery-layer-marker {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-mastery-status-layers .mastery-state {
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-tags span {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln-border-subtle);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-section-title h3,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-section h3 {
+  margin: 0;
+  color: var(--ln-text-primary);
+  font: 600 13px/1.3 var(--ln-font-ui);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-section-title span {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-section p {
+  margin: 8px 0 0;
+  color: var(--ln-text-muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-related-list button {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-related-list button:hover {
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-related-list strong {
+  font-size: 13px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-related-list small {
+  color: var(--ln-text-faint);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-context-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-context-list span {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-muted);
+  font-size: 11.5px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  bottom: 0;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions > button {
+  min-height: 38px;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 13px/1 var(--ln-font-body);
+  cursor: pointer;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions > .is-primary {
+  flex: 1 0 100%;
+}
+
+/* Without a quick-check button the two project actions fit on one row. */
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions:not(:has(.quick-check-entry)) > .is-primary {
+  flex: 1 1 auto;
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions > button:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-primary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions .is-secondary {
+  background: transparent;
+  color: var(--ln-text-secondary);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions .is-primary,
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions .is-primary:hover {
+  border-color: transparent;
+  background: var(--ln-text-primary);
+  color: var(--ln-bg-app);
+}
+
+.loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions > button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.loginote-app-shell[data-view="graph"] .quick-check-entry {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ln-border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ln-text-secondary);
+  font: 500 12px/1 var(--ln-font-body);
+}
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 1280px) {
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace {
+    grid-template-columns: 200px minmax(0, 1fr) 280px;
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace.is-filter-hidden {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-inspector {
+    width: 280px;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-inspector {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "search" "stats" "mode";
+    padding: 16px;
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-heading h1 {
+    font-size: 26px;
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-mode-row {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace,
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-workspace.is-filter-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-filter-panel {
+    max-height: 190px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ln-border-subtle);
+  }
+
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-canvas-panel {
+    min-height: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-node-orbit,
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-search-wrap,
+  .loginote-app-shell[data-view="graph"] .knowledge-graph-inspector-actions > button {
+    transition: none;
+  }
+}

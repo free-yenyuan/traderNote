@@ -163,6 +163,8 @@ Rules:
 | Editor inspector | 320px |
 | Note reading column | max 760px |
 | Review workspace | max 1120px |
+| Graph filter panel | 220px (200px ≤1280px) |
+| Graph inspector | 310px (280px ≤1280px) |
 | Command palette | 640px |
 
 Breakpoints:
@@ -250,7 +252,37 @@ Breakpoints:
 - Project scope: 280px project browser + detail card; tree rows 34px; the detail ends in
   one white primary button.
 
-### 6.6 Buttons
+### 6.6 Knowledge graph
+
+- Page: full-height dark canvas with the shared neutral chrome. H1 30px / 600 sans, one
+  supporting line 14px. Header grid: heading + search on the first row, stats + view switch
+  on the second; 12px stat labels, 16px tabular numbers, 12.5px view tabs.
+- Filter panel: 220px, surface, section labels 12px / 600, rows 12.5px, 30–32px tall.
+  It is hidden by default at ≤1440px so the canvas keeps its width; the `筛选` toggle restores
+  it. Below 1080px the inspector hides instead of squeezing the canvas.
+- Workspace: 220px filter + flexible canvas + 310px inspector; 200 / 280px at ≤1280px.
+  Canvas header: breadcrumb 12px, title 15px, subtitle 12px; legend 12px.
+- Nodes have no card shell: a 56px orbit (66px for projects/aggregates), a 160px text column,
+  16px / 600 title (17px for projects), 13px muted meta. Community nodes use a filled accent
+  core and a 16px member count. Regions are 1px dashed hairlines with a 13px label; they are
+  omitted inside a focused community so the ring stays legible.
+- Edges: knowledge links and learning-path steps use the accent at 1.9–2.2px; hierarchy and
+  co-project context use muted text at 1.35px, dashed for context. Edge labels stay hidden;
+  node meta and the legend carry the meaning.
+- Ring layout: one community shows at most 8 / 12 / 20 nodes for sparse / balanced / dense,
+  with the remaining count in the `当前收起 N 个节点` pill. The ring radius is the smallest
+  that avoids collisions, so the default community view stays around 0.7–1.0 zoom.
+- Learning path: four phases per row in a serpentine, 210×310px spacing, one weak checkpoint
+  above or below each phase, no minimap. The first phase starts at the root's left; the path
+  reads left→right, then right→left.
+- Inspector: 310px surface; eyebrow 11.5px, title 20px / 600 without a duplicate type badge,
+  tags 11.5px, mastery panel 12–13px, related rows 13px + 11.5px. Actions sit on a sticky
+  bottom edge: tonal secondary buttons in the first row and one full-width white primary
+  below; two-action project cards keep both on one row.
+- Do not return graph text to the legacy 9–10px scale: chrome and metadata stay ≥11.5px,
+  node titles and action labels ≥13px at their rendered zoom.
+
+### 6.7 Buttons
 
 | Variant | Use | Style |
 |---|---|---|
@@ -259,7 +291,7 @@ Breakpoints:
 | Ghost | Toolbar and icon actions | Transparent, hairline on hover, 28–32px |
 | Text link | Follow-up navigation | Accent text, 12px / 600, arrow moves 2px on hover |
 
-### 6.7 Inputs
+### 6.8 Inputs
 
 - Height 32–40px; 8–10px radius; app background; hairline border.
 - Focus: border becomes accent, 3–4px soft accent ring.
@@ -307,6 +339,7 @@ Breakpoints:
 | `src/styles/shell.css` | Global navigation, topbar, shell tokens and the integrated note tree. |
 | `src/styles/editor.css` | Note editor chrome, toolbar, reading column and inspector. |
 | `src/styles/review.css` | Review hub, picker controls, project scope and review tokens. |
+| `src/styles/graph.css` | Knowledge graph chrome, canvas nodes, inspector and path layout. |
 | `src/components/CommandPalette.css` | Command palette surface and interaction. |
 
 Load order in `src/main.tsx`:
@@ -318,6 +351,7 @@ Load order in `src/main.tsx`:
 5. `shell.css`
 6. `editor.css`
 7. `review.css`
+8. `graph.css`
 
 Scoping rules:
 

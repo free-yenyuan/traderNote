@@ -93,6 +93,9 @@ const DENSITY_LIMITS: Record<GraphDensity, { branch: number; direct: number; con
   dense: { branch: 32, direct: 12, context: 7, checkpoints: 3 },
 };
 
+/** A single community reads best as a ring; keep it small enough to stay legible. */
+const COMMUNITY_DISPLAY_LIMITS: Record<GraphDensity, number> = { sparse: 8, balanced: 12, dense: 20 };
+
 const uniqueById = (notes: NoteItem[]): NoteItem[] => {
   const seen = new Set<string>();
   return notes.filter((note) => {
@@ -307,7 +310,7 @@ function knowledgeNode(note: NoteItem, x: number, y: number): GraphVisualNode {
     kind: 'knowledge',
     title: note.title,
     displayTitle: shortGraphTitle(note.title),
-    subtitle: knowledgeMasteryCaption(note),
+    subtitle: knowledgeMasteryCaption(note).split(' · 历史评分')[0].replace(/（[^）]*）/g, ''),
     mastery,
     masteryView,
     masteryBand: getNoteMasteryBand(note),
@@ -699,9 +702,9 @@ function radialCommunityKnowledgeNodes(displayed: NoteItem[], notes: NoteItem[])
   (adjacency.get(ranked[0].id) || []).forEach(walk);
   ranked.slice(1).forEach(walk);
   const outer = collisionSafeRingPositions(orderedOuter.length, {
-    firstRadius: Math.min(390, Math.max(280, orderedOuter.length * 30)),
-    ringGap: 225,
-    minArc: 175,
+    firstRadius: Math.max(280, Math.min(420, orderedOuter.length * 27)),
+    ringGap: 190,
+    minArc: 158,
     start: -Math.PI / 2 + 0.12,
   });
   return [
@@ -886,7 +889,7 @@ export function buildKnowledgeGraphSlice(input: {
     }
     const selectedCommunity = communityId ? communities.find((community) => community.id === communityId) : undefined;
     const pool = selectedCommunity?.notes || candidates;
-    const displayed = pool.slice(0, limits.branch);
+    const displayed = pool.slice(0, selectedCommunity ? COMMUNITY_DISPLAY_LIMITS[density] : limits.branch);
     const positions = gridPositions(displayed.length, 220, 175, Math.min(5, Math.ceil(Math.sqrt(displayed.length))));
     const displayedNodes = selectedCommunity
       ? radialCommunityKnowledgeNodes(displayed, notes)
@@ -960,12 +963,12 @@ export function buildKnowledgeGraphSlice(input: {
   }
   const selectedCommunity = communityId ? communities.find((community) => community.id === communityId) : undefined;
   const communityKnowledge = selectedCommunity?.notes || scopeKnowledge;
-  const displayedKnowledge = communityKnowledge.slice(0, limits.branch);
+  const displayedKnowledge = communityKnowledge.slice(0, selectedCommunity ? COMMUNITY_DISPLAY_LIMITS[density] : limits.branch);
   const knowledgeNodes = selectedCommunity
     ? radialCommunityKnowledgeNodes(displayedKnowledge, notes)
     : clusteredKnowledgeNodes(displayedKnowledge, scopeProjects, notes);
   const directEdges = sparseWikiEdges(displayedKnowledge, notes, extraEdges);
-  const regions = projectRegionNodes(displayedKnowledge, knowledgeNodes, scopeProjects, notes);
+  const regions = selectedCommunity ? [] : projectRegionNodes(displayedKnowledge, knowledgeNodes, scopeProjects, notes);
   const edges: GraphVisualEdge[] = [
     ...directEdges,
     ...sparseProjectContextEdges(displayedKnowledge, scopeProjects, notes, directEdges),
@@ -1043,10 +1046,14 @@ export function buildLearningPathSlice(notes: NoteItem[], rootProjectId: string 
     return (originalIndex.get(a.id) || 0) - (originalIndex.get(b.id) || 0);
   });
   const pathProjects = phases.length > 0 ? phases : [root];
-  const gap = 310;
-  const rootNode = projectNode(root, notes, 0, 40);
+  const gapX = 210;
+  const gapY = 310;
+  const perRow = 4;
+  const rootNode = projectNode(root, notes, phases.length > 0 ? -250 : 0, 0);
   const phaseNodes = pathProjects.map((project, index) => {
-    const node = projectNode(project, notes, (index + 1) * gap, 40);
+    const row = Math.floor(index / perRow);
+    const column = row % 2 === 0 ? index % perRow : perRow - 1 - (index % perRow);
+    const node = projectNode(project, notes, column * gapX, row * gapY);
     const date = earliestProjectDate(project, notes);
     return { ...node, subtitle: date ? `计划至 ${date}` : '结构阶段 · 未设置日期' };
   });
@@ -1059,7 +1066,7 @@ export function buildLearningPathSlice(notes: NoteItem[], rootProjectId: string 
     });
   }
 
-  const limit = DENSITY_LIMITS[density].checkpoints;
+  const limit = phases.length > 0 ? 1 : DENSITY_LIMITS[density].checkpoints;
   let hiddenCount = 0;
   pathProjects.forEach((project, phaseIndex) => {
     const allKnowledge = getScopeKnowledge(project.id, notes)
@@ -1070,10 +1077,12 @@ export function buildLearningPathSlice(notes: NoteItem[], rootProjectId: string 
     hiddenCount += Math.max(0, allKnowledge.length - checkpoints.length);
     checkpoints.forEach((note, index) => {
       const phaseNode = phases.length > 0 ? phaseNodes[phaseIndex] : rootNode;
-      const node = knowledgeNode(note, phaseNode.x + (index - (checkpoints.length - 1) / 2) * 150, 260 + (index % 2) * 120);
-      node.subtitle = `${node.masteryView?.displayLabel || getMasteryLabel(node.mastery)} · 检查点`;
+      const row = phases.length > 0 ? Math.floor(phaseIndex / perRow) : 0;
+      const direction = row % 2 === 0 ? -1 : 1;
+      const node = knowledgeNode(note, phaseNode.x, phaseNode.y + direction * (140 + index * 112));
+      node.subtitle = `${node.masteryView?.displayLabel.replace(/（[^）]*）/g, '') || getMasteryLabel(node.mastery)} · 检查点`;
       nodes.push(node);
-      edges.push(edge(`checkpoint:${project.id}:${note.id}`, phaseNode.id, node.id, 'membership', index === 0 ? '知识检查点' : undefined));
+      edges.push(edge(`checkpoint:${project.id}:${note.id}`, phaseNode.id, node.id, 'membership'));
     });
   });
   const scheduled = pathProjects.filter((project) => earliestProjectDate(project, notes)).length;
