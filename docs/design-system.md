@@ -154,7 +154,6 @@ Rules:
 
 | Region | Size |
 |---|---|
-| Global navigation expanded | 232px |
 | Global navigation with note tree | 260px |
 | Global navigation collapsed | 68px |
 | Topbar | 52px |
@@ -180,11 +179,12 @@ Breakpoints:
 - 232px expanded; brand row 52px tall so it aligns with the topbar.
 - Brand: 30px mark, 13.5px wordmark, 10.5px subtitle. Collapse control 28px, inside the
   brand row.
-- Two groups: `工作区` and `探索`; 10.5px muted group labels.
-- On the editor view the rail widens to 260px and embeds the note list below the groups. The
-  note tree is not a second column: it is part of the same navigation, with its own `我的笔记`
-  header, new/search actions and "新建根项目" footer. The settings view keeps its legacy
-  note column for now.
+- Two groups: `工作区` (首页 / 学习 / 复习) and `探索` (图谱 / 计划 / 资料); 10.5px muted
+  group labels. There is no separate `笔记` item: the note tree is the notes entry.
+- On every workspace view the rail is 260px and embeds the note list below the groups. The
+  note tree is not a second column: it is part of the same navigation, with its own `笔记`
+  header button, new/search actions and "新建根项目" footer. The header button opens the
+  full editor view; clicking a row opens that note.
 - Item: 36px tall, 17px icon, 13px / 500 label, 8px radius, 10px horizontal padding.
 - Hover: `--ln-bg-subtle`. Active: `--ln-accent-soft` background, primary text, accent icon.
   No left bar.
@@ -214,15 +214,16 @@ Breakpoints:
 
 ### 6.4 Note editor
 
-- **Navigator**: on the editor, embedded in the global rail (260px rail; 240px content);
-  no second column. Header 52px, title 13px / 600, 30px new/search buttons. Search 34px,
-  filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own collapse control
-  hides the tree with it. The settings view still mounts its own legacy note column.
+- **Navigator**: embedded in the global rail on every workspace view (260px rail; 240px
+  content); no second column. Header 52px, title 13px / 600, 30px new/search buttons.
+  Search 34px, filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own
+  collapse control hides the tree with it.
 - **Editor header**: app background, hairline bottom, 14–24px padding. Breadcrumb 11px;
   title input 24px / 600 sans; meta 11px; `简测` tonal 30px button.
 - **Toolbar**: 44px minimum strip, surface background, hairline bottom; icon buttons 28px;
-  16px icons; grouped with 1px separators; custom text tools 28px tall / 11px. It may wrap
-  to a second row when the reading column is narrow so the AI tools stay discoverable.
+  16px icons; grouped with 1px separators. The three AI actions are 32px outlined buttons
+  (1px border, 8px radius, 14px icon, 11.5px label, 8px gap). The toolbar may wrap to a
+  second row when the reading column is narrow so the AI tools stay discoverable.
 - **Reading column**: max 760px, centered, 40–48px side padding, serif body 16.5px / 1.9.
 - **Inspector**: 320px, surface, hairline left. Tabs 42px / 12px, active blue underline;
   cards 12px radius with 48px heads; body 12px.
@@ -279,8 +280,8 @@ Breakpoints:
 | `src/styles/design-tokens.css` | Global primitives and default dark/light theme. |
 | `src/index.css` | Legacy app styles; not a place for new page systems. |
 | `src/styles/home.css` | Home scoped system (`.quiet-home-page`) and home shell tokens. |
-| `src/styles/shell.css` | Global navigation, topbar and shell tokens. |
-| `src/styles/editor.css` | Note editor chrome, navigator, toolbar, reading column, inspector. |
+| `src/styles/shell.css` | Global navigation, topbar, shell tokens and the integrated note tree. |
+| `src/styles/editor.css` | Note editor chrome, toolbar, reading column and inspector. |
 | `src/components/CommandPalette.css` | Command palette surface and interaction. |
 
 Load order in `src/main.tsx`:
@@ -345,8 +346,6 @@ Before marking a view as migrated:
 ## 12. Known open work
 
 - Reader, flow, review, plan and mobile prototype still use the legacy visual layer.
-- The settings screen still uses its own legacy note column; the integrated rail is
-  editor-only for now.
 - MDXEditor's format tooltips are still English; the visible block-type control and its
   options are translated to Chinese in `MdxNoteEditor.tsx`.
 - The light theme has the new layout but has not been visually audited on every page.

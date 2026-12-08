@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarRange,
   Clock3,
-  FileText,
   FolderOpen,
   Home,
   Network,
@@ -86,7 +85,6 @@ export const WorkspaceNavigation: React.FC<WorkspaceNavigationProps> = ({
       label: '工作区',
       items: [
         { id: 'home', label: '首页', icon: Home, active: (view) => view === 'home' || view === 'profile' || view === 'profile-evidence', action: () => onSelectView('home') },
-        { id: 'notes', label: '笔记', icon: FileText, active: (view) => view === 'editor', action: () => onSelectView('editor') },
         { id: 'learn', label: training ? '训练' : '学习', icon: BookOpen, active: (view) => view === 'learn', action: onOpenLearn },
         { id: 'review', label: '复习', icon: Clock3, active: (view) => view === 'bubble' || view === 'review', action: onOpenReview },
       ],

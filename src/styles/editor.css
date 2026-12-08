@@ -40,300 +40,6 @@
   --ln-danger: #e58f88;
 }
 
-/* ------------------------------------------------------------------ note navigator */
-.loginote-app-shell[data-view="editor"] .note-navigator {
-  width: var(--ln-note-nav-width);
-  min-width: var(--ln-note-nav-width);
-  border-right: 1px solid var(--ln-border-subtle);
-  background: var(--ln-bg-surface);
-}
-
-.loginote-app-shell[data-view="editor"] .workspace-notes .note-navigator {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  border-right: 0;
-  background: transparent;
-}
-
-.loginote-app-shell[data-view="editor"] .workspace-notes .note-navigator-inner {
-  min-width: 0;
-  width: 100%;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator.is-collapsed {
-  width: 48px;
-  min-width: 48px;
-  background: var(--ln-bg-surface);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-inner {
-  min-width: var(--ln-note-nav-width);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-expand {
-  top: 8px;
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-expand svg {
-  width: 15px;
-  height: 15px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head {
-  min-height: 52px;
-  gap: 8px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--ln-border-subtle);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head strong {
-  color: var(--ln-text-primary);
-  font: 600 13.5px/1.2 var(--ln-font-ui);
-  letter-spacing: 0;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head-actions {
-  gap: 2px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head button {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  color: var(--ln-text-faint);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head button:hover {
-  background: var(--ln-bg-subtle);
-  color: var(--ln-text-primary);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-head button svg {
-  width: 15px;
-  height: 15px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-controls {
-  padding: 10px 10px 8px;
-  border-bottom: 1px solid var(--ln-border-subtle);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-search {
-  min-height: 34px;
-  padding: 0 30px 0 30px;
-  border: 1px solid var(--ln-border-subtle);
-  border-radius: 8px;
-  background: var(--ln-bg-app);
-  color: var(--ln-text-primary);
-  font: 400 12px/1.4 var(--ln-font-ui);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-search:focus {
-  border-color: var(--ln-accent);
-  box-shadow: 0 0 0 3px var(--ln-focus-ring);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-search-wrap > svg {
-  left: 10px;
-  width: 13px;
-  height: 13px;
-  color: var(--ln-text-faint);
-}
-
-.loginote-app-shell[data-view="editor"] .note-search-clear {
-  width: 28px;
-  height: 28px;
-  right: 3px;
-  border-radius: 6px;
-  color: var(--ln-text-faint);
-}
-
-.loginote-app-shell[data-view="editor"] .note-search-clear:hover {
-  background: var(--ln-bg-subtle);
-  color: var(--ln-text-primary);
-}
-
-.loginote-app-shell[data-view="editor"] .note-search-clear svg {
-  width: 12px;
-  height: 12px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter-list {
-  gap: 4px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter {
-  min-height: 28px;
-  gap: 3px;
-  padding: 0 4px;
-  border-radius: 6px;
-  color: var(--ln-text-muted);
-  font: 500 10.5px/1 var(--ln-font-ui);
-  white-space: nowrap;
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter:hover {
-  background: var(--ln-bg-subtle);
-  color: var(--ln-text-primary);
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter.is-active {
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent);
-  font-weight: 600;
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter svg {
-  display: none;
-}
-
-.loginote-app-shell[data-view="editor"] .note-filter span {
-  min-width: 0;
-  padding: 1px 3px;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  font-size: 9px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-scroll {
-  padding: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ln-border) transparent;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row {
-  min-height: 34px;
-  padding-right: 4px;
-  border-radius: 7px;
-  font-size: 12.5px;
-  contain-intrinsic-block-size: auto 34px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row:hover {
-  background: var(--ln-bg-subtle);
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row.is-selected {
-  background: color-mix(in srgb, var(--ln-accent-soft) 60%, transparent);
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row.is-active {
-  background: var(--ln-accent-soft);
-  color: var(--ln-text-primary);
-  font-weight: 600;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row.is-active::before {
-  content: none;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-row.is-root {
-  margin-top: 2px;
-  color: var(--ln-text-primary);
-  font: 600 12.5px/1.4 var(--ln-font-ui);
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-open {
-  min-height: 34px;
-  gap: 6px;
-  padding: 0;
-  border-radius: 7px;
-  font: inherit;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-open > svg {
-  width: 14px;
-  height: 14px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-toggle,
-.loginote-app-shell[data-view="editor"] .note-tree-toggle-spacer {
-  width: 20px;
-  min-width: 20px;
-  height: 20px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-toggle svg {
-  width: 12px;
-  height: 12px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-count {
-  margin-right: 4px;
-  color: var(--ln-text-faint);
-  font: 500 10px/1 var(--ln-font-ui);
-}
-
-.loginote-app-shell[data-view="editor"] .note-tree-actions > button,
-.loginote-app-shell[data-view="editor"] .note-leaf-actions > button {
-  width: 22px;
-  min-width: 22px;
-  height: 22px;
-  border-radius: 5px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-card {
-  margin: 1px 0;
-  padding: 0 8px 0 28px;
-  border-radius: 7px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-card:hover {
-  border-color: transparent;
-  background: var(--ln-bg-subtle);
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-card.is-active {
-  border-color: transparent;
-  background: var(--ln-accent-soft);
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-open {
-  min-height: 34px;
-  color: var(--ln-text-secondary);
-  font: 500 12px/1.35 var(--ln-font-ui);
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-card.is-active .note-leaf-open {
-  color: var(--ln-text-primary);
-  font-weight: 600;
-}
-
-.loginote-app-shell[data-view="editor"] .note-leaf-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-footer {
-  padding: 10px 12px;
-  border-top: 1px solid var(--ln-border-subtle);
-  background: var(--ln-bg-surface);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-footer > button {
-  min-height: 34px;
-  color: var(--ln-text-secondary);
-  font: 500 12px/1 var(--ln-font-ui);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-footer > button:hover {
-  color: var(--ln-text-primary);
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-footer > button svg {
-  width: 13px;
-  height: 13px;
-}
-
-.loginote-app-shell[data-view="editor"] .note-navigator-footer > span {
-  color: var(--ln-text-faint);
-  font-size: 10px;
-}
-
 /* ------------------------------------------------------------------ editor shell + header */
 .loginote-app-shell[data-view="editor"] .note-editor-shell {
   --ln-inspector-width: 20rem;
@@ -569,37 +275,44 @@
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-tool-action {
-  min-height: 28px;
-  height: 28px;
-  margin: 0 1px;
-  padding: 0 8px;
-  border-color: var(--ln-border-subtle);
-  border-radius: 6px;
-  background: var(--ln-bg-subtle);
-  color: var(--ln-text-muted);
-  font-size: 11px;
+  min-height: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--ln-border);
+  border-radius: 8px;
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-secondary);
+  font-size: 11.5px;
   font-weight: 500;
+  gap: 6px;
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-business-tools {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 4px;
-  margin-left: 4px;
+  gap: 8px;
+  margin-left: 8px;
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-business-tools .note-editor-tool-action {
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
   margin-left: 0;
-  border-color: transparent;
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent);
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--ln-text-primary) 16%, transparent);
+  border-radius: 8px;
+  background: var(--ln-bg-subtle);
+  color: var(--ln-text-secondary);
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-business-tools .note-editor-tool-action:hover {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--ln-accent) 18%, transparent);
-  color: var(--ln-accent-hover);
+  border-color: color-mix(in srgb, var(--ln-text-primary) 24%, transparent);
+  background: var(--ln-bg-surface);
+  color: var(--ln-text-primary);
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-tool-action:hover {
@@ -609,8 +322,13 @@
 }
 
 .loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-tool-action svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
+  color: var(--ln-text-muted);
+}
+
+.loginote-app-shell[data-view="editor"] .note-editor-compose .note-editor-business-tools .note-editor-tool-action:hover svg {
+  color: var(--ln-text-secondary);
 }
 
 /* ------------------------------------------------------------------ reading column */
