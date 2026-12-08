@@ -128,6 +128,10 @@ function find(tree: Element, predicate: (node: Element) => boolean) {
 }
 const byText = (tree: Element, type: string, text: string) => find(tree, (node) => node.type === type && textContent(node) === text);
 const byClass = (tree: Element, className: string) => find(tree, (node) => node.props.className?.split(' ').includes(className));
+const showPlanList = (workspace: any) => {
+  find(workspace.tree, (node) => node.type === 'button' && textContent(node) === '列表' && Boolean(node.props.onClick)).props.onClick();
+  workspace.render();
+};
 const event = (value?: string) => ({ target: { value }, preventDefault() {}, stopPropagation() {} });
 
 globalThis.fetch = async () => assert.fail('offline plan UI fixtures must never call real APIs');
@@ -993,11 +997,12 @@ const checkpoints = harness('src/components/PlanWorkspace.tsx', 'PlanWorkspace',
     checkpoints.props.notes = checkpointNotes;
   },
 });
+showPlanList(checkpoints);
 const checkpointSequence = () => textContent(byClass(checkpoints.tree, 'plan-milestone-sequence'));
-const checkpointLanes = () => all(checkpoints.tree).filter(node => (node.type as any)?.name === 'StructureTimelineLane');
+const checkpointStructureRows = () => all(checkpoints.tree).filter(node => node.type === 'article' && typeof node.props.className === 'string' && node.props.className.includes('is-structure'));
 assert(checkpointSequence().includes('阶段7验收') && checkpointSequence().includes('阶段8验收'));
 assert(!checkpointSequence().includes('阶段1验收'), 'completed early checkpoints yield the summary to pending later checkpoints');
-assert.equal(checkpointLanes().length, 1, 'a completed structure retains its track while acceptance is pending');
+assert.equal(checkpointStructureRows().length, 1, 'a completed structure remains visible while acceptance is pending');
 find(byClass(checkpoints.tree, 'plan-milestone-sequence'), node => node.type === 'button' && textContent(node).includes('阶段7验收')).props.onClick();
 checkpoints.render();
 await byText(checkpoints.tree, 'button', '确认完成').props.onClick(); checkpoints.render();
@@ -1006,7 +1011,7 @@ assert(!checkpointSequence().includes('阶段7验收') && checkpointSequence().i
 find(checkpoints.tree, node => node.props['aria-label'] === '关闭里程碑详情').props.onClick(); checkpoints.render();
 find(checkpoints.tree, node => node.props['aria-label'] === '查看下一个里程碑：阶段8验收').props.onClick(); checkpoints.render();
 await byText(checkpoints.tree, 'button', '确认完成').props.onClick(); checkpoints.render();
-assert.equal(checkpointLanes().length, 0, 'the completed track retires only after every checkpoint is accepted');
+assert.equal(checkpointStructureRows().length, 1, 'completed structural history remains available in the list view');
 find(checkpoints.tree, node => node.props['aria-label'] === '关闭里程碑详情').props.onClick(); checkpoints.render();
 byText(checkpoints.tree, 'button', '查看全部（8）').props.onClick(); checkpoints.render();
 const checkpointArticles = () => all(checkpoints.tree).filter(node => node.type === 'article' && node.props.className?.includes('plan-milestone-detail'));
@@ -1014,7 +1019,7 @@ assert.equal(checkpointArticles().length, 8, 'all completed checkpoints remain r
 await byText(checkpointArticles().find(article => textContent(article).includes('阶段7验收'))!, 'button', '标记为未完成').props.onClick(); checkpoints.render();
 assert.equal(checkpointNotes[0].planMeta!.milestones![6].completed, false);
 assert(checkpointSequence().includes('阶段7验收'));
-assert.equal(checkpointLanes().length, 1, 'reopening an acceptance checkpoint restores its summary and timeline entry');
+assert.equal(checkpointStructureRows().length, 1, 'reopening an acceptance checkpoint keeps the structure visible');
 
 const demoNotes = createPlanWorkspaceDemoNotes('2026-10-06');
 let resolveSave: (result: boolean) => void = () => {};
@@ -1084,6 +1089,10 @@ find(workspace.tree, (node) => node.props.role === 'radio' && textContent(node).
 workspace.render();
 drawer = byClass(workspace.tree, 'plan-add-drawer');
 find(find(drawer, (node) => node.type === 'label' && textContent(node).startsWith('项目名称')), (node) => node.type === 'input').props.onChange(event('保留结构输入'));
+find(find(drawer, (node) => node.type === 'label' && textContent(node).startsWith('开始日期')), (node) => node.type === 'input').props.onChange(event('2026-10-01'));
+find(find(drawer, (node) => node.type === 'label' && textContent(node).startsWith('结束日期')), (node) => node.type === 'input').props.onChange(event('2026-10-20'));
+workspace.render();
+drawer = byClass(workspace.tree, 'plan-add-drawer');
 workspace.props.onAddStructureItem = async () => { throw new Error('合成保存失败'); };
 workspace.render();
 await byClass(workspace.tree, 'plan-add-drawer').props.onSubmit(event());
@@ -1265,6 +1274,7 @@ const completedPhaseNotes = demoNotes.map(note => ({ ...note, dueDates: note.due
 const completedPhaseWorkspace = harness('src/components/PlanWorkspace.tsx', 'PlanWorkspace', {
   ...workspace.props, notes: completedPhaseNotes,
 });
+showPlanList(completedPhaseWorkspace);
 const completedPhase = byClass(completedPhaseWorkspace.tree, 'plan-current-phase');
 assert.match(textContent(completedPhase), /已完成/);
 assert.doesNotMatch(textContent(completedPhase), /进行中/);
@@ -1272,6 +1282,7 @@ assert.equal(find(completedPhase, node => node.props.role === 'progressbar').pro
 const completedOverviewWorkspace = harness('src/components/PlanWorkspace.tsx', 'PlanWorkspace', {
   ...workspace.props, notes: completedPhaseNotes, initialPlanId: PLAN_OVERVIEW_ID,
 });
+showPlanList(completedOverviewWorkspace);
 assert.match(textContent(byClass(completedOverviewWorkspace.tree, 'plan-phase-carousel-panel')), /已完成/);
 const calendarToday = homeLocalDate();
 const calendarDate = (offset: number) => new Date((homeCalendarDay(calendarToday)! + offset) * 86_400_000).toISOString().slice(0, 10);
@@ -1291,17 +1302,23 @@ const calendarModel = buildPlanWorkspaceModel([calendarRoot], calendarRoot.id, c
 const calendarWeek = calendarModel.weeks.find(week => week.startDate <= calendarToday && week.endDate >= calendarToday)!;
 const calendarAgenda = buildExecutionAgendaOccurrences(calendarModel.tasks, calendarWeek.startDate, calendarWeek.endDate, calendarToday);
 assert.equal(calendarAgenda.length, 7);
-assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-week-load')), /140\s*\/\s*300/);
+assert.match(textContent(byClass(calendarWorkspace.tree, 'plan-calendar-stats')), /140/);
+const calendarEventPills = () => all(calendarWorkspace.tree).filter(node => node.type === 'button'
+  && typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-event')
+  && textContent(node).includes('每天计算一题'));
+assert.ok(calendarEventPills().length > 0, 'the month grid expands recurring work into day events');
+assert.equal(calendarEventPills().filter(node => node.props.className.includes('is-complete')).length, 1, 'one completed day cannot dim the entire recurring rule');
+const todayLabel = `${Number(calendarToday.slice(5, 7))} 月 ${Number(calendarToday.slice(8, 10))} 日`;
+const todayCell = find(calendarWorkspace.tree, node => node.type === 'button'
+  && typeof node.props.className === 'string' && node.props.className.includes('plan-calendar-day')
+  && String(node.props['aria-label'] || '').startsWith(todayLabel));
+todayCell.props.onClick(); calendarWorkspace.render();
 const calendarChecks = all(calendarWorkspace.tree).filter(node => node.props.task?.id === 'daily-ui');
-assert.equal(calendarChecks.length, 7, 'actual agenda renders each occurrence, not one rule copy');
-assert.ok(calendarChecks.filter(node => node.props.task.occurrenceDate > calendarToday).every(node => node.props.disabled), 'future occurrence checks are disabled');
-const currentCalendarCheck = calendarChecks.find(node => node.props.task.occurrenceDate === calendarToday)!;
-assert.equal(currentCalendarCheck.props.task.completed, true);
-await currentCalendarCheck.props.onToggle(); calendarWorkspace.render();
+assert.equal(calendarChecks.length, 1, 'the day panel shows the selected occurrence');
+assert.equal(calendarChecks[0].props.task.completed, true);
+await calendarChecks[0].props.onToggle(); calendarWorkspace.render();
 assert.deepEqual(calendarArgs, [[calendarRoot.id, 'daily-ui', calendarToday, false]], 'undo binds the exact displayed date and explicit desired state');
-const calendarTimelineBar = find(calendarWorkspace.tree, node => node.type === 'button' && node.props.className?.includes('plan-task-bar'));
-assert.ok(!calendarTimelineBar.props.className.includes('is-complete'), 'one completed day cannot dim the entire recurring timeline rule');
-byText(calendarWorkspace.tree, 'button', '周视图').props.onClick(); calendarWorkspace.render();
+find(calendarWorkspace.tree, node => node.type === 'button' && textContent(node) === '周' && Boolean(node.props.onClick)).props.onClick(); calendarWorkspace.render();
 const calendarWeekBoard = byClass(calendarWorkspace.tree, 'plan-week-board');
 assert.equal(all(calendarWeekBoard).filter(node => node.type === 'button' && textContent(node).includes('每天计算一题')).length, 7, 'actual week view matches the agenda');
 assert.equal(all(calendarWeekBoard).filter(node => node.type === 'button' && node.props.className?.includes('is-complete')).length, 1, 'today completion does not leak into another day');
@@ -1313,6 +1330,7 @@ const phaseLeaf = (root: NoteItem): NoteItem => ({ ...root, id: `leaf-${root.id}
     startDate: calendarToday, dueDate: calendarDate(10), completed: false, priority: 'medium' }] });
 const overviewNotes = [phaseRootA, phaseRootB, phaseLeaf(phaseRootA), phaseLeaf(phaseRootB)];
 const phaseOverview = harness('src/components/PlanWorkspace.tsx', 'PlanWorkspace', { ...workspace.props, notes: overviewNotes, initialPlanId: PLAN_OVERVIEW_ID });
+showPlanList(phaseOverview);
 const phaseTab = (title: string) => find(phaseOverview.tree, node => node.props.role === 'tab' && textContent(node) === title);
 phaseTab(phaseRootB.title).props.onClick(); phaseOverview.render();
 assert.match(textContent(byClass(phaseOverview.tree, 'plan-phase-carousel-panel')), /认知学习计划的当前任务/);
@@ -1358,6 +1376,7 @@ assert.equal(focusedRoot, phaseRootA.title, 'pointer arrows do not move keyboard
 find(phaseOverview.tree, node => node.props['aria-label'] === '上一个根项目').props.onClick(); phaseOverview.render();
 assert.equal(phaseTab(phaseRootA.title).props['aria-selected'], true);
 const defaultPhaseOverview = harness('src/components/PlanWorkspace.tsx', 'PlanWorkspace', { ...workspace.props, notes: overviewNotes, initialPlanId: PLAN_OVERVIEW_ID });
+showPlanList(defaultPhaseOverview);
 defaultPhaseOverview.props.notes = phaseOverview.props.notes; defaultPhaseOverview.render();
 assert.match(textContent(byClass(defaultPhaseOverview.tree, 'plan-phase-carousel-panel')), /概率论计划的当前任务/, 'the default selection is also anchored before any manual choice');
 phaseOverview.props.initialPlanId = phaseRootB.id; phaseOverview.render();

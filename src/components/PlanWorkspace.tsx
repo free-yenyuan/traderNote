@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  CalendarRange,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -36,7 +37,9 @@ import {
   buildStructureAgendaOccurrences,
   PLAN_OVERVIEW_ID,
   type PlanWorkspaceMilestone,
+  type PlanWorkspaceModel,
   type PlanWorkspacePhase,
+  type PlanWorkspaceStructureDueItem,
   type PlanWorkspaceStructureLane,
   type PlanWorkspaceTask,
 } from '../services/planViewModel';
@@ -48,6 +51,7 @@ import {
 } from '../services/planTimelineViewport';
 import { getPlanMilestoneGate } from '../services/planMilestoneState';
 import { getLearningCompletionTarget } from '../services/learningCompletion';
+import { nextHomeTaskOccurrence } from '../services/homepage/homeTaskScheduling';
 import {
   buildPublishedPlanEditorValue,
   type PublishedPlanStructureAddInput,
@@ -88,7 +92,7 @@ interface PlanWorkspaceProps {
   onRequestPlanAdjustment?: (scope: PlanAdjustmentScope) => void;
 }
 
-type PlanView = 'timeline' | 'week' | 'list';
+type PlanView = 'calendar' | 'timeline' | 'week' | 'list';
 type PlanAddMode = 'existing' | 'new' | 'execution' | null;
 
 interface StructureParentOption {
@@ -202,6 +206,216 @@ const TaskCheck: React.FC<{
     {!task.occurrenceAvailable ? <Repeat2 /> : task.completed ? <Check /> : <Circle />}
   </button>
 );
+
+const CALENDAR_MAX_LANES = 3;
+const CALENDAR_DAY_MS = 86_400_000;
+const MONTH_NAMES = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+
+type PlanCalendarEventKind = 'structure' | 'milestone' | PlanTaskKind;
+
+interface PlanCalendarEvent {
+  id: string;
+  title: string;
+  kind: PlanCalendarEventKind;
+  startDate: string;
+  endDate: string;
+  completed: boolean;
+  rootTitle: string;
+  projectTitle?: string;
+  noteId?: string;
+  projectId?: string;
+  minutes?: number;
+  task?: PlanWorkspaceTask;
+  structure?: PlanWorkspaceStructureDueItem;
+  milestone?: PlanWorkspaceMilestone;
+}
+
+interface PlanCalendarWeekSegment extends PlanCalendarEvent {
+  lane: number;
+  startCol: number;
+  endCol: number;
+  continuesLeft: boolean;
+  continuesRight: boolean;
+}
+
+function shiftMonthKey(value: string, delta: number): string {
+  const [year, month] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 + delta, 1)).toISOString().slice(0, 7);
+}
+
+function monthTitle(value: string): string {
+  const [year, month] = value.split('-').map(Number);
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+function buildMonthDays(monthKey: string): string[] {
+  const [year, month] = monthKey.split('-').map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const offset = (first.getUTCDay() + 6) % 7;
+  const start = new Date(first);
+  start.setUTCDate(start.getUTCDate() - offset);
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(start);
+    day.setUTCDate(start.getUTCDate() + index);
+    return day.toISOString().slice(0, 10);
+  });
+}
+
+function calendarDayDiff(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / CALENDAR_DAY_MS);
+}
+
+function isWeekendDate(value: string): boolean {
+  const weekday = new Date(`${value}T00:00:00Z`).getUTCDay();
+  return weekday === 0 || weekday === 6;
+}
+
+function calendarEventPriority(kind: PlanCalendarEventKind): number {
+  return kind === 'structure' ? 0 : kind === 'milestone' ? 1 : 2;
+}
+
+function buildPlanCalendarEvents(model: PlanWorkspaceModel, monthKey: string): { days: string[]; events: PlanCalendarEvent[] } {
+  const days = buildMonthDays(monthKey);
+  const start = days[0];
+  const end = days[days.length - 1];
+  const events: PlanCalendarEvent[] = [];
+
+  model.structureDueItems.forEach((item) => {
+    if (item.startDate > end || item.dueDate < start) return;
+    events.push({
+      id: `calendar-structure-${item.id}`,
+      title: item.title,
+      kind: 'structure',
+      startDate: item.startDate,
+      endDate: item.dueDate,
+      completed: item.completed,
+      rootTitle: item.rootTitle,
+      projectTitle: item.path.join(' > '),
+      noteId: item.projectId,
+      projectId: item.projectId,
+      structure: item,
+    });
+  });
+
+  const configuredMilestones = model.milestones.filter((milestone) => !milestone.implicit);
+  (configuredMilestones.length ? configuredMilestones : model.milestones).forEach((milestone) => {
+    if (milestone.dueDate < start || milestone.dueDate > end) return;
+    events.push({
+      id: `calendar-milestone-${milestone.rootId}-${milestone.id}`,
+      title: milestone.title,
+      kind: 'milestone',
+      startDate: milestone.dueDate,
+      endDate: milestone.dueDate,
+      completed: milestone.completed,
+      rootTitle: milestone.rootTitle,
+      milestone,
+    });
+  });
+
+  model.tasks.forEach((task) => {
+    const recurring = Boolean(task.recurrence && task.recurrence.frequency !== 'none');
+    if (!recurring) {
+      const taskStart = task.startDate || task.dueDate;
+      const taskEnd = task.dueDate || taskStart;
+      if (taskStart > end || taskEnd < start) return;
+      events.push({
+        id: `calendar-task-${task.noteId}-${task.id}`,
+        title: task.taskText,
+        kind: task.kind,
+        startDate: taskStart,
+        endDate: taskEnd,
+        completed: task.completed,
+        rootTitle: task.rootTitle,
+        projectTitle: task.projectTitle,
+        noteId: task.noteId,
+        minutes: task.estimatedMinutes,
+        task,
+      });
+      return;
+    }
+
+    let cursor = start;
+    while (cursor <= end) {
+      const occurrence = nextHomeTaskOccurrence(task, cursor);
+      if (!occurrence || occurrence > end) break;
+      const completed = Boolean(task.completedOccurrenceDates?.includes(occurrence));
+      const occurrenceTask: PlanWorkspaceTask = {
+        ...task,
+        occurrenceDate: occurrence,
+        occurrenceAvailable: true,
+        completed,
+      };
+      events.push({
+        id: `calendar-task-${task.noteId}-${task.id}-${occurrence}`,
+        title: task.taskText,
+        kind: task.kind,
+        startDate: occurrence,
+        endDate: occurrence,
+        completed,
+        rootTitle: task.rootTitle,
+        projectTitle: task.projectTitle,
+        noteId: task.noteId,
+        minutes: task.estimatedMinutes,
+        task: occurrenceTask,
+      });
+      const next = new Date(`${occurrence}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      cursor = next.toISOString().slice(0, 10);
+    }
+  });
+
+  events.sort((a, b) => a.startDate.localeCompare(b.startDate)
+    || calendarEventPriority(a.kind) - calendarEventPriority(b.kind)
+    || a.endDate.localeCompare(b.endDate));
+  return { days, events };
+}
+
+function layoutCalendarWeek(events: PlanCalendarEvent[], weekStart: string, weekEnd: string): {
+  segments: PlanCalendarWeekSegment[];
+  lanes: number;
+  overflow: Map<number, number>;
+} {
+  const segments: PlanCalendarWeekSegment[] = [];
+  events.forEach((event) => {
+    if (event.startDate > weekEnd || event.endDate < weekStart) return;
+    const visibleStart = event.startDate < weekStart ? weekStart : event.startDate;
+    const visibleEnd = event.endDate > weekEnd ? weekEnd : event.endDate;
+    const startCol = Math.max(0, Math.min(6, calendarDayDiff(weekStart, visibleStart)));
+    const endCol = Math.max(startCol, Math.min(6, calendarDayDiff(weekStart, visibleEnd)));
+    segments.push({
+      ...event,
+      lane: -1,
+      startCol,
+      endCol,
+      continuesLeft: event.startDate < weekStart,
+      continuesRight: event.endDate > weekEnd,
+    });
+  });
+  segments.sort((a, b) => calendarEventPriority(a.kind) - calendarEventPriority(b.kind)
+    || a.startCol - b.startCol
+    || b.endCol - b.startCol - (a.endCol - a.startCol));
+
+  const occupied: Array<Array<{ start: number; end: number }>> = [];
+  const visible: PlanCalendarWeekSegment[] = [];
+  const overflow = new Map<number, number>();
+  segments.forEach((segment) => {
+    let lane = occupied.findIndex((items) => items.every((item) => segment.endCol < item.start || segment.startCol > item.end));
+    if (lane === -1) {
+      occupied.push([]);
+      lane = occupied.length - 1;
+    }
+    if (lane >= CALENDAR_MAX_LANES) {
+      for (let col = segment.startCol; col <= segment.endCol; col += 1) {
+        overflow.set(col, (overflow.get(col) || 0) + 1);
+      }
+      return;
+    }
+    occupied[lane].push({ start: segment.startCol, end: segment.endCol });
+    visible.push({ ...segment, lane });
+  });
+  return { segments: visible, lanes: Math.min(CALENDAR_MAX_LANES, occupied.length), overflow };
+}
+
 
 function localDate(): string {
   const now = new Date();
@@ -338,7 +552,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   onRequestPlanAdjustment,
 }) => {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(initialPlanId || null);
-  const [view, setView] = useState<PlanView>('timeline');
+  const [view, setView] = useState<PlanView>('calendar');
   const [selectedWeekIndex, setSelectedWeekIndex] = useState(0);
   const [addOpen, setAddOpen] = useState(false);
   const [addMode, setAddMode] = useState<PlanAddMode>(null);
@@ -405,6 +619,11 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
   const [timelineScrollLeft, setTimelineScrollLeft] = useState(0);
   const previousTimelineRef = useRef<{ width: number; viewport: number; label: number; key: string } | null>(null);
   const today = useToday();
+  const [calendarMonth, setCalendarMonth] = useState(() => localDate().slice(0, 7));
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  useEffect(() => {
+    if (view !== 'calendar') setSelectedDay(null);
+  }, [view]);
   const phaseStatus = (phase: PlanWorkspacePhase) => phase.completed ? '已完成'
     : phase.startDate > today ? '即将开始' : phase.endDate < today ? '待补完' : '进行中';
   const taskCompletionDisabled = (task: PlanWorkspaceTask) => completionBusy || Boolean(task.recurrence && task.recurrence.frequency !== 'none'
@@ -427,6 +646,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     () => buildPlanWorkspaceModel(notes, selectedPlanId, today, capacitySettings),
     [notes, selectedPlanId, today, capacitySettings],
   );
+  const calendar = useMemo(() => buildPlanCalendarEvents(model, calendarMonth), [model, calendarMonth]);
   useEffect(() => {
     if (initialPlanId) setSelectedPlanId(initialPlanId);
   }, [initialPlanId]);
@@ -629,9 +849,9 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     return (
       <section className="plan-workspace plan-workspace-empty">
         <div className="plan-empty-mark" aria-hidden="true"><CalendarDays /></div>
-        <span>{emptyTraining ? 'TRAINING PLAN' : 'LEARNING PLAN'}</span>
+        <span>{emptyTraining ? '训练计划' : '学习计划'}</span>
         <h1>{emptyTraining ? '从一个明确的训练主题开始' : '从一个清晰的目标开始'}</h1>
-        <p>{emptyTraining ? '当前还没有可展示的训练计划。创建后，训练单元、案例、复盘与里程碑会汇聚到同一条时间线上。' : '当前还没有可展示的根项目。创建计划后，阶段、练习、复习与里程碑会汇聚到同一条时间线上。'}</p>
+        <p>{emptyTraining ? '当前还没有可展示的训练计划。创建后，训练单元、案例、复盘与里程碑会汇聚到同一份日历中。' : '当前还没有可展示的根项目。创建计划后，阶段、练习、复习与里程碑会汇聚到同一份日历中。'}</p>
         <button type="button" className="plan-primary-action" onClick={onOpenPlanBuilder}><Plus />制定{emptyTraining ? '训练' : '新'}计划</button>
       </section>
     );
@@ -821,6 +1041,147 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     </div>;
   };
 
+  const renderCalendar = () => {
+    const weeks = Array.from({ length: 6 }, (_, index) => calendar.days.slice(index * 7, index * 7 + 7));
+    const kindLabel = (kind: PlanCalendarEventKind) => kind === 'structure' ? '结构项目'
+      : kind === 'milestone' ? '里程碑'
+        : (tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[kind];
+    const selectedEvents = (selectedDay ? calendar.events.filter((event) => dateRangeContains(selectedDay, event.startDate, event.endDate)) : [])
+      .sort((a, b) => {
+        const priority = (kind: PlanCalendarEventKind) => kind === 'milestone' ? 2 : kind === 'structure' ? 1 : 0;
+        return priority(a.kind) - priority(b.kind) || a.startDate.localeCompare(b.startDate);
+      });
+    const goMonth = (delta: number) => {
+      setCalendarMonth((current) => shiftMonthKey(current, delta));
+      setSelectedDay(null);
+    };
+    return <div className="plan-calendar-view">
+      <div className="plan-calendar-stats">
+        <span><strong>{model.selectedPlan.progress}%</strong> 总体进度</span>
+        <span><Milestone />{nextMilestone ? nextMilestone.title : '暂无里程碑'}{nextMilestone && <small>{formatDateLabel(nextMilestone.dueDate)}</small>}</span>
+        <span><Target />{formatDateLabel(model.selectedPlan.targetDate)}{remainingDays !== null && <small>剩余 {remainingDays} 天</small>}</span>
+        <span className="plan-calendar-stats-tail">
+          <button type="button" onClick={onOpenLearningSettings} aria-label={`调整个人周预算，当前为 ${capacity.budgetMinutes ?? '待确认'} 分钟`}>
+            {model.isOverview ? `${model.scopeRoots.length} 个计划` : `${selectedWeekMinutes} 分钟 / 周`}
+            <em>调整</em>
+          </button>
+        </span>
+      </div>
+
+      <div className="plan-calendar-toolbar">
+        <div className="plan-calendar-month">
+          <h2>{monthTitle(calendarMonth)}</h2>
+          <div className="plan-calendar-nav">
+            <button type="button" aria-label="上个月" title="上个月" onClick={() => goMonth(-1)}><ChevronLeft /></button>
+            <button type="button" className="is-today" onClick={() => { setCalendarMonth(today.slice(0, 7)); setSelectedDay(today); }}>今天</button>
+            <button type="button" aria-label="下个月" title="下个月" onClick={() => goMonth(1)}><ChevronRight /></button>
+          </div>
+        </div>
+        <div className="plan-calendar-actions">
+          <nav className="plan-calendar-views" aria-label="计划视图">
+            <button type="button" className="is-active" aria-current="page">月历</button>
+            <button type="button" aria-pressed={false} onClick={() => setView('week')}>周</button>
+            <button type="button" aria-pressed={false} onClick={() => setView('list')}>列表</button>
+          </nav>
+          <button type="button" className="plan-calendar-secondary" onClick={() => setAdjustOpen(true)}><SlidersHorizontal />调整计划</button>
+          <button type="button" className="plan-calendar-primary" onClick={() => { setTaskDate(selectedDay || today); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
+        </div>
+      </div>
+
+      <div className="plan-calendar-weekdays" aria-hidden="true">
+        {WEEKDAYS.map((day) => <span key={day.value} className={day.value === 0 || day.value === 6 ? 'is-weekend' : ''}>周{day.label}</span>)}
+      </div>
+
+      <div className="plan-calendar-grid" role="group" aria-label={`${monthTitle(calendarMonth)}计划月历`}>
+        {weeks.map((week) => {
+          const layout = layoutCalendarWeek(calendar.events, week[0], week[6]);
+          return <div className="plan-calendar-week" key={week[0]} style={{ '--calendar-lanes': layout.lanes } as React.CSSProperties}>
+            {week.map((day, index) => {
+              const inMonth = day.slice(0, 7) === calendarMonth;
+              const isToday = day === today;
+              const isSelected = day === selectedDay;
+              const overflow = layout.overflow.get(index) || 0;
+              return <button type="button" key={day}
+                className={`plan-calendar-day${inMonth ? '' : ' is-outside'}${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}${isWeekendDate(day) ? ' is-weekend' : ''}`}
+                onClick={() => setSelectedDay(day)}
+                aria-label={`${formatDateLabel(day)} ${weekdayLabel(day)}`}
+                aria-pressed={isSelected}>
+                <span className="plan-calendar-day-number">{Number(day.slice(8, 10))}</span>
+                {overflow > 0 && <span className="plan-calendar-overflow">+{overflow}</span>}
+              </button>;
+            })}
+            {layout.segments.map((segment) => {
+              const outsideMonth = segment.startDate.slice(0, 7) !== calendarMonth && segment.endDate.slice(0, 7) !== calendarMonth;
+              return <button type="button" key={segment.id}
+                className={`plan-calendar-event is-${segment.kind}${segment.completed ? ' is-complete' : ''}${segment.continuesLeft ? ' is-continue-left' : ''}${segment.continuesRight ? ' is-continue-right' : ''}${outsideMonth ? ' is-outside-month' : ''}${!segment.completed && segment.kind !== 'milestone' && segment.endDate < today && !segment.task?.recurrence ? ' is-overdue' : ''}`}
+                style={{ '--event-start': segment.startCol, '--event-span': segment.endCol - segment.startCol + 1, '--event-lane': segment.lane } as React.CSSProperties}
+                title={`${kindLabel(segment.kind)} · ${segment.title}${segment.projectTitle ? ` · ${segment.projectTitle}` : ''}${segment.minutes ? ` · ${segment.minutes} 分钟` : ''}`}
+                onClick={() => {
+                  if (segment.kind === 'milestone' && segment.milestone) setMilestoneDetails([segment.milestone]);
+                  else if (segment.noteId) onSelectNoteByTitle(segment.noteId, segment.title);
+                }}>
+                {segment.kind === 'milestone' ? <Milestone aria-hidden="true" /> : null}
+                <span>{segment.title}</span>
+              </button>;
+            })}
+          </div>;
+        })}
+      </div>
+
+      {selectedDay && <aside className="plan-day-panel" aria-label={`${formatDateLabel(selectedDay)}安排`}>
+        <header>
+          <div><span>{weekdayLabel(selectedDay)}</span><h3>{formatDateLabel(selectedDay)}</h3></div>
+          <button type="button" onClick={() => setSelectedDay(null)} aria-label="关闭当日安排"><X /></button>
+        </header>
+        <div className="plan-day-panel-actions">
+          <span>{selectedEvents.length ? `${selectedEvents.length} 项安排` : '暂无安排'}</span>
+          <button type="button" onClick={() => { setTaskDate(selectedDay); setAddMode('execution'); setAddOpen(true); }}><Plus />添加任务</button>
+        </div>
+        <div className="plan-day-panel-list">
+          {selectedEvents.length ? selectedEvents.map((event) => {
+            if (event.structure) {
+              const item = event.structure;
+              return <article className={`plan-day-event is-structure${item.completed ? ' is-complete' : ''}`} key={event.id}>
+                <button type="button" className={`plan-day-check${item.completed ? ' is-complete' : ''}`} disabled={completionBusy}
+                  onClick={() => completeProject(item.projectId, !item.completed, item.title)}
+                  aria-label={item.completed ? `将${item.title}标记为未完成` : `完成${item.title}`}>
+                  {item.completed ? <Check /> : <Circle />}
+                </button>
+                <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(item.projectId, item.title)}>
+                  <span className="plan-day-event-kind">结构项目</span>
+                  <strong>{item.title}</strong>
+                  <small>{model.isOverview ? `${item.rootTitle} · ` : ''}{item.startDate.slice(5).replace('-', '.')} — {item.dueDate.slice(5).replace('-', '.')}{item.completed ? ' · 已完成' : ''}</small>
+                </button>
+              </article>;
+            }
+            if (event.milestone) {
+              const milestone = event.milestone;
+              return <article className={`plan-day-event is-milestone${milestone.completed ? ' is-complete' : ''}`} key={event.id}>
+                <span className="plan-day-event-icon"><Milestone /></span>
+                <button type="button" className="plan-day-event-main" onClick={() => setMilestoneDetails([milestone])}>
+                  <span className="plan-day-event-kind">里程碑</span>
+                  <strong>{milestone.title}</strong>
+                  <small>{model.isOverview ? `${milestone.rootTitle} · ` : ''}{milestone.completed ? '已完成' : '待验收'}</small>
+                </button>
+              </article>;
+            }
+            const task = event.task;
+            if (!task) return null;
+            const recurring = Boolean(task.recurrence && task.recurrence.frequency !== 'none');
+            return <article className={`plan-day-event is-${task.kind}${task.completed ? ' is-complete' : ''}`} key={event.id}>
+              <TaskCheck task={task} disabled={taskCompletionDisabled(task)} onToggle={() => completeTask(task)} />
+              <button type="button" className="plan-day-event-main" onClick={() => onSelectNoteByTitle(task.noteId, task.noteTitle)}>
+                <span className="plan-day-event-kind">{(tradingWorkspace ? TRADING_TASK_KIND_LABEL : TASK_KIND_LABEL)[task.kind]}</span>
+                <strong>{task.taskText}</strong>
+                <small>{model.isOverview ? `${task.rootTitle} · ` : ''}{task.estimatedMinutes} 分钟{recurring ? ` · ${executionRecurrenceLabel(task)}` : ''}{task.completed ? ' · 已完成' : ''}</small>
+              </button>
+            </article>;
+          }) : <div className="plan-day-panel-empty"><CalendarDays /><strong>这一天还没有安排</strong><span>添加任务，或选择其他日期。</span></div>}
+        </div>
+      </aside>}
+    </div>;
+  };
+
   const renderWeek = () => {
     if (!selectedWeek) return null;
     const days = Array.from({ length: 7 }, (_, index) => {
@@ -866,13 +1227,14 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
     </div>
   );
 
+  const isCalendar = view === 'calendar';
   return (
-    <section className="plan-workspace">
+    <section className={`plan-workspace${isCalendar ? ' is-calendar-mode' : ''}`}>
       {!milestoneDetails.length && completionFeedback}
       <header className="plan-workspace-header">
         <div className="plan-title-block">
           <label>
-            <span>{tradingWorkspace ? 'TRAINING PLAN' : 'LEARNING PLAN'}</span>
+            <span>{tradingWorkspace ? '训练计划' : '学习计划'}</span>
             <select value={model.selectedPlan.id} onChange={(event) => setSelectedPlanId(event.target.value)} aria-label={tradingWorkspace ? '切换训练计划' : '切换学习计划'}>
               <option value={PLAN_OVERVIEW_ID}>综合总览</option>
               {model.plans.map((plan) => <option value={plan.id} key={plan.id}>{plan.shortTitle}</option>)}
@@ -899,8 +1261,8 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
         <button type="button" className="plan-create-button" onClick={onOpenPlanBuilder}><Plus />制定新{tradingWorkspace ? '训练' : ''}计划</button>
       </header>
 
-      <div className="plan-workspace-grid">
-        <div className="plan-overview-cards">
+      <div className={`plan-workspace-grid${isCalendar ? ' is-calendar' : ''}`}>
+        {!isCalendar && <div className="plan-overview-cards">
           <article className="plan-progress-card">
             <div className="plan-progress-ring" style={{ '--plan-progress': `${model.selectedPlan.progress * 3.6}deg` } as React.CSSProperties}><strong>{model.selectedPlan.progress}%</strong></div>
             <div><span>总体进度</span><strong>{completedText}</strong><i><b style={{ width: `${model.selectedPlan.progress}%` }} /></i></div>
@@ -909,31 +1271,21 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             ? <button type="button" className="plan-milestone-open" aria-label={`查看下一个里程碑：${nextMilestone.title}`} onClick={() => setMilestoneDetails([nextMilestone])}>{nextMilestone.title}</button>
             : '等待设定里程碑'}</strong><small>{nextMilestone ? `${model.isOverview ? `${nextMilestone.rootTitle} · ` : ''}预计 ${formatDateLabel(nextMilestone.dueDate)}` : '可在调整计划中补充验收节点'}</small></div><ArrowRight /></article>
           <article><Target /><div><span>预计完成日期</span><strong>{formatDateLabel(model.selectedPlan.targetDate)}</strong><small>{remainingDays === null ? '尚未设置目标日' : `剩余 ${remainingDays} 天 · 按当前计划推进`}</small></div></article>
-        </div>
+        </div>}
         <main className="plan-main-panel">
+          {isCalendar ? renderCalendar() : <>
           <div className="plan-view-toolbar">
             <nav aria-label="计划视图">
-              <button type="button" className={view === 'timeline' ? 'is-active' : ''} onClick={() => setView('timeline')}><BarChart3 />时间线</button>
-              <button type="button" className={view === 'week' ? 'is-active' : ''} onClick={() => setView('week')}><CalendarDays />周视图</button>
+              <button type="button" onClick={() => setView('calendar')}><CalendarDays />月历</button>
+              <button type="button" className={view === 'week' ? 'is-active' : ''} onClick={() => setView('week')}><CalendarRange />周视图</button>
               <button type="button" className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')}><List />列表</button>
             </nav>
-            {view === 'timeline' && <div className="plan-timeline-zoom" role="group" aria-label="时间线宽度">
-              <button type="button" aria-label="缩小时间线" title="缩小日期间距" disabled={timelineZoom === null || scheduleWidth <= timelineMetrics.viewportWidth} onClick={() => changeTimelineZoom(-1)}><Minus /></button>
-              <input type="range" min={PLAN_TIMELINE_MIN_ZOOM} max={PLAN_TIMELINE_MAX_ZOOM} step={PLAN_TIMELINE_ZOOM_STEP}
-                value={timelineZoom ?? Math.max(PLAN_TIMELINE_MIN_ZOOM, Math.min(PLAN_TIMELINE_MAX_ZOOM, effectiveZoom))}
-                aria-label="时间线缩放" aria-valuetext={timelineZoom === null ? '适应窗口' : `${timelineZoom}%`}
-                onChange={(event) => setTimelineZoom(Number(event.target.value))} />
-              <button type="button" aria-label="放大时间线" title="放大日期间距，展开短任务" disabled={timelineZoom === PLAN_TIMELINE_MAX_ZOOM} onClick={() => changeTimelineZoom(1)}><Plus /></button>
-              <output>{timelineZoom === null ? '全览' : `${timelineZoom}%`}</output>
-              <button type="button" className={timelineZoom === null ? 'is-fit' : ''} aria-pressed={timelineZoom === null} onClick={() => setTimelineZoom(null)} title="缩放至完整计划宽度"><Maximize2 />适应窗口</button>
-              <button type="button" disabled={model.todayPercent === null} onClick={focusTimelineToday} title="定位到今天">今天</button>
-            </div>}
             <div className="plan-view-actions">
               <button type="button" onClick={() => setAdjustOpen(true)}><SlidersHorizontal />调整计划</button>
               <button type="button" className="is-primary" onClick={() => { setAddMode(null); setAddOpen(true); }}><Plus />添加任务</button>
             </div>
           </div>
-          {view === 'timeline' ? renderTimeline() : view === 'week' ? renderWeek() : renderList()}
+          {view === 'week' ? renderWeek() : renderList()}
 
           <div className="plan-bottom-summary">
             <section>
@@ -1000,9 +1352,10 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
                 <p>{model.currentPhase?.outcome}</p>
               </section>}
           </div>
+          </>}
         </main>
 
-        <aside className="plan-week-agenda">
+        {!isCalendar && <aside className="plan-week-agenda">
           <header>
             <div><h2>本周安排 <span>（{selectedWeek?.label || '—'}）</span></h2><p>{selectedWeek ? `${formatDateLabel(selectedWeek.startDate)} – ${formatDateLabel(selectedWeek.endDate)}` : '尚无周安排'}</p></div>
             <nav><button type="button" aria-label="上一周" disabled={selectedWeekIndex <= 0} onClick={() => setSelectedWeekIndex((value) => Math.max(0, value - 1))}><ChevronLeft /></button><button type="button" aria-label="下一周" disabled={selectedWeekIndex >= model.weeks.length - 1} onClick={() => setSelectedWeekIndex((value) => Math.min(model.weeks.length - 1, value + 1))}><ChevronRight /></button></nav>
@@ -1047,7 +1400,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             }) : <div className="plan-agenda-empty"><Clock3 /><strong>本周还没有安排</strong><span>可以添加任务，或切换到其他周查看。</span></div>}
           </div>
           <footer><Target /><div><strong>{tradingWorkspace ? '本周训练目标' : '本周目标'}</strong><span>{model.isOverview ? `协调 ${model.currentPhases.length || model.scopeRoots.length} 个并行计划的当前任务` : model.currentPhase?.outcome || (tradingWorkspace ? '完成本周安排并记录训练结果' : '完成本周安排并记录学习结果')}</span></div></footer>
-        </aside>
+        </aside>}
       </div>
 
       {milestoneDetails.length > 0 && <dialog ref={milestoneDialogRef} className="plan-task-drawer plan-milestone-dialog" aria-label="里程碑详情" onCancel={() => setMilestoneDetails([])} onClose={() => setMilestoneDetails([])} onClick={(event) => {
@@ -1055,7 +1408,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setMilestoneDetails([]);
       }}>
-          <header><div><span>MILESTONE</span><h2>里程碑详情</h2></div><button type="button" autoFocus aria-label="关闭里程碑详情" onClick={() => setMilestoneDetails([])}><X /></button></header>
+          <header><div><span>验收</span><h2>里程碑详情</h2></div><button type="button" autoFocus aria-label="关闭里程碑详情" onClick={() => setMilestoneDetails([])}><X /></button></header>
           {completionFeedback}
           {resolvedMilestoneDetails.map((milestone) => {
             const gate = getPlanMilestoneGate(notes, milestone.rootId, milestone, today);
@@ -1079,7 +1432,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
 
       {addOpen && <div className="plan-drawer-backdrop" onMouseDown={closeAddDrawer}>
         <form ref={addDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="plan-add-title" aria-busy={addSaving} className="plan-task-drawer plan-add-drawer" onSubmit={addMode === 'execution' ? submitTask : submitStructureItem} onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>ADD TO PLAN</span><h2 id="plan-add-title">添加计划任务</h2><p>选择要加入当前计划的内容类型。</p></div><button type="button" aria-label="关闭" disabled={addSaving} onClick={closeAddDrawer}><X /></button></header>
+          <header><div><span>新建</span><h2 id="plan-add-title">添加计划任务</h2><p>添加执行事项或结构项目。</p></div><button type="button" aria-label="关闭" disabled={addSaving} onClick={closeAddDrawer}><X /></button></header>
           <fieldset className="plan-add-fields" disabled={addSaving}>
           <div className="plan-add-mode-grid" role="radiogroup" aria-label="任务类型">
             <button type="button" role="radio" aria-checked={addMode === 'existing'} className={addMode === 'existing' ? 'is-active' : ''} onClick={() => setAddMode('existing')}><FolderTree /><span><strong>已有项目排期</strong><small>保留原笔记与层级</small></span></button>
@@ -1094,16 +1447,16 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             setStructureParentId('');
           }}>{model.scopeRoots.map((scopeRoot) => <option key={scopeRoot.id} value={scopeRoot.id}>{scopeRoot.planMeta?.shortTitle || scopeRoot.title}</option>)}</select></label>}
 
-          {!addMode && <section className="plan-add-mode-hint"><Plus /><strong>选择一种添加方式</strong><span>结构项目会进入上方时间轨道；执行事项进入周期任务轨道。</span></section>}
+          {!addMode && <section className="plan-add-mode-hint"><Plus /><strong>选择一种添加方式</strong><span>结构项目会显示为月历中的日期范围；执行事项会显示为当天任务。</span></section>}
 
           {addMode === 'existing' && <>
             {existingStructureOptions.length ? <>
               <label><span>选择已有项目</span><select autoFocus value={structureProjectId} onChange={(event) => setStructureProjectId(event.target.value)}>{existingStructureOptions.map((project) => <option key={project.key} value={project.key}>{project.path}</option>)}</select></label>
-              <p className="plan-add-context">父级：{structureConstraintParent?.path || '当前根项目'}。加入轨道只补充时限，不复制或移动原笔记。</p>
+              <p className="plan-add-context">父级：{structureConstraintParent?.path || '当前根项目'}。加入排期只补充时限，不复制或移动原笔记。</p>
               <div className="plan-form-grid"><label><span>开始日期</span><input type="date" value={structureStartDate} onChange={(event) => setStructureStartDate(event.target.value)} /></label><label><span>结束日期</span><input type="date" value={structureDueDate} onChange={(event) => setStructureDueDate(event.target.value)} /></label></div>
               <label><span>优先级</span><select value={structurePriority} onChange={(event) => setStructurePriority(event.target.value as 'high' | 'medium' | 'low')}><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
               {structureDateError && <p className="plan-add-error"><AlertTriangle />{structureDateError}</p>}
-            </> : <section className="plan-add-empty"><Check /><strong>暂无可直接排期的项目</strong><span>未排期子项目的父级需要先进入结构轨道；也可以切换到“新建结构项目”。</span></section>}
+            </> : <section className="plan-add-empty"><Check /><strong>暂无可直接排期的项目</strong><span>未排期子项目的父级需要先进入计划树；也可以切换到“新建结构项目”。</span></section>}
           </>}
 
           {addMode === 'new' && <>
@@ -1111,7 +1464,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
             <label><span>项目名称</span><input autoFocus value={structureTitle} onChange={(event) => setStructureTitle(event.target.value)} placeholder="例如：掌握贝叶斯参数估计" /></label>
             <div className="plan-form-grid"><label><span>开始日期</span><input type="date" value={structureStartDate} onChange={(event) => setStructureStartDate(event.target.value)} /></label><label><span>结束日期</span><input type="date" value={structureDueDate} onChange={(event) => setStructureDueDate(event.target.value)} /></label></div>
             <label><span>优先级</span><select value={structurePriority} onChange={(event) => setStructurePriority(event.target.value as 'high' | 'medium' | 'low')}><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
-            <p className="plan-add-context">提交后将在所选父级下创建项目笔记，并加入结构轨道。</p>
+            <p className="plan-add-context">提交后将在所选父级下创建项目笔记，并加入月历排期。</p>
             {structureDateError && <p className="plan-add-error"><AlertTriangle />{structureDateError}</p>}
           </>}
 
@@ -1145,7 +1498,7 @@ export const PlanWorkspace: React.FC<PlanWorkspaceProps> = ({
 
       {adjustOpen && <div className="plan-drawer-backdrop" onMouseDown={() => setAdjustOpen(false)}>
         <section ref={adjustDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="plan-adjust-title" className="plan-task-drawer plan-adjust-drawer" onMouseDown={(event) => event.stopPropagation()}>
-          <header><div><span>PLAN IMPACT</span><h2 id="plan-adjust-title">{model.isOverview ? '综合统筹计划' : '调整计划'}</h2></div><button type="button" aria-label="关闭" onClick={() => setAdjustOpen(false)}><X /></button></header>
+          <header><div><span>调整</span><h2 id="plan-adjust-title">{model.isOverview ? '综合统筹计划' : '调整计划'}</h2></div><button type="button" aria-label="关闭" onClick={() => setAdjustOpen(false)}><X /></button></header>
           <div className={`plan-load-summary${weeklyLoad > 100 ? ' is-warning' : ''}`}>{weeklyLoad > 100 ? <AlertTriangle /> : <BarChart3 />}<div><strong>{capacity.percent === null ? '请先确认个人共享周预算' : weeklyLoad > 100 ? '全部计划已超过个人周预算' : '个人周负荷可控'}</strong><span>当前范围 {selectedWeekMinutes} 分钟 · 全部计划 {capacity.scheduledMinutes} / {capacity.budgetMinutes ?? '待确认'} 分钟{capacity.percent === null ? '' : ` · ${capacity.percent}%`}</span></div></div>
           <div className="plan-adjust-constraints">
             <strong>{model.isOverview ? '本次统筹的根项目' : '调整时必须保留的条件'}</strong>

@@ -10,6 +10,7 @@ import './styles/shell.css';
 import './styles/editor.css';
 import './styles/review.css';
 import './styles/graph.css';
+import './styles/plan.css';
 import { applyWindowTheme, normalizeWindowTheme } from './services/ui/windowAppearance';
 
 const initialTheme = normalizeWindowTheme((window as any).electronAPI?.appearance?.initialTheme);
