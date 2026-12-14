@@ -19,6 +19,7 @@ import { registerConceptTools } from './tools/conceptTools';
 import { registerBackgroundWorkflowTools } from './tools/backgroundWorkflowTools';
 import { registerLearningCapacityTools } from './tools/learningCapacityTools';
 import { registerCognitionTools } from './tools/cognitionTools';
+import { registerGraphTools } from './tools/graphTools';
 
 export interface AgentRuntimeRegistrationReport {
   skillIds: string[];
@@ -85,6 +86,7 @@ export function bootstrapAgentRuntime(role: AgentRole): AgentRuntimeRegistration
   registerBackgroundWorkflowTools();
   registerLearningCapacityTools();
   registerCognitionTools();
+  registerGraphTools();
   registerCapabilityTools();
   const report = validateAgentRuntimeRegistration(role);
   if (report.diagnostics.length > 0) {

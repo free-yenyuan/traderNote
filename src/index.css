@@ -9614,15 +9614,15 @@ body:has([role="alertdialog"][aria-modal="true"]) .agent-orb { visibility: hidde
 .knowledge-graph-filter-panel { min-width: 0; min-height: 0; padding: 1rem 0.85rem; overflow-y: auto; border-right: 1px solid var(--ln-border-subtle); background: color-mix(in srgb, var(--ln-bg-surface) 86%, var(--ln-bg-subtle)); }
 .knowledge-graph-filter-panel section + section { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--ln-border-subtle); }
 .knowledge-graph-filter-panel h2 { margin: 0 0 0.65rem 0.35rem; color: var(--ln-text-secondary); font: 750 0.82rem/1.2 var(--ln-font-display); }
-.knowledge-graph-filter-panel section:first-child > button { width: 100%; min-height: 3.55rem; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); align-items: center; gap: 0.55rem; padding: 0.55rem; border: 1px solid transparent; border-radius: var(--ln-radius-sm); background: transparent; color: var(--ln-text-secondary); text-align: left; cursor: pointer; }
-.knowledge-graph-filter-panel section:first-child > button:hover { background: var(--ln-bg-subtle); }
-.knowledge-graph-filter-panel section:first-child > button:disabled { cursor: default; background: transparent; }
-.knowledge-graph-filter-panel section:first-child > button.is-active { border-color: var(--ln-accent-muted); background: var(--ln-accent-soft); color: var(--ln-accent); }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel > button { width: 100%; min-height: 3.55rem; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); align-items: center; gap: 0.55rem; padding: 0.55rem; border: 1px solid transparent; border-radius: var(--ln-radius-sm); background: transparent; color: var(--ln-text-secondary); text-align: left; cursor: pointer; }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel > button:hover { background: var(--ln-bg-subtle); }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel > button:disabled { cursor: default; background: transparent; }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel > button.is-active { border-color: var(--ln-accent-muted); background: var(--ln-accent-soft); color: var(--ln-accent); }
 .knowledge-graph-range-icon { width: 1.85rem; height: 1.85rem; display: grid; place-items: center; border-radius: 50%; background: var(--ln-bg-surface); color: var(--ln-accent); }
 .knowledge-graph-range-icon svg { width: 0.9rem; height: 0.9rem; }
-.knowledge-graph-filter-panel section:first-child > button > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 0.12rem; }
-.knowledge-graph-filter-panel section:first-child strong { overflow: hidden; font-size: 0.73rem; text-overflow: ellipsis; white-space: nowrap; }
-.knowledge-graph-filter-panel section:first-child small { overflow: hidden; color: var(--ln-text-faint); font-size: 0.6rem; text-overflow: ellipsis; white-space: nowrap; }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel > button > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 0.12rem; }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel strong { overflow: hidden; font-size: 0.73rem; text-overflow: ellipsis; white-space: nowrap; }
+.knowledge-graph-filter-panel .knowledge-graph-range-panel small { overflow: hidden; color: var(--ln-text-faint); font-size: 0.6rem; text-overflow: ellipsis; white-space: nowrap; }
 .knowledge-graph-filter-panel label { min-height: 2.35rem; display: flex; align-items: center; gap: 0.48rem; padding: 0 0.35rem; color: var(--ln-text-secondary); font-size: 0.7rem; cursor: pointer; }
 .knowledge-graph-filter-panel label input { width: 0.95rem; height: 0.95rem; accent-color: var(--ln-accent); }
 .relation-swatch { width: 1.2rem; height: 0; display: inline-block; border-top: 1.5px solid var(--ln-accent); }

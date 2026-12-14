@@ -30,7 +30,6 @@ import {
   Search,
   Settings2,
   Target,
-  X,
 } from 'lucide-react';
 import type { GraphMode, NoteItem } from '../types';
 import {
@@ -49,6 +48,7 @@ import {
   getProjectSubtree,
   getRootProjects,
   type GraphDensity,
+  type GraphEdgeProvenance,
   type GraphRelationKind,
   type GraphSlice,
   type GraphVisualEdge,
@@ -56,6 +56,7 @@ import {
   type MasteryBand,
 } from '../services/knowledgeGraphModel';
 import { KNOWLEDGE_MASTERY_FILTERS, masteryReadMode, knowledgeMasteryCaption, matchesKnowledgeMasteryFilter, summarizeKnowledgeMastery } from '../services/masteryReadModel';
+import { searchKnowledgeGraph, getGraphInsights, type GraphQueryHit } from '../services/knowledgeGraphQuery';
 import { KnowledgeMasteryStatus } from './KnowledgeMasteryStatus';
 import { QuickCheckButton } from './quickCheck';
 
@@ -73,6 +74,7 @@ interface KnowledgeGraphNodeData extends Record<string, unknown> {
 interface KnowledgeGraphEdgeData extends Record<string, unknown> {
   model: GraphVisualEdge;
   dimmed?: boolean;
+  selected?: boolean;
 }
 
 type KnowledgeGraphFlowNode = Node<KnowledgeGraphNodeData, 'knowledgeGraphNode'>;
@@ -109,6 +111,28 @@ const relationCopy: Array<{ id: GraphRelationKind; label: string }> = [
   { id: 'membership', label: '项目归属' },
   { id: 'path', label: '计划顺序' },
 ];
+
+const provenanceCopy: Record<GraphEdgeProvenance, string> = {
+  extracted: '原文明确',
+  derived: '结构推导',
+  inferred: '模型推断',
+};
+
+const provenanceHint: Record<GraphEdgeProvenance, string> = {
+  extracted: '来源笔记中存在显式链接或直接归属。',
+  derived: '由项目层级、项目范围或同项目情境推导，不代表事实因果或论证支持。',
+  inferred: '由模型推断，需要用户确认后才作为可信关系。',
+};
+
+const queryReasonCopy: Record<string, string> = {
+  '标题完全匹配': '精确标题',
+  '标题前缀匹配': '标题前缀',
+  '标题包含关键词': '标题包含',
+  '别名匹配': '别名',
+  '别名包含关键词': '别名包含',
+  '标签匹配': '标签',
+  '正文包含关键词': '正文包含',
+};
 
 const modeRelations: Record<GraphMode, GraphRelationKind[]> = {
   knowledge: ['wiki', 'co_project'],
@@ -227,12 +251,15 @@ function KnowledgeGraphEdge({
   const edgePath = `M ${sourceX},${sourceY} C ${control1X},${control1Y} ${control2X},${control2Y} ${targetX},${targetY}`;
   const labelX = (sourceX + 3 * control1X + 3 * control2X + targetX) / 8;
   const labelY = (sourceY + 3 * control1Y + 3 * control2Y + targetY) / 8;
-  const stroke = relation === 'wiki' || relation === 'path' ? 'var(--ln-accent)' : 'var(--ln-text-muted)';
-  const dashed = relation === 'co_project' || relation === 'membership';
+  const provenance = data?.model.provenance || 'derived';
+  const selected = Boolean(data?.selected);
+  const stroke = provenance === 'extracted' || relation === 'path' ? 'var(--ln-accent)' : 'var(--ln-text-muted)';
+  const dashed = provenance !== 'extracted' && relation !== 'path';
+  const baseWidth = relation === 'path' ? 2.2 : relation === 'wiki' ? 1.9 : 1.35;
   return (
     <>
-      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} className={`knowledge-graph-edge is-${relation}${data?.dimmed ? ' is-dimmed' : ''}`} style={{ stroke, strokeWidth: relation === 'path' ? 2.2 : relation === 'wiki' ? 1.9 : 1.35, strokeDasharray: dashed ? '7 6' : undefined, opacity: data?.dimmed ? 0.11 : relation === 'co_project' ? 0.58 : 0.82, transition: 'opacity 160ms ease, stroke-width 160ms ease' }} />
-      {!data?.dimmed && !data?.model.directed && <circle cx={targetX} cy={targetY} r={2.6} className="knowledge-graph-edge-anchor is-target" />}
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} className={`knowledge-graph-edge is-${relation} is-${provenance}${selected ? ' is-selected' : ''}${data?.dimmed ? ' is-dimmed' : ''}`} style={{ stroke, strokeWidth: selected ? 2.8 : baseWidth, strokeDasharray: dashed ? '7 6' : undefined, opacity: data?.dimmed ? 0.11 : selected ? 1 : relation === 'co_project' ? 0.58 : 0.82, transition: 'opacity 160ms ease, stroke-width 160ms ease' }} />
+      {!data?.dimmed && !data?.model.directed && <circle cx={targetX} cy={targetY} r="2.6" className="knowledge-graph-edge-anchor is-target" />}
       {data?.model.label && !data.dimmed && (
         <EdgeLabelRenderer>
           <span className={`knowledge-graph-edge-label is-${relation}`} style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}>{data.model.label}</span>
@@ -274,7 +301,7 @@ function relationHandles(source: GraphVisualNode, target: GraphVisualNode): Pick
     : { sourceHandle: 'source-top', targetHandle: 'target-left' };
 }
 
-function toFlowElements(slice: GraphSlice, selectedGraphId: string | null, enabledRelations: Set<GraphRelationKind>, masteryFilter: MasteryFilter) {
+function toFlowElements(slice: GraphSlice, selectedGraphId: string | null, selectedEdgeId: string | null, enabledRelations: Set<GraphRelationKind>, masteryFilter: MasteryFilter) {
   const selectedNoteId = slice.nodes.find((node) => node.id === selectedGraphId)?.noteId;
   const contentModels = slice.nodes.filter((node) => node.kind !== 'region' && (node.kind !== 'knowledge' || masteryFilter === 'all'
     || node.masteryView && KNOWLEDGE_MASTERY_FILTERS.some(filter => filter.id === masteryFilter)
@@ -307,22 +334,70 @@ function toFlowElements(slice: GraphSlice, selectedGraphId: string | null, enabl
     .map((model) => {
       const source = byId.get(model.source)!;
       const target = byId.get(model.target)!;
+      const focusId = selectedEdgeId ? null : selectedGraphId;
       return {
         id: model.id,
         type: 'knowledgeGraphEdge',
         source: model.source,
         target: model.target,
-        data: { model, dimmed: Boolean(selectedGraphId && model.source !== selectedGraphId && model.target !== selectedGraphId) },
+        data: { model, dimmed: Boolean(focusId && model.source !== focusId && model.target !== focusId), selected: model.id === selectedEdgeId },
         ...relationHandles(source, target),
         markerEnd: model.directed ? { type: MarkerType.ArrowClosed, width: 19, height: 19, color: 'var(--ln-accent)' } : undefined,
-        selectable: false,
+        selectable: true,
       };
     });
   const filteredCount = slice.nodes.filter((node) => node.kind === 'knowledge' && !visibleKnowledgeIds.has(node.noteId)).length;
   return { nodes, edges, filteredCount };
 }
 
-function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStartReview, onSelectRelated }: {
+function GraphEdgeInspector({ edge, slice, notes, onSelectNode, onOpenNote }: {
+  edge: GraphVisualEdge;
+  slice: GraphSlice;
+  notes: NoteItem[];
+  onSelectNode: (node: GraphVisualNode) => void;
+  onOpenNote: (note: NoteItem) => void;
+}) {
+  const source = slice.nodes.find((node) => node.id === edge.source);
+  const target = slice.nodes.find((node) => node.id === edge.target);
+  const sourceNote = source?.noteId ? notes.find((note) => note.id === source.noteId) : undefined;
+  const targetNote = target?.noteId ? notes.find((note) => note.id === target.noteId) : undefined;
+  const relation = relationCopy.find((item) => item.id === edge.kind)?.label || edge.kind;
+  return (
+    <aside className="knowledge-graph-inspector knowledge-graph-edge-inspector" data-provenance={edge.provenance}>
+      <span className="knowledge-graph-eyebrow">关系证据</span>
+      <h2 className="knowledge-graph-edge-title">{source?.displayTitle || source?.title || '当前节点'} <span aria-hidden="true">→</span> {target?.displayTitle || target?.title || '当前节点'}</h2>
+      <div className="knowledge-graph-evidence-badges">
+        <span className={`knowledge-graph-evidence-badge is-${edge.provenance}`}>{provenanceCopy[edge.provenance]}</span>
+        <span>{relation}</span>
+        <span>{Math.round(edge.confidence * 100)}%</span>
+      </div>
+      <p className="knowledge-graph-edge-reason">{edge.reason}</p>
+      <p className="knowledge-graph-evidence-hint">{provenanceHint[edge.provenance]}</p>
+      {edge.provenance === 'inferred' && <div className="knowledge-graph-evidence-pending" role="status">模型推断的关系尚未确认，不能作为教学、复习或事实判断的依据。</div>}
+      <section className="knowledge-graph-inspector-section">
+        <div className="knowledge-graph-section-title"><h3>关系端点</h3><span>2</span></div>
+        <div className="knowledge-graph-edge-endpoints">
+          {[source, target].filter((node): node is GraphVisualNode => Boolean(node)).map((node) => (
+            <button type="button" key={node.id} onClick={() => onSelectNode(node)}>
+              <span className="knowledge-graph-evidence-badge">{node.kind === 'project' ? '项目' : node.kind === 'knowledge' ? '知识点' : '视图'}</span>
+              <strong>{node.title}</strong>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </section>
+      {(sourceNote || targetNote) && <section className="knowledge-graph-inspector-section">
+        <div className="knowledge-graph-section-title"><h3>来源笔记</h3><span>{(sourceNote ? 1 : 0) + (targetNote ? 1 : 0)}</span></div>
+        <div className="knowledge-graph-edge-source-actions">
+          {sourceNote && <button type="button" onClick={() => onOpenNote(sourceNote)}><ExternalLink aria-hidden="true" />打开来源</button>}
+          {targetNote && <button type="button" onClick={() => onOpenNote(targetNote)}><ExternalLink aria-hidden="true" />打开目标</button>}
+        </div>
+      </section>}
+    </aside>
+  );
+}
+
+function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStartReview, onSelectRelated, onSelectEdge }: {
   notes: NoteItem[];
   mode: GraphMode;
   selectedModel?: GraphVisualNode;
@@ -330,6 +405,7 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
   onOpenNote: (note: NoteItem) => void;
   onStartReview?: (note: NoteItem) => void;
   onSelectRelated: (note: NoteItem) => void;
+  onSelectEdge: (edge: GraphVisualEdge) => void;
 }) {
   const note = selectedModel?.noteId ? notes.find((item) => item.id === selectedModel.noteId) : undefined;
   if (!note) {
@@ -341,6 +417,11 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
         <h2>{selectedModel?.title || slice.title}</h2>
         <p>{selectedModel?.subtitle || slice.subtitle}</p>
         <div className="knowledge-graph-inspector-guide"><strong>如何浏览</strong><span>{mode === 'overview' ? '选择项目逐层查看下级项目与知识点；双击项目或知识节点打开对应笔记。' : mode === 'path' ? '在筛选中选择根项目，按路径查看学习阶段；双击项目或知识节点打开对应笔记。' : isDomainOverview ? '选择知识簇进入下一层；知识簇只是范围代理，不是项目节点。' : '选择知识点进入稳定邻域，项目范围由筛选控制；双击知识节点可直接打开笔记。'}</span></div>
+        <div className="knowledge-graph-evidence-legend" aria-label="关系证据图例">
+          <span><i className="is-extracted" aria-hidden="true" />原文明确</span>
+          <span><i className="is-derived" aria-hidden="true" />结构推导</span>
+          <span><i className="is-inferred" aria-hidden="true" />待确认</span>
+        </div>
       </aside>
     );
   }
@@ -350,6 +431,7 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
   const relatedKnowledge = isKnowledge ? getExplicitKnowledgeNeighbors(note.id, notes) : getDirectProjectKnowledge(note.id, notes);
   const projectContexts = isKnowledge ? getKnowledgeProjectContexts(note.id, notes) : getChildProjects(note.id, notes);
   const excerpt = stripMarkdown(note.content).slice(0, 210);
+  const incidentEdges = selectedModel ? slice.edges.filter((edge) => edge.source === selectedModel.id || edge.target === selectedModel.id) : [];
   return (
     <aside className="knowledge-graph-inspector">
       <div className="knowledge-graph-inspector-heading">
@@ -366,6 +448,21 @@ function GraphInspector({ notes, mode, selectedModel, slice, onOpenNote, onStart
       ) : metrics && (
         <section className="knowledge-graph-project-stats"><div><strong>{metrics.projectCount}</strong><span>项目节点</span></div><div><strong>{metrics.knowledgeCount}</strong><span>关联知识</span></div><div><strong>{metrics.completion}%</strong><span>任务完成</span></div></section>
       )}
+      {incidentEdges.length > 0 && <section className="knowledge-graph-inspector-section">
+        <div className="knowledge-graph-section-title"><h3>关系证据</h3><span>{incidentEdges.length}</span></div>
+        <div className="knowledge-graph-evidence-list">
+          {incidentEdges.slice(0, 6).map((edge) => {
+            const otherId = edge.source === selectedModel?.id ? edge.target : edge.source;
+            const other = slice.nodes.find((node) => node.id === otherId);
+            return <button type="button" key={edge.id} onClick={() => onSelectEdge(edge)}>
+              <span className={`knowledge-graph-evidence-dot is-${edge.provenance}`} aria-hidden="true" />
+              <span><strong>{other?.displayTitle || other?.title || '当前视图'}</strong><small>{relationCopy.find((item) => item.id === edge.kind)?.label || edge.kind} · {provenanceCopy[edge.provenance]}</small></span>
+              <ChevronRight aria-hidden="true" />
+            </button>;
+          })}
+          {incidentEdges.length > 6 && <p className="knowledge-graph-empty-line">另有 {incidentEdges.length - 6} 条关系未列出</p>}
+        </div>
+      </section>}
       <section className="knowledge-graph-inspector-section">
         <div className="knowledge-graph-section-title"><h3>{isKnowledge ? '直接知识关联' : '直接关联知识点'}</h3><span>{relatedKnowledge.length}</span></div>
         <div className="knowledge-graph-related-list">
@@ -404,15 +501,12 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
   const [pathRootId, setPathRootId] = useState<string | null>(defaultPathRoot);
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [graphQuery, setGraphQuery] = useState('');
   const [filtersVisible, setFiltersVisible] = useState(() => typeof window === 'undefined' || window.innerWidth > 1440);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState('');
   const uiId = useId();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchResultsRef = useRef<HTMLDivElement>(null);
-  const pendingSearchFocus = useRef<number | null>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
   const layoutButtonRef = useRef<HTMLButtonElement>(null);
   const liveNotes = useRef(notes);
@@ -434,21 +528,16 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     if (mode === 'path') return buildLearningPathSlice(notes, pathRootId, density);
     return buildKnowledgeGraphSlice({ notes, scopeProjectId: knowledgeScopeProjectId, orphanScope, communityId: knowledgeCommunityId, focusKnowledgeId, density });
   }, [density, focusKnowledgeId, knowledgeCommunityId, knowledgeScopeProjectId, mode, notes, orphanScope, pathRootId, projectScopeId]);
-  const effectiveSelectedGraphId = selectedGraphId || (mode === 'knowledge' ? slice.nodes.find((node) => node.kind === 'knowledge')?.id || null : null);
-  const elements = useMemo(() => toFlowElements(slice, effectiveSelectedGraphId, enabledRelations, masteryFilter), [effectiveSelectedGraphId, enabledRelations, masteryFilter, slice]);
+  const effectiveSelectedGraphId = selectedEdgeId ? null : selectedGraphId || (mode === 'knowledge' ? slice.nodes.find((node) => node.kind === 'knowledge')?.id || null : null);
+  const elements = useMemo(() => toFlowElements(slice, effectiveSelectedGraphId, selectedEdgeId, enabledRelations, masteryFilter), [effectiveSelectedGraphId, enabledRelations, masteryFilter, selectedEdgeId, slice]);
   const selectedModel = slice.nodes.find((node) => node.id === effectiveSelectedGraphId) || (selectedNoteId ? slice.nodes.find((node) => node.noteId === selectedNoteId) : undefined);
-  const searchMatches = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return [];
-    return notes.filter((note) => note.title.toLowerCase().includes(query) || (note.aliases || []).some((alias) => alias.toLowerCase().includes(query))).slice(0, 7);
-  }, [notes, searchQuery]);
+  const selectedEdge = selectedEdgeId ? slice.edges.find((edge) => edge.id === selectedEdgeId) : undefined;
+  const graphHits = useMemo(() => graphQuery.trim() ? searchKnowledgeGraph(notes, graphQuery, 6) : [], [graphQuery, notes]);
+  const graphInsights = useMemo(() => filtersVisible ? getGraphInsights(notes, 4) : null, [filtersVisible, notes]);
+
   useEffect(() => {
-    if (!searchOpen || pendingSearchFocus.current == null) return;
-    const buttons = searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button');
-    const index = pendingSearchFocus.current;
-    pendingSearchFocus.current = null;
-    buttons?.[index < 0 ? buttons.length - 1 : index]?.focus();
-  }, [searchOpen, searchMatches]);
+    if (selectedEdgeId && !elements.edges.some((edge) => edge.id === selectedEdgeId)) setSelectedEdgeId(null);
+  }, [elements, selectedEdgeId]);
   const masteryCounts = useMemo(() => {
     const counts = Object.fromEntries([...masteryCopy, ...KNOWLEDGE_MASTERY_FILTERS].map(item => [item.id, 0])) as Record<MasteryBand, number>;
     if (masteryReadMode() === 'current') return { ...counts, ...summarizeKnowledgeMastery(notes).bands };
@@ -458,13 +547,10 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     return counts;
   }, [notes]);
 
-  const chooseNote = useCallback((note: NoteItem, fromSearch = false) => {
-    // Return focus before removing the selected search-result button.
-    if (fromSearch) searchInputRef.current?.focus();
-    pendingSearchFocus.current = null;
+  const chooseNote = useCallback((note: NoteItem) => {
     setSelectedGraphId(null);
     setSelectedNoteId(note.id);
-    setSearchOpen(false);
+    setSelectedEdgeId(null);
     if (note.noteType === 'knowledge') {
       if (mode === 'knowledge') { setFocusKnowledgeId(note.id); setKnowledgeCommunityId(null); setOrphanScope(false); }
       else if (mode === 'overview') {
@@ -500,36 +586,6 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     if (onOpenNote) onOpenNote(current.id, contextId);
     else onSelectNoteByTitle(current.title);
   };
-  const closeSearch = () => {
-    pendingSearchFocus.current = null;
-    searchInputRef.current?.focus();
-    setSearchOpen(false);
-  };
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Escape' && searchOpen) {
-      event.preventDefault(); event.stopPropagation(); closeSearch(); return;
-    }
-    if (event.target === searchInputRef.current) {
-      if (event.key === 'Enter' && searchOpen && searchMatches[0]) {
-        event.preventDefault(); chooseNote(searchMatches[0], true);
-      } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && searchMatches.length) {
-        event.preventDefault();
-        const index = event.key === 'ArrowDown' ? 0 : searchMatches.length - 1;
-        const button = searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button')[index];
-        if (button) button.focus();
-        else { pendingSearchFocus.current = index; setSearchOpen(true); }
-      }
-      return;
-    }
-    const buttons = Array.from(searchResultsRef.current?.querySelectorAll<HTMLButtonElement>('button') || []);
-    const index = buttons.indexOf(event.target as HTMLButtonElement);
-    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
-      : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
-    buttons[next]?.focus();
-  };
   const handleModeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -541,10 +597,10 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     tabs[next]?.focus(); // Manual activation: Enter/Space uses the button's normal click.
   };
 
-  const handleNodeClick = useCallback((_event: React.MouseEvent, node: KnowledgeGraphFlowNode) => {
-    const model = node.data.model;
+  const focusGraphNode = useCallback((model: GraphVisualNode) => {
     setSelectedGraphId(model.id);
     setSelectedNoteId(model.noteId || null);
+    setSelectedEdgeId(null);
     if (mode === 'knowledge') {
       if (model.communityId) { setKnowledgeCommunityId(model.communityId); setFocusKnowledgeId(null); }
       else if (model.aggregateKey === 'orphan') { setOrphanScope(true); setKnowledgeScopeProjectId(null); setKnowledgeCommunityId(null); setFocusKnowledgeId(null); }
@@ -553,8 +609,12 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     } else if (mode === 'overview' && model.kind === 'project' && model.noteId) setProjectScopeId(model.noteId);
   }, [mode]);
 
+  const handleNodeClick = useCallback((_event: React.MouseEvent, node: KnowledgeGraphFlowNode) => {
+    focusGraphNode(node.data.model);
+  }, [focusGraphNode]);
+
   const handleBreadcrumb = (item: GraphSlice['breadcrumbs'][number]) => {
-    setSelectedGraphId(null); setSelectedNoteId(null);
+    setSelectedGraphId(null); setSelectedNoteId(null); setSelectedEdgeId(null);
     if (mode === 'knowledge') {
       setFocusKnowledgeId(null);
       if (item.communityId) setKnowledgeCommunityId(item.communityId);
@@ -567,7 +627,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     else if (mode === 'overview') setProjectScopeId(item.reset ? null : item.scopeProjectId || null);
   };
   const selectRoot = (root: NoteItem) => {
-    setSelectedGraphId(null); setSelectedNoteId(root.id);
+    setSelectedGraphId(null); setSelectedNoteId(root.id); setSelectedEdgeId(null);
     if (mode === 'knowledge') { setKnowledgeScopeProjectId(root.id); setKnowledgeCommunityId(null); setFocusKnowledgeId(null); setOrphanScope(false); }
     else if (mode === 'overview') setProjectScopeId(root.id);
     else setPathRootId(root.id);
@@ -581,24 +641,12 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
     <div className="knowledge-graph-page" data-graph-mode={mode}>
       <header className="knowledge-graph-header">
         <div className="knowledge-graph-heading"><h1>知识图谱</h1><p>{modeCopy[mode].subtitle}</p></div>
-        <div className="knowledge-graph-search-wrap" onKeyDown={handleSearchKeyDown}
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) { pendingSearchFocus.current = null; setSearchOpen(false); } }}>
-          <Search />
-          <input ref={searchInputRef} value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} placeholder="搜索概念、项目或别名…" aria-label="搜索知识图谱" aria-controls={searchOpen && searchQuery.trim() ? `${uiId}-results` : undefined} />
-          {searchQuery && <button type="button" onClick={() => { searchInputRef.current?.focus(); pendingSearchFocus.current = null; setSearchQuery(''); setSearchOpen(false); }} aria-label="清空搜索"><X /></button>}
-          {searchOpen && searchQuery.trim() && (
-            <div ref={searchResultsRef} id={`${uiId}-results`} className="knowledge-graph-search-results" role="group" aria-label="图谱搜索结果">
-              {searchMatches.map((note) => <button type="button" key={note.id} onClick={() => chooseNote(note, true)}>{note.noteType === 'project' ? <FolderTree /> : <Network />}<span><strong>{note.title}</strong><small>{note.noteType === 'project' ? '项目' : knowledgeMasteryCaption(note)}</small></span></button>)}
-              {searchMatches.length === 0 && <p role="status">没有匹配的知识或项目</p>}
-            </div>
-          )}
-        </div>
         <div className="knowledge-graph-stats"><div><Network /><span><strong>{stats.knowledgeCount}</strong> 个知识节点</span></div><div><Link2 /><span><strong>{stats.explicitEdgeCount}</strong> 条直接关联</span></div><div><Layers3 /><span><strong>{stats.clusterCount}</strong> 个知识域</span></div></div>
         <div className="knowledge-graph-mode-row">
           <div className="knowledge-graph-mode-tabs" role="tablist" aria-label="知识图谱视图" onKeyDown={handleModeKeyDown}>
-            <button type="button" role="tab" id={`${uiId}-knowledge`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'knowledge' ? 0 : -1} aria-selected={mode === 'knowledge'} className={mode === 'knowledge' ? 'is-active' : ''} onClick={() => { setMode('knowledge'); setSelectedGraphId(null); setSelectedNoteId(null); }}><Network />知识关联</button>
-            <button type="button" role="tab" id={`${uiId}-overview`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'overview' ? 0 : -1} aria-selected={mode === 'overview'} className={mode === 'overview' ? 'is-active' : ''} onClick={() => { setMode('overview'); setSelectedGraphId(null); setSelectedNoteId(null); }}><FolderTree />项目概览</button>
-            <button type="button" role="tab" id={`${uiId}-path`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'path' ? 0 : -1} aria-selected={mode === 'path'} className={mode === 'path' ? 'is-active' : ''} onClick={() => { setMode('path'); setSelectedGraphId(null); setSelectedNoteId(null); }}><Route />学习路径</button>
+            <button type="button" role="tab" id={`${uiId}-knowledge`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'knowledge' ? 0 : -1} aria-selected={mode === 'knowledge'} className={mode === 'knowledge' ? 'is-active' : ''} onClick={() => { setMode('knowledge'); setSelectedGraphId(null); setSelectedNoteId(null); setSelectedEdgeId(null); }}><Network />知识关联</button>
+            <button type="button" role="tab" id={`${uiId}-overview`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'overview' ? 0 : -1} aria-selected={mode === 'overview'} className={mode === 'overview' ? 'is-active' : ''} onClick={() => { setMode('overview'); setSelectedGraphId(null); setSelectedNoteId(null); setSelectedEdgeId(null); }}><FolderTree />项目概览</button>
+            <button type="button" role="tab" id={`${uiId}-path`} aria-controls={`${uiId}-panel`} tabIndex={mode === 'path' ? 0 : -1} aria-selected={mode === 'path'} className={mode === 'path' ? 'is-active' : ''} onClick={() => { setMode('path'); setSelectedGraphId(null); setSelectedNoteId(null); setSelectedEdgeId(null); }}><Route />学习路径</button>
           </div>
           <button type="button" aria-expanded={filtersVisible} aria-controls={filtersVisible ? `${uiId}-filters` : undefined} className={filtersVisible ? 'is-active' : ''} onClick={() => setFiltersVisible((value) => !value)}><Filter />筛选</button>
           <div ref={layoutRef} className="knowledge-graph-layout-trigger"
@@ -614,9 +662,27 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
       <div id={`${uiId}-panel`} role="tabpanel" aria-labelledby={`${uiId}-${mode}`} className={`knowledge-graph-workspace ${filtersVisible ? '' : 'is-filter-hidden'}`}>
         {filtersVisible && (
           <aside id={`${uiId}-filters`} className="knowledge-graph-filter-panel">
-            <section>
+            <section className="knowledge-graph-query-panel">
+              <h2>图谱查询</h2>
+              <label className="knowledge-graph-query-input"><Search aria-hidden="true" /><input value={graphQuery} onChange={(event) => setGraphQuery(event.target.value)} placeholder="搜索知识点、项目或别名…" aria-label="查询知识图谱" /></label>
+              {graphQuery.trim() ? <div className="knowledge-graph-query-results" role="status">
+                {graphHits.map((hit: GraphQueryHit) => <button type="button" key={hit.noteId} title={hit.reason} onClick={() => { const note = notes.find((item) => item.id === hit.noteId); if (note) chooseNote(note); }}>
+                  <span className={`knowledge-graph-query-kind is-${hit.kind}`}>{hit.kind === 'project' ? '项目' : '知识点'}</span>
+                  <span><strong>{hit.title}</strong><small>{queryReasonCopy[hit.reason] || hit.reason} · {hit.degree} 关联</small></span>
+                </button>)}
+                {graphHits.length === 0 && <p>没有匹配的节点</p>}
+              </div> : <div className="knowledge-graph-query-results is-hubs">
+                <p className="knowledge-graph-query-caption">连接最多的知识点</p>
+                {graphInsights?.hubs.map((hub) => <button type="button" key={hub.noteId} onClick={() => { const note = notes.find((item) => item.id === hub.noteId); if (note) chooseNote(note); }}>
+                  <span className="knowledge-graph-query-kind">枢纽</span>
+                  <span><strong>{hub.title}</strong><small>{hub.degree} 个直接关联</small></span>
+                </button>)}
+                {graphInsights?.hubs.length === 0 && <p>还没有足够的关系来识别枢纽概念</p>}
+              </div>}
+            </section>
+            <section className="knowledge-graph-range-panel">
               <h2>图谱范围</h2>
-              <button type="button" disabled={mode === 'path'} className={(mode === 'knowledge' && !knowledgeScopeProjectId && !orphanScope) || (mode === 'overview' && !projectScopeId) ? 'is-active' : ''} onClick={() => { setSelectedGraphId(null); setSelectedNoteId(null); if (mode === 'knowledge') { setKnowledgeScopeProjectId(null); setKnowledgeCommunityId(null); setOrphanScope(false); setFocusKnowledgeId(null); } if (mode === 'overview') setProjectScopeId(null); }}><span className="knowledge-graph-range-icon"><Target /></span><span><strong>{mode === 'path' ? '选择根项目' : mode === 'overview' ? '全部项目' : '全部知识'}</strong><small>{mode === 'path' ? `${roots.length} 条可用路径` : `${notes.length} 个对象`}</small></span></button>
+              <button type="button" disabled={mode === 'path'} className={(mode === 'knowledge' && !knowledgeScopeProjectId && !orphanScope) || (mode === 'overview' && !projectScopeId) ? 'is-active' : ''} onClick={() => { setSelectedGraphId(null); setSelectedNoteId(null); setSelectedEdgeId(null); if (mode === 'knowledge') { setKnowledgeScopeProjectId(null); setKnowledgeCommunityId(null); setOrphanScope(false); setFocusKnowledgeId(null); } if (mode === 'overview') setProjectScopeId(null); }}><span className="knowledge-graph-range-icon"><Target /></span><span><strong>{mode === 'path' ? '选择根项目' : mode === 'overview' ? '全部项目' : '全部知识'}</strong><small>{mode === 'path' ? `${roots.length} 条可用路径` : `${notes.length} 个对象`}</small></span></button>
               {roots.map((root) => {
                 const metrics = getProjectMetrics(root.id, notes);
                 const active = mode === 'knowledge' ? knowledgeScopeProjectId === root.id : mode === 'overview' ? projectScopeId === root.id : pathRootId === root.id;
@@ -645,7 +711,8 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
                 edgeTypes={edgeTypes}
                 onNodeClick={handleNodeClick}
                 onNodeDoubleClick={(_event, node) => { const note = node.data.model.noteId ? notes.find((item) => item.id === node.data.model.noteId) : undefined; if (note) openExistingNote(note); }}
-                onPaneClick={() => setSelectedGraphId(null)}
+                onEdgeClick={(_event, edge) => { setSelectedEdgeId(edge.id); setSelectedGraphId(null); setSelectedNoteId(null); }}
+                onPaneClick={() => { setSelectedGraphId(null); setSelectedEdgeId(null); }}
                 nodesDraggable={false}
                 nodesFocusable={false}
                 nodesConnectable={false}
@@ -690,7 +757,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ notes, onSelectNoteByTitle
           <footer className="knowledge-graph-legend">{activeMasteryCopy.filter(item => item.id !== 'all').map(item => <span key={item.id}><i className={`mastery-dot mastery-${item.id}`} />{item.label}</span>)}<em>{slice.nodes.some((node) => node.kind === 'aggregate') && !slice.nodes.some((node) => node.kind === 'knowledge') ? '单击知识簇进入下一层' : '双击知识点打开笔记'}</em></footer>
         </section>
 
-        <GraphInspector notes={notes} mode={mode} selectedModel={selectedModel} slice={slice} onOpenNote={openExistingNote} onStartReview={onStartReview} onSelectRelated={chooseNote} />
+        {selectedEdge ? <GraphEdgeInspector edge={selectedEdge} slice={slice} notes={notes} onSelectNode={focusGraphNode} onOpenNote={openExistingNote} /> : <GraphInspector notes={notes} mode={mode} selectedModel={selectedModel} slice={slice} onOpenNote={openExistingNote} onStartReview={onStartReview} onSelectRelated={chooseNote} onSelectEdge={(edge) => setSelectedEdgeId(edge.id)} />}
       </div>
     </div>
   );

@@ -559,6 +559,11 @@
   color: var(--ln-text-primary);
 }
 
+.workspace-notes .note-navigator-head button.is-active {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent);
+}
+
 .workspace-notes .note-navigator-head button svg {
   width: 15px;
   height: 15px;

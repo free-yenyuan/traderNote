@@ -1,6 +1,6 @@
 # TraderNote · Workspace UI System
 
-Status: active · Last updated: 2026-12-08  
+Status: active · Last updated: 2026-12-14  
 Scope: app shell, home, command search, note editor, review hub. Other views migrate
 incrementally.
 
@@ -191,8 +191,10 @@ Breakpoints:
   through the existing project/scene flows.
 - On every workspace view the rail is 260px and embeds the note list below the groups. The
   note tree is not a second column: it is part of the same navigation, with its own `笔记`
-  header button, new/search actions and "新建根项目" footer. The header button opens the
-  full editor view; clicking a row opens that note.
+  header button, a filter action and "新建根项目" footer. The header button opens the full
+  editor view; clicking a row opens that note. The topbar command search is the single note
+  search; the tree header no longer carries a duplicate search field or a second new-project
+  button.
 - Item: 36px tall, 17px icon, 13px / 500 label, 8px radius, 10px horizontal padding.
 - Hover: `--ln-bg-subtle`. Active: `--ln-accent-soft` background, primary text, accent icon.
   No left bar.
@@ -205,6 +207,8 @@ Breakpoints:
 - Topbar 52px, surface background, hairline bottom, 16px left padding.
 - Search trigger: 34px tall, max 420px, 9px radius, inset app background, hairline border.
   Search icon 15px, placeholder 12.5px, shortcut keycap 10px.
+- This is the single search entry: the note tree exposes filters instead of a second note search,
+  and the graph page no longer renders a page-local search field.
 - Hover: border strengthens and background lifts one step. Press: 1px downward nudge.
 - Command palette: 640px wide, 14px radius, top-positioned (`10vh`), solid surface,
   56px result rows, grouped results, quiet counts, keyboard footer.
@@ -223,8 +227,8 @@ Breakpoints:
 ### 6.4 Note editor
 
 - **Navigator**: embedded in the global rail on every workspace view (260px rail; 240px
-  content); no second column. Header 52px, title 13px / 600, 30px new/search buttons.
-  Search 34px, filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own
+  content); no second column. Header 52px, title 13px / 600, a 30px filter button.
+  Filters 28px, tree rows 34px, footer "新建根项目" 34px. The rail's own
   collapse control hides the tree with it.
 - **Editor header**: app background, hairline bottom, 14–24px padding. Breadcrumb 11px;
   title input 24px / 600 sans; meta 11px; `简测` tonal 30px button.
@@ -244,10 +248,14 @@ Breakpoints:
 - Header: H1 30px / 600 sans, one supporting line 14px; the knowledge/project scope
   switch is a 30px segmented pill with an accent-soft active state.
 - Overview: four quiet stat cells in one bordered card; 11px labels, 22px tabular numbers.
+  Below 1100px the type steps down to 11.5/20px; below 980px the cells become a 2×2 grid and
+  below 700px a single column.
 - Strategy: a full-width three-cell segmented control, 34px tall, accent-soft active state,
   with the explanation below in 11px muted text.
 - Focus card: 20px radius, surface background, 24px padding; title 26px / 600 sans; meta
-  chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines.
+  chips 11px; excerpt 14px / 1.75; related map uses accent-soft nodes and accent lines. The
+  card keeps its natural height and the whole page scrolls; the card never scrolls internally
+  or clips its related map. The sticky action dock follows the page.
 - Carousel previews: 17% side cards at 55% opacity, no rotation; hidden below 1100px.
 - Action dock: sticky bottom bar, surface background, hairline, 14px radius; 简测 is a
   34px outlined button and 开始复习 is the single white primary action.
@@ -257,11 +265,17 @@ Breakpoints:
 ### 6.6 Knowledge graph
 
 - Page: full-height dark canvas with the shared neutral chrome. H1 30px / 600 sans, one
-  supporting line 14px. Header grid: heading + search on the first row, stats + view switch
-  on the second; 12px stat labels, 16px tabular numbers, 12.5px view tabs.
+  supporting line 14px. Header grid: heading on the first row, stats + view switch on the
+  second; 12px stat labels, 16px tabular numbers, 12.5px view tabs. Below 1180px those rows
+  stack so the stats never squeeze. The topbar command search is the single note search;
+  there is no page-local graph search field.
 - Filter panel: 220px, surface, section labels 12px / 600, rows 12.5px, 30–32px tall.
   It is hidden by default at ≤1440px so the canvas keeps its width; the `筛选` toggle restores
-  it. Below 1080px the inspector hides instead of squeezing the canvas.
+  it. Below 1080px the inspector hides instead of squeezing the canvas. The first panel block
+  is graph query: a 32px search field and up to six results with a match reason and direct
+  relation count; an empty query shows the most connected knowledge hubs instead of a second
+  page-level search entry. Below 980px the hub suggestions hide so the query keeps only its
+  32px field inside the scrollable filter strip.
 - Workspace: 220px filter + flexible canvas + 310px inspector; 200 / 280px at ≤1280px.
   Canvas header: breadcrumb 12px, title 15px, subtitle 12px; legend 12px.
 - Nodes have no card shell: a 56px orbit (66px for projects/aggregates), a 160px text column,
@@ -281,6 +295,15 @@ Breakpoints:
   tags 11.5px, mastery panel 12–13px, related rows 13px + 11.5px. Actions sit on a sticky
   bottom edge: tonal secondary buttons in the first row and one full-width white primary
   below; two-action project cards keep both on one row.
+- Edge provenance is a trust signal, not decoration. `原文明确` (`extracted`) uses the accent
+  and a solid line, `结构推导` (`derived`) uses muted text and a dashed line, and `模型推断`
+  (`inferred`) uses warning color and never enters the main graph before the user confirms it.
+  The inspector repeats the label in words so color is never the only cue.
+- Edges are selectable. Selecting one opens the 关系证据 inspector instead of the node
+  inspector: endpoint pair, provenance and relation badges, confidence, a one-line reason,
+  a provenance hint, an explicit pending warning for inferred edges, endpoint switches and
+  source-note open actions. Clicking the canvas closes it. The empty inspector shows the
+  three-item evidence legend.
 - Do not return graph text to the legacy 9–10px scale: chrome and metadata stay ≥11.5px,
   node titles and action labels ≥13px at their rendered zoom.
 

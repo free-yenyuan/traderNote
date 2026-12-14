@@ -47,7 +47,7 @@ const referenceDescendants = (notes: NoteItem[], id: string) => {
   const removed = project(changed.filter(item => item.id !== 'child'));
   assert.equal(removed.byId.has('child'), false); assert.equal(removed.descendantCounts.get('root'), 0);
   assert.equal(project([...changed].reverse()).projectNotes[0].id, 'other', 'source order is preserved');
-  pass('body/timestamp/alias updates preserve display/tree identity while search reads fresh source; rename/move/favorite/tag/delete/order remain live');
+  pass('actual projection: body/timestamp/alias updates preserve display/tree identity while the shared note search reads fresh source; rename/move/favorite/tag/delete/order remain live');
 }
 
 {
@@ -87,7 +87,7 @@ const output = ts.transpileModule(`${code}\nreturn Sidebar;`, { compilerOptions:
   target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None, jsx: ts.JsxEmit.React,
 } }).outputText;
 function componentFixture(initial: NoteItem[]) {
-  const slots: any[] = []; let cursor = 0, changed = false, pending: Array<() => void> = [], rows = 0, searches = 0;
+  const slots: any[] = []; let cursor = 0, changed = false, pending: Array<() => void> = [], rows = 0;
   const hooks = {
     useState(initial: any) {
       const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
@@ -108,9 +108,8 @@ function componentFixture(initial: NoteItem[]) {
     return React.createElement(type, props, ...children);
   } };
   const icons = Object.fromEntries(['FileText', 'Star', 'Folder', 'Plus', 'Trash2', 'ChevronRight', 'ChevronDown',
-    'Search', 'Layers', 'X', 'PanelLeftClose', 'PanelLeftOpen'].map(name => [name, () => null]));
+    'Layers', 'ListFilter', 'PanelLeftClose', 'PanelLeftOpen'].map(name => [name, () => null]));
   const bindings = { React: react, ...hooks, useLayoutEffect: hooks.useEffect, ...icons,
-    matchesNoteSearch: (...args: Parameters<typeof matchesNoteSearch>) => { searches++; return matchesNoteSearch(...args); },
     createPortal: (node: unknown) => node, useDialog() {}, window: { localStorage: { getItem: () => null, setItem() {} } } };
   const renderSidebar = new Function(...Object.keys(bindings), output)(...Object.values(bindings));
   const props: any = { notes: initial, activeNoteId: null, onSelectNote() {}, onNewNote() {}, onToggleFavorite() {},
@@ -124,7 +123,7 @@ function componentFixture(initial: NoteItem[]) {
   };
   const flat = (node: any): any[] => Array.isArray(node) ? node.flatMap(flat) : node?.props ? [node, ...flat(node.props.children)] : [];
   const find = (match: (node: any) => boolean) => { const node = flat(tree).find(match); assert(node, 'expected Sidebar element'); return node; };
-  return { props, render, find, flat: () => flat(tree), rowCount: () => rows, searchCount: () => searches,
+  return { props, render, find, flat: () => flat(tree), rowCount: () => rows,
     button: (label: string) => find(node => node.type === 'button' && node.props['aria-label'] === label) };
 }
 
@@ -132,7 +131,7 @@ function componentFixture(initial: NoteItem[]) {
   const f = componentFixture(Array.from({ length: 2000 }, (_, i) => note('root-' + i)));
   f.render(); const originalView = f.find(node => node.props.className === 'note-notebook-list');
   const original = originalView.props.children;
-  const beforeRows = f.rowCount(), beforeSearches = f.searchCount(); let selectedVersion = -1, createdVersion = -1;
+  const beforeRows = f.rowCount(); let selectedVersion = -1, createdVersion = -1;
   for (let version = 0; version < 30; version++) {
     f.props.notes = f.props.notes.map((item: NoteItem, index: number) => index ? item : { ...item,
       content: 'fresh body ' + version, updatedAt: String(version), aliases: ['LiveAlias' + version] });
@@ -143,43 +142,21 @@ function componentFixture(initial: NoteItem[]) {
     assert.equal(f.find(node => node.props.className === 'note-notebook-list').props.children, original);
   }
   assert.equal(f.rowCount(), beforeRows, '30 ordinary saves create zero new row element trees');
-  assert.equal(f.searchCount(), beforeSearches, 'no active query means ordinary body saves need no new filter pass');
   f.find(node => node.props.title === '打开「root-0」').props.onClick(); assert.equal(selectedVersion, 29);
   f.button('在「root-0」下新建子项目').props.onClick(); assert.equal(createdVersion, 29);
-  f.render(); f.button('搜索项目笔记').props.onClick(); f.render();
-  const search = () => f.find(node => node.type === 'input' && node.props['aria-label'] === '搜索项目笔记');
-  search().props.onChange({ target: { value: 'fresh body 29' } }); f.render();
-  assert.equal(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length, 1);
-  const searched = f.searchCount(); f.props.onSelectNote = () => {}; f.render();
-  assert.equal(f.searchCount(), searched, 'callback/status-only renders do not scan active search bodies again');
-  f.props.notes = f.props.notes.map((item: NoteItem, index: number) => index ? item : { ...item, content: 'new replacement' }); f.render();
-  assert.equal(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length, 0, 'saved search matches disappear when body changes');
-  search().props.onChange({ target: { value: 'livealias29' } }); f.render();
-  assert.equal(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length, 1);
-  pass('actual Sidebar: 2k rows/30 saves reuse the exact React subtree with zero new row elements; callbacks and body/alias search stay current');
-}
-
-{
-  const published = [note('published', { content: 'old published body' }), note('other')];
-  let authoritative = published, reads = 0;
-  const f = componentFixture(published); f.props.getNotes = () => { reads++; return authoritative; };
-  f.render(); authoritative = published.map(item => item.id === 'published' ? { ...item, content: 'unbroadcast fresh draft token' } : item);
-  f.props.onSelectNote = () => {}; f.render(); assert.equal(reads, 0, 'ordinary directory renders do not ask for or scan the live draft');
-  f.button('搜索项目笔记').props.onClick(); f.render(); assert.equal(reads, 0);
-  f.find(node => node.type === 'input').props.onChange({ target: { value: 'fresh draft token' } }); f.render();
-  assert.equal(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length, 1);
-  assert.equal(f.props.notes, published, 'fresh draft search requires no body publication');
-  authoritative = authoritative.map(item => item.id === 'published' ? { ...item, content: 'replacement without matching token' } : item);
-  f.props.onSelectNote = () => {}; f.render();
-  assert.equal(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length, 0, 'same active query refresh uses the new authoritative snapshot');
-  f.button('清除搜索').props.onClick(); f.render(); const afterClear = reads;
-  f.props.onSelectNote = () => {}; f.render(); assert.equal(reads, afterClear);
-  pass('unchanged published props + changing getNotes still search live draft bodies, with no authoritative read when query is empty');
+  f.render(); f.button('筛选项目笔记').props.onClick(); f.render();
+  const filter = (label: string) => f.find(node => node.type === 'button' && node.props.className?.includes('note-filter')
+    && node.props.children?.some?.((value: any) => value === label));
+  filter('根项目').props.onClick(); f.render();
+  assert.ok(f.flat().filter(node => node.props.className?.startsWith('note-leaf-card')).length > 0, 'root-project filter renders flat cards');
+  filter('全部').props.onClick(); f.render();
+  assert.ok(f.find(node => node.props.className === 'note-notebook-list'), 'returning to all restores the tree host');
+  pass('actual Sidebar: 2k rows/30 saves reuse the exact React subtree with zero new row elements; callbacks and filters stay live');
 }
 
 {
   const f = componentFixture([note('favorite', { isFavorite: true }), note('other'), note('knowledge', { parentId: 'favorite', noteType: 'knowledge' })]);
-  f.render(); f.button('搜索项目笔记').props.onClick(); f.render();
+  f.render(); f.button('筛选项目笔记').props.onClick(); f.render();
   f.find(node => node.type === 'button' && node.props.className?.includes('note-filter') && node.props.children?.some?.((v: any) => v === '收藏')).props.onClick();
   f.render(); const card = f.find(node => node.props.className?.startsWith('note-leaf-card'));
   f.props.notes = f.props.notes.map((item: NoteItem) => item.id === 'knowledge' ? { ...item, parentId: 'other' } : item); f.render();

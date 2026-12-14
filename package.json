@@ -236,6 +236,7 @@
     "experiment:cognition-alignment": "node scripts/run-tsx-safe.cjs scripts/run-cognition-alignment.ts",
     "experiment:cognition-comparison": "node --experimental-strip-types scripts/run-cognition-comparison.ts",
     "check:agent": "node scripts/run-tsx-safe.cjs scripts/check-agent.ts",
+    "check:knowledge-graph": "node scripts/run-tsx-safe.cjs scripts/check-knowledge-graph-query.ts && node scripts/run-tsx-safe.cjs scripts/check-graph-ui-interactions.ts",
     "check:agent-budget": "node scripts/run-tsx-safe.cjs scripts/check-agent-budget.ts",
     "check:agent-budget-browser": "node scripts/run-tsx-safe.cjs scripts/check-agent-budget-browser.ts",
     "check:agent-answer-format": "node --require ./scripts/node-os-userinfo-fallback.cjs --import ./scripts/test-ui-assets.mjs --import tsx scripts/check-agent-answer-format.tsx",
