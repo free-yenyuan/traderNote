@@ -1,6 +1,6 @@
 # TraderNote · Workspace UI System
 
-Status: active · Last updated: 2026-12-08  
+Status: active · Last updated: 2026-12-14  
 Scope: app shell, home, command search, note editor, review hub. Other views migrate
 incrementally.
 
@@ -271,7 +271,11 @@ Breakpoints:
   there is no page-local graph search field.
 - Filter panel: 220px, surface, section labels 12px / 600, rows 12.5px, 30–32px tall.
   It is hidden by default at ≤1440px so the canvas keeps its width; the `筛选` toggle restores
-  it. Below 1080px the inspector hides instead of squeezing the canvas.
+  it. Below 1080px the inspector hides instead of squeezing the canvas. The first panel block
+  is graph query: a 32px search field and up to six results with a match reason and direct
+  relation count; an empty query shows the most connected knowledge hubs instead of a second
+  page-level search entry. Below 980px the hub suggestions hide so the query keeps only its
+  32px field inside the scrollable filter strip.
 - Workspace: 220px filter + flexible canvas + 310px inspector; 200 / 280px at ≤1280px.
   Canvas header: breadcrumb 12px, title 15px, subtitle 12px; legend 12px.
 - Nodes have no card shell: a 56px orbit (66px for projects/aggregates), a 160px text column,
@@ -291,6 +295,15 @@ Breakpoints:
   tags 11.5px, mastery panel 12–13px, related rows 13px + 11.5px. Actions sit on a sticky
   bottom edge: tonal secondary buttons in the first row and one full-width white primary
   below; two-action project cards keep both on one row.
+- Edge provenance is a trust signal, not decoration. `原文明确` (`extracted`) uses the accent
+  and a solid line, `结构推导` (`derived`) uses muted text and a dashed line, and `模型推断`
+  (`inferred`) uses warning color and never enters the main graph before the user confirms it.
+  The inspector repeats the label in words so color is never the only cue.
+- Edges are selectable. Selecting one opens the 关系证据 inspector instead of the node
+  inspector: endpoint pair, provenance and relation badges, confidence, a one-line reason,
+  a provenance hint, an explicit pending warning for inferred edges, endpoint switches and
+  source-note open actions. Clicking the canvas closes it. The empty inspector shows the
+  three-item evidence legend.
 - Do not return graph text to the legacy 9–10px scale: chrome and metadata stay ≥11.5px,
   node titles and action labels ≥13px at their rendered zoom.
 

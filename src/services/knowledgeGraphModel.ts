@@ -8,6 +8,7 @@ export type GraphDensity = 'sparse' | 'balanced' | 'dense';
 export type MasteryBand = 'unrated' | 'weak' | 'developing' | 'solid' | 'mastered' | KnowledgeMasteryBand;
 export type GraphVisualKind = 'knowledge' | 'project' | 'aggregate' | 'region' | 'more';
 export type GraphRelationKind = 'wiki' | 'hierarchy' | 'membership' | 'co_project' | 'path';
+export type GraphEdgeProvenance = 'extracted' | 'derived' | 'inferred';
 
 export interface GraphVisualNode {
   id: string;
@@ -38,6 +39,13 @@ export interface GraphVisualEdge {
   kind: GraphRelationKind;
   label?: string;
   directed?: boolean;
+  /** extracted = explicit in the note; derived = deterministic structure/context;
+   * inferred = model-proposed and still needs a user decision. */
+  provenance: GraphEdgeProvenance;
+  reason: string;
+  confidence: number;
+  sourceNoteId?: string;
+  targetNoteId?: string;
 }
 
 export interface GraphBreadcrumb {
@@ -721,8 +729,24 @@ function gridPositions(count: number, columnWidth = 240, rowHeight = 190, column
   }));
 }
 
+const EDGE_PROVENANCE: Record<GraphRelationKind, { provenance: GraphEdgeProvenance; reason: string; confidence: number }> = {
+  wiki: { provenance: 'extracted', reason: '笔记中已有显式双链', confidence: 1 },
+  hierarchy: { provenance: 'derived', reason: '根据项目层级生成', confidence: 1 },
+  membership: { provenance: 'derived', reason: '根据项目直接关联生成', confidence: 1 },
+  co_project: { provenance: 'derived', reason: '同项目情境推导，不代表事实因果', confidence: 0.35 },
+  path: { provenance: 'derived', reason: '根据学习路径阶段生成', confidence: 1 },
+};
+
 function edge(id: string, source: string, target: string, kind: GraphRelationKind, label?: string, directed = false): GraphVisualEdge {
-  return { id, source, target, kind, label, directed };
+  const meta = EDGE_PROVENANCE[kind];
+  return {
+    id, source, target, kind, label, directed,
+    provenance: meta.provenance,
+    reason: meta.reason,
+    confidence: meta.confidence,
+    sourceNoteId: source.startsWith('knowledge:') ? source.slice('knowledge:'.length) : undefined,
+    targetNoteId: target.startsWith('knowledge:') ? target.slice('knowledge:'.length) : undefined,
+  };
 }
 
 function wikiEdges(displayed: NoteItem[], notes: NoteItem[]): GraphVisualEdge[] {

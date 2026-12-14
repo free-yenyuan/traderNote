@@ -903,7 +903,7 @@ assert.equal(planRole.allowedTools.includes('stage_project_study_task_batch'), t
 assert.equal(planRole.allowedTools.includes('commit_project_resource_draft'), false);
 assert.equal(AGENT_ROLES.default.allowedTools.includes('adjust_plan_task'), false, '通用 Agent 默认不暴露领域写工具');
 const qaRole = applyAgentSkill(AGENT_ROLES.default, qaSkill!);
-assert.deepEqual(qaRole.allowedTools, ['retrieve_qa_evidence', 'query_learner_profile', 'query_mastery', 'open_note', 'enter_learning_mode', 'open_cognition_manager', ...GENERAL_NOTE_TOOLS, 'query_cognition', ...CAPACITY_TOOLS, ...AGENT_WORKFLOW_TOOLS, 'discover_agent_capabilities']);
+assert.deepEqual(qaRole.allowedTools, ['retrieve_qa_evidence', 'query_knowledge_graph', 'find_graph_path', 'explain_graph_node', 'get_graph_neighbors', 'get_graph_insights', 'query_learner_profile', 'query_mastery', 'open_note', 'enter_learning_mode', 'open_cognition_manager', ...GENERAL_NOTE_TOOLS, 'query_cognition', ...CAPACITY_TOOLS, ...AGENT_WORKFLOW_TOOLS, 'discover_agent_capabilities']);
 assert.equal(qaRole.allowedTools.some((name) => name.startsWith('commit_')), false, '答疑 Skill 不得获得业务写工具');
 const reviewRole = applyAgentSkill(AGENT_ROLES.default, reviewSkill!);
 assert.deepEqual(reviewRole.allowedTools, ['get_review_queue', 'query_mastery', 'enter_learning_mode', 'navigate', ...GENERAL_NOTE_TOOLS, 'query_cognition', ...CAPACITY_TOOLS, ...AGENT_WORKFLOW_TOOLS, 'discover_agent_capabilities']);

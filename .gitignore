@@ -31,6 +31,7 @@ textbook-reference-embeddings.json
 *.p12
 
 # Local experiments and generated verification artifacts are not source releases.
+.openchamber/
 .tmp-textbook-check/
 tmp/
 output/

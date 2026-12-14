@@ -334,13 +334,14 @@ registerAgentSkill({
   name: '个性化 RAG 答疑',
   description: '结合已采信画像、近期学习记忆、本地笔记与导入资料，回答学习问题并保留可追溯引用。',
   memoryWorkflow: 'agent-personalized-qa',
-  allowedTools: ['retrieve_qa_evidence', 'query_learner_profile', 'query_mastery', 'open_note', 'enter_learning_mode', 'open_cognition_manager'],
+  allowedTools: ['retrieve_qa_evidence', 'query_knowledge_graph', 'find_graph_path', 'explain_graph_node', 'get_graph_neighbors', 'get_graph_insights', 'query_learner_profile', 'query_mastery', 'open_note', 'enter_learning_mode', 'open_cognition_manager'],
   matches: (userText) => !shouldBypassPersonalizedQa(userText)
     && (QA_INTENT.test(userText) || QA_REQUEST.test(userText) || QA_TOPIC_QUESTION.test(userText) || wantsCognitionRetrieval(userText))
     && !QA_DOMAIN_DRAFT.test(userText),
   systemPrompt: `目标：基于用户的本地学习证据提供可追溯、个性化的直接答疑。
 执行规则：
 - 回答事实性学习问题前，先调用 retrieve_qa_evidence；用户明确问当前笔记时用 current-note，需要跨笔记时用 global。
+- 问题涉及概念关系、路径、项目归属、枢纽概念或知识社区时，可先调用 query_knowledge_graph、find_graph_path、explain_graph_node 或 get_graph_insights；引用图谱关系时说明它来自笔记链接/项目结构，extracted 是原文明确，derived 是结构推导，不把结构关系当作事实因果或论证支持。
 - 只能引用工具本次返回的 [N#] 或 [D#]，引用放在相应主张后；不得编造引用编号、笔记内容或资料结论。
 - coverage 为 insufficient 或检索结果不能支持结论时，明确写“本地证据不足”；可以补充通用知识，但必须标明这是“通用解释”，不伪装成本地来源。
 - 区分资料原文直接陈述、实体关系命中和论证图扩展；结构化扩展用于找到原文证据，不单独当作事实来源。

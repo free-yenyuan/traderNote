@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as model from '../src/services/knowledgeGraphModel';
 import * as mastery from '../src/services/masteryReadModel';
+import * as query from '../src/services/knowledgeGraphQuery';
 
 // Execute the real component handlers, with pure graph data and synthetic focus targets only.
 globalThis.fetch = async () => assert.fail('Graph UI checks must not access services');
@@ -26,8 +27,8 @@ const hooks = {
   useEffect(fn: any, deps: any[]) { const i = cursor++; if (!slots[i] || !same(slots[i].deps, deps)) { slots[i] = { deps }; pending.push(() => { cleanup[i]?.(); cleanup[i] = fn(); }); } },
 };
 const names = ['Background','BaseEdge','Controls','EdgeLabelRenderer','Handle','MiniMap','ReactFlow',
-  'BookOpen','ChevronRight','ExternalLink','Filter','FolderTree','Layers3','Link2','Network','Route','Settings2','Target', 'KnowledgeMasteryStatus', 'QuickCheckButton'];
-const env = { ...model, ...mastery, ...hooks, ...Object.fromEntries(names.map(n => [n, n])),
+  'BookOpen','ChevronRight','ExternalLink','Filter','FolderTree','Layers3','Link2','Network','Route','Search','Settings2','Target', 'KnowledgeMasteryStatus', 'QuickCheckButton'];
+const env = { ...model, ...mastery, ...query, ...hooks, ...Object.fromEntries(names.map(n => [n, n])),
   BackgroundVariant: { Dots: 'dots' }, MarkerType: { ArrowClosed: 'arrow' }, Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
   document: { addEventListener: (name: string, fn: any) => listeners.set(name, fn), removeEventListener: (name: string) => listeners.delete(name) },
   React: { ...hooks, Fragment: 'fragment', createElement: (type: any, props: any, ...children: any[]) => ({ type, props: { ...props, children } }) },
@@ -36,7 +37,7 @@ const Graph = new Function(...Object.keys(env), code)(...Object.values(env));
 const base: any = { content: '', tags: [], links: [], backlinks: [], dueDates: [], createdAt: '2026-10-07', updatedAt: '2026-10-07' };
 const notes = [{ ...base, id: 'root', title: '根项目', noteType: 'project' },
   { ...base, id: 'leaf', parentId: 'root', title: '学习判断', noteType: 'project', links: ['条件概率'] },
-  { ...base, id: 'first', title: '同名笔记', noteType: 'knowledge' },
+  { ...base, id: 'first', title: '同名笔记', noteType: 'knowledge', links: ['条件概率'] },
   { ...base, id: 'chosen', title: '同名笔记', noteType: 'knowledge' },
   { ...base, id: 'probability', title: '条件概率', noteType: 'knowledge' }];
 const opened: any[] = [], legacy: any[] = [];
@@ -82,6 +83,26 @@ assert.equal(find(n => n.props.role === 'tab' && n.props['aria-selected'] === tr
 find(n => n.props.role === 'tab' && n.props.children.includes('学习路径')).onClick(); render();
 inspector().onSelectRelated(notes[2]); render();
 assert.equal(inspector().mode, 'knowledge', 'unscoped knowledge search cannot leave an unrelated project path visible');
+const flow = () => find(n => n.type === 'ReactFlow');
+const flowEdges = flow().edges;
+assert.ok(flowEdges.length > 0, 'focused knowledge shows its relations');
+flowEdges.forEach((edge: any) => {
+  assert.ok(['extracted', 'derived', 'inferred'].includes(edge.data.model.provenance), 'each edge names its provenance');
+  assert.ok(edge.data.model.reason.length > 0, 'each edge explains why it exists');
+  assert.ok(edge.data.model.confidence > 0 && edge.data.model.confidence <= 1, 'each edge carries a bounded confidence');
+  assert.equal(edge.selectable, true, 'edges can be inspected');
+});
+const wikiEdge = flowEdges.find((edge: any) => edge.data.model.kind === 'wiki');
+assert.ok(wikiEdge, 'explicit wiki relation is present');
+assert.equal(wikiEdge.data.model.provenance, 'extracted', 'explicit note links are extracted evidence');
+assert.equal(wikiEdge.data.model.confidence, 1);
+flow().onEdgeClick({}, wikiEdge); render();
+const edgeInspectorNode = tree.find(n => typeof n.type === 'function' && n.type.name === 'GraphEdgeInspector');
+assert.ok(edgeInspectorNode, 'selecting an edge opens the evidence inspector');
+assert.equal(edgeInspectorNode.props.edge.id, wikiEdge.id);
+assert.equal(edgeInspectorNode.props.edge.reason, '笔记中已有显式双链');
+flow().onPaneClick(); render();
+assert.ok(!tree.some(n => typeof n.type === 'function' && n.type.name === 'GraphEdgeInspector'), 'clicking the canvas closes the edge inspector');
 const app = readFileSync('src/App.tsx', 'utf8');
 assert.match(app, /React\.createElement\(GraphView, \{[^\n]*onOpenNote: handleOpenContextNote/);
 assert.doesNotMatch(source, /setTimeout/);
