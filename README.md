@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.2.0-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.2.0" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.3.0-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="桌面版本 1.3.0" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="平台 Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
@@ -40,7 +40,7 @@
 
 交易项目会切换到训练叙事：把计划、阅读、判读、风险与复盘组织成长期刻意练习；非交易项目保持原有的学习结构。
 
-当前桌面版本：**1.2.0**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
+当前桌面版本：**1.3.0**。主要交付 Windows 安装包；社区平台正在独立开发，移动端处于交互原型与架构设计阶段，尚不提供正式的 iOS / Android 客户端或私人数据自动跨端同步。
 
 ## 快速开始
 
@@ -148,6 +148,15 @@
 - 自报分数、完成状态不直接写成掌握度或个人认知；包结构校验也不等于脚本安全审计。
 
 `h5p-standalone` 播放器按 MIT 许可分发，第三方场景、内容库和媒体仍须分别遵守作者许可。
+
+## 1.3.0 近期更新
+
+- 知识图谱升级：每条关系现在标明「原文明确 / 结构推导 / 模型推断待确认」，并显示关系理由与置信度；选中边可查看两端节点、来源笔记和证据说明。
+- 图谱筛选面板新增本地查询，支持按标题、别名、标签和正文查找知识点与项目，并给出连接最多的枢纽概念；没有新增第二个顶部搜索框。
+- 学习助手新增只读图谱工具，可查询节点、查找两点的路径、解释节点位置、读取邻居与图谱洞察；引用结构关系时会区分原文链接和推导关系。
+- 工作区视觉系统完成统一迁移：首页、导航、笔记编辑器、复习、计划、资料库与知识图谱共享石墨表面、柔蓝强调和一致的字号、间距与交互状态。
+- 修复复习知识卡片在长内容下被裁切的问题，并清理侧栏与图谱页重复的搜索和新建入口。
+- 继续沿用 1.2.0 的手动更新确认：发现新版本后由用户选择下载、安装或稍后处理，不自动安装。
 
 ## 1.2.0 近期更新
 

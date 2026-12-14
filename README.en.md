@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.2.0-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Desktop version 1.2.0" /></a>
+  <a href="https://github.com/free-yenyuan/traderNote/releases"><img src="https://img.shields.io/badge/Release-v1.3.0-2F5743?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Desktop version 1.3.0" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows-557A62?style=flat-square" alt="Platform Windows" />
   <img src="https://img.shields.io/badge/Electron-35-47848F?style=flat-square&amp;logo=electron&amp;logoColor=white" alt="Electron 35" />
   <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React 19" />
